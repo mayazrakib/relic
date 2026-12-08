@@ -802,7 +802,11 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
     ).unwrap();
     let marker = markers.join("locked");
     let script = root.join("orphan.py");
-    fs::write(&script, format!("#!/usr/bin/python3\nimport fcntl,time\nf=open({:?},'r')\nfcntl.flock(f,fcntl.LOCK_EX)\nopen({:?},'w').write('locked')\ntime.sleep(30)\n", container.join("owner.lock").to_str().unwrap(), marker.to_str().unwrap())).unwrap();
+    fs::write(&script, format!(
+        "#!/usr/bin/python3\nimport fcntl,time\nf=open({:?},'r')\nfcntl.flock(f,fcntl.LOCK_EX)\nopen({:?},'w').write('locked')\ntime.sleep(30)\n",
+        container.join("owner.lock").to_str().unwrap(),
+        marker.to_str().unwrap()
+    )).unwrap();
     fs::set_permissions(
         &script,
         fs::Permissions::from_mode(0o700)
