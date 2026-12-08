@@ -109,11 +109,17 @@ fn authority_and_execution_history_are_bound() {
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     create_sealed_stage(&mut store);
     store.prepare_native_run(&get_run("run_1")).unwrap();
-    store.mark_native_staging("run_1", "container").unwrap();
+    store.mark_native_staging(
+        "run_1",
+        "container"
+    ).unwrap();
     store
         .mark_native_ready("run_1", "repository", "lock", "scratch")
         .unwrap();
-    store.start_native_run("run_1", "create").unwrap();
+    store.start_native_run(
+        "run_1",
+        "create"
+    ).unwrap();
     store
         .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 42)
         .unwrap();
@@ -125,7 +131,10 @@ fn authority_and_execution_history_are_bound() {
     policy["destination"]["destination_id"] = json!("destination");
     policy["destination"]["repository_id"] = json!("repository_id");
     policy["verification"] = json!("data_verified");
-    let policy_digest = relic::identity::hash_domain("relic/effective-policy/v1", &policy).unwrap();
+    let policy_digest = relic::identity::hash_domain(
+        "relic/effective-policy/v1",
+        &policy
+    ).unwrap();
     let publication=store.bind_publication(&json!({"commit_key":key,"capture_id":"capture","consistency":"best_effort","destination_config_revision":"1","manifest_digest":get_digest('c'),"policy_digest":policy_digest,"source_view_id":"view"})).unwrap();
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),
@@ -187,12 +196,20 @@ fn authority_and_execution_history_are_bound() {
         store.admit_gateway_publication(&altered, 1, 1),
         Err(StateError::IdempotencyConflict)
     ));
-    let first = store.start_gateway_execution("admission", 1, 1).unwrap();
+    let first = store.start_gateway_execution(
+        "admission",
+        1,
+        1
+    ).unwrap();
     store
         .transition_gateway_execution("admission", first.ordinal, 1, 1, "unknown", None)
         .unwrap();
     assert!(store.start_gateway_execution("admission", 1, 1).is_err());
-    store.block_gateway_resource("resource", 1, 1).unwrap();
+    store.block_gateway_resource(
+        "resource",
+        1,
+        1
+    ).unwrap();
     assert!(store.install_gateway_fence("resource", 1, 1, 2, 2).is_err());
     store
         .transition_gateway_execution("admission", first.ordinal, 1, 1, "proven_unpublished", None)
@@ -212,7 +229,11 @@ fn authority_and_execution_history_are_bound() {
     assert_eq!(preserved.request_type, "publication");
     assert_eq!(preserved.admission_decision, "accepted");
     for ordinal in 2..=3 {
-        let item = store.start_gateway_execution("admission", 2, 2).unwrap();
+        let item = store.start_gateway_execution(
+            "admission",
+            2,
+            2
+        ).unwrap();
         assert_eq!((item.receiver_epoch, item.fence_generation), (2, 2));
         assert_eq!(item.ordinal, ordinal);
         store
@@ -235,11 +256,17 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     create_sealed_stage(&mut store);
     store.prepare_native_run(&get_run("run_1")).unwrap();
-    store.mark_native_staging("run_1", "container").unwrap();
+    store.mark_native_staging(
+        "run_1",
+        "container"
+    ).unwrap();
     store
         .mark_native_ready("run_1", "repository", "lock", "scratch")
         .unwrap();
-    store.start_native_run("run_1", "create").unwrap();
+    store.start_native_run(
+        "run_1",
+        "create"
+    ).unwrap();
     store
         .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 42)
         .unwrap();
@@ -251,7 +278,10 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
     policy["destination"]["destination_id"] = json!("destination");
     policy["destination"]["repository_id"] = json!("repository_id");
     policy["verification"] = json!("data_verified");
-    let policy_digest = relic::identity::hash_domain("relic/effective-policy/v1", &policy).unwrap();
+    let policy_digest = relic::identity::hash_domain(
+        "relic/effective-policy/v1",
+        &policy
+    ).unwrap();
     let publication=store.bind_publication(&json!({"commit_key":key,"capture_id":"capture","consistency":"best_effort","destination_config_revision":"1","manifest_digest":get_digest('c'),"policy_digest":policy_digest,"source_view_id":"view"})).unwrap();
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),
@@ -287,7 +317,11 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         1,
         1
     ).unwrap();
-    store.start_gateway_execution("admission", 1, 1).unwrap();
+    store.start_gateway_execution(
+        "admission",
+        1,
+        1
+    ).unwrap();
     store
         .transition_gateway_execution(
             "admission",
@@ -359,11 +393,17 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     create_sealed_stage(&mut store);
     store.prepare_native_run(&get_run("run_1")).unwrap();
-    store.mark_native_staging("run_1", "container").unwrap();
+    store.mark_native_staging(
+        "run_1",
+        "container"
+    ).unwrap();
     store
         .mark_native_ready("run_1", "repository", "lock", "scratch")
         .unwrap();
-    store.start_native_run("run_1", "create").unwrap();
+    store.start_native_run(
+        "run_1",
+        "create"
+    ).unwrap();
     store
         .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 42)
         .unwrap();
@@ -375,7 +415,10 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
     policy["destination"]["destination_id"] = json!("destination");
     policy["destination"]["repository_id"] = json!("repository_id");
     policy["verification"] = json!("data_verified");
-    let policy_digest = relic::identity::hash_domain("relic/effective-policy/v1", &policy).unwrap();
+    let policy_digest = relic::identity::hash_domain(
+        "relic/effective-policy/v1",
+        &policy
+    ).unwrap();
     let publication=store.bind_publication(&json!({"commit_key":key,"capture_id":"capture","consistency":"best_effort","destination_config_revision":"1","manifest_digest":get_digest('c'),"policy_digest":policy_digest,"source_view_id":"view"})).unwrap();
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),
@@ -456,11 +499,17 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     create_sealed_stage(&mut store);
     store.prepare_native_run(&get_run("run_1")).unwrap();
-    store.mark_native_staging("run_1", "container").unwrap();
+    store.mark_native_staging(
+        "run_1",
+        "container"
+    ).unwrap();
     store
         .mark_native_ready("run_1", "repository", "lock", "scratch")
         .unwrap();
-    store.start_native_run("run_1", "create").unwrap();
+    store.start_native_run(
+        "run_1",
+        "create"
+    ).unwrap();
     store
         .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 42)
         .unwrap();
@@ -473,7 +522,10 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
     policy["destination"]["destination_id"] = json!("destination");
     policy["destination"]["repository_id"] = json!("repository_id");
     policy["verification"] = json!("metadata_verified");
-    let policy_digest = relic::identity::hash_domain("relic/effective-policy/v1", &policy).unwrap();
+    let policy_digest = relic::identity::hash_domain(
+        "relic/effective-policy/v1",
+        &policy
+    ).unwrap();
     let publication=store.bind_publication(&json!({"commit_key":key,"capture_id":"capture","consistency":"best_effort","destination_config_revision":"1","manifest_digest":get_digest('c'),"policy_digest":policy_digest,"source_view_id":"view"})).unwrap();
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),

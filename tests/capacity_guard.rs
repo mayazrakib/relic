@@ -76,8 +76,14 @@ fn replaced_coordinator_cannot_validate_or_be_reacquired() {
     let other_state = StateStore::open(&root.path().join("other-state")).unwrap();
     assert!(held.check(&other_state, &guard).is_err());
     let lock = path.join(".physical-registry.lock");
-    fs::rename(&lock, path.join("old-coordinator")).unwrap();
-    fs::write(&lock, b"").unwrap();
+    fs::rename(
+        &lock,
+        path.join("old-coordinator")
+    ).unwrap();
+    fs::write(
+        &lock,
+        b""
+    ).unwrap();
     fs::set_permissions(
         &lock,
         fs::Permissions::from_mode(0o600)

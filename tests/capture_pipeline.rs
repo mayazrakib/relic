@@ -28,7 +28,10 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         8 * 1024 * 1024,
         &guard
     ).unwrap();
-    let job = pool.admit_job("job_1", &guard).unwrap();
+    let job = pool.admit_job(
+        "job_1",
+        &guard
+    ).unwrap();
     let stage = job
         .reserve_stage(
             None,
@@ -85,7 +88,10 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
     .unwrap();
     let entry: ManifestEntry =
         serde_json::from_str(include_str!("../fixtures/contracts/manifest_entry.json")).unwrap();
-    verify_file_content(&entry, &mut &b""[..]).unwrap();
+    verify_file_content(
+        &entry,
+        &mut &b""[..]
+    ).unwrap();
     spool.add_entry(&entry).unwrap();
     let artifact_path = temporary.path().join("capture.encrypted");
     let mut artifact_file = OpenOptions::new()

@@ -59,8 +59,18 @@ fn reserves_once_and_preserves_abandoned_charge_after_restart() {
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
     assert!(store.is_staging_quota_inventory_complete().unwrap());
-    create_manifest(&mut store, "a", "alias_a", 11);
-    let binding = get_binding("a", "alias_a", 11, 100);
+    create_manifest(
+        &mut store,
+        "a",
+        "alias_a",
+        11
+    );
+    let binding = get_binding(
+        "a",
+        "alias_a",
+        11,
+        100
+    );
     let record = store
         .reserve_staging_quota(
             &binding,
@@ -120,18 +130,38 @@ fn reserves_once_and_preserves_abandoned_charge_after_restart() {
 fn aliases_share_volume_free_space_reserve_and_failed_admission_does_not_charge() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
-    create_manifest(&mut store, "a", "alias_a", 11);
-    create_manifest(&mut store, "b", "alias_b", 22);
+    create_manifest(
+        &mut store,
+        "a",
+        "alias_a",
+        11
+    );
+    create_manifest(
+        &mut store,
+        "b",
+        "alias_b",
+        22
+    );
     let capacity = 4 * MAX_STAGING_BYTES;
     let available = MIN_FREE_BYTES + 500 * 1024 * 1024;
     store
         .reserve_staging_quota(
-            &get_binding("a", "alias_a", 11, 300 * 1024 * 1024),
+            &get_binding(
+                "a",
+                "alias_a",
+                11,
+                300 * 1024 * 1024
+            ),
             capacity,
             available
         )
         .unwrap();
-    let second = get_binding("b", "alias_b", 22, 250 * 1024 * 1024);
+    let second = get_binding(
+        "b",
+        "alias_b",
+        22,
+        250 * 1024 * 1024
+    );
     assert!(matches!(
         store.reserve_staging_quota(&second, capacity, available),
         Err(StateError::QuotaExceeded)
@@ -156,8 +186,18 @@ fn separate_connections_cannot_admit_more_than_global_cap() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
-    create_manifest(&mut store, "a", "alias_a", 11);
-    create_manifest(&mut store, "b", "alias_b", 22);
+    create_manifest(
+        &mut store,
+        "a",
+        "alias_a",
+        11
+    );
+    create_manifest(
+        &mut store,
+        "b",
+        "alias_b",
+        22
+    );
     let barrier = Arc::new(Barrier::new(3));
     let mut workers = Vec::new();
     for (suffix, alias, inode) in [("a", "alias_a", 11), ("b", "alias_b", 22)] {
@@ -195,7 +235,12 @@ fn migration_blocks_until_trusted_inventory_is_complete() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
-    create_manifest(&mut store, "a", "alias_a", 11);
+    create_manifest(
+        &mut store,
+        "a",
+        "alias_a",
+        11
+    );
     drop(store);
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     connection
@@ -206,7 +251,12 @@ fn migration_blocks_until_trusted_inventory_is_complete() {
     drop(connection);
     let mut store = StateStore::open(&path).unwrap();
     assert!(!store.is_staging_quota_inventory_complete().unwrap());
-    let legacy = get_binding("a", "alias_a", 11, MAX_STAGING_BYTES + 1);
+    let legacy = get_binding(
+        "a",
+        "alias_a",
+        11,
+        MAX_STAGING_BYTES + 1
+    );
     assert!(matches!(
         store.reserve_staging_quota(&legacy, 4 * MAX_STAGING_BYTES, 4 * MAX_STAGING_BYTES),
         Err(StateError::InventoryRequired)
@@ -235,7 +285,12 @@ fn migration_blocks_until_trusted_inventory_is_complete() {
         store.get_staging_quota_usage().unwrap(),
         MAX_STAGING_BYTES + 1
     );
-    create_manifest(&mut store, "b", "alias_b", 22);
+    create_manifest(
+        &mut store,
+        "b",
+        "alias_b",
+        22
+    );
     assert!(matches!(
         store.reserve_staging_quota(
             &get_binding("b", "alias_b", 22, 1),
@@ -250,21 +305,51 @@ fn migration_blocks_until_trusted_inventory_is_complete() {
 fn validates_owner_and_pages_without_unbounded_results() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
-    create_manifest(&mut store, "a", "alias_a", 11);
-    create_manifest(&mut store, "b", "alias_b", 22);
-    let mut invalid = get_binding("a", "alias_b", 11, 1);
+    create_manifest(
+        &mut store,
+        "a",
+        "alias_a",
+        11
+    );
+    create_manifest(
+        &mut store,
+        "b",
+        "alias_b",
+        22
+    );
+    let mut invalid = get_binding(
+        "a",
+        "alias_b",
+        11,
+        1
+    );
     assert!(matches!(
         store.reserve_staging_quota(&invalid, MAX_STAGING_BYTES * 2, MAX_STAGING_BYTES * 2),
         Err(StateError::IdempotencyConflict)
     ));
-    invalid = get_binding("a", "alias_a", 11, 0);
+    invalid = get_binding(
+        "a",
+        "alias_a",
+        11,
+        0
+    );
     assert!(matches!(
         store.reserve_staging_quota(&invalid, MAX_STAGING_BYTES * 2, MAX_STAGING_BYTES * 2),
         Err(StateError::InvalidInput)
     ));
     for binding in [
-        get_binding("a", "alias_a", 11, 1),
-        get_binding("b", "alias_b", 22, 2)
+        get_binding(
+            "a",
+            "alias_a",
+            11,
+            1
+        ),
+        get_binding(
+            "b",
+            "alias_b",
+            22,
+            2
+        )
     ] {
         store
             .reserve_staging_quota(
@@ -274,7 +359,11 @@ fn validates_owner_and_pages_without_unbounded_results() {
             )
             .unwrap();
     }
-    let first = store.list_staging_quota("", "", 1).unwrap();
+    let first = store.list_staging_quota(
+        "",
+        "",
+        1
+    ).unwrap();
     assert_eq!(first[0].binding.object_id, "manifest_a");
     assert_eq!(
         store
@@ -291,7 +380,12 @@ fn validates_owner_and_pages_without_unbounded_results() {
 fn staging_admission_counts_destination_growth_on_a_different_observed_device() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
-    create_manifest(&mut store, "a", "alias_a", 11);
+    create_manifest(
+        &mut store,
+        "a",
+        "alias_a",
+        11
+    );
     store
         .prepare_gateway_resource(&relic::gateway_state::GatewayResourceBinding {
             resource_id: "gateway".into(),
@@ -302,8 +396,14 @@ fn staging_admission_counts_destination_growth_on_a_different_observed_device() 
         })
         .unwrap();
     store.prepare_gateway_layout("gateway").unwrap();
-    store.bind_gateway_owner("gateway", "unix:2:21").unwrap();
-    store.bind_gateway_scratch("gateway", "unix:2:22").unwrap();
+    store.bind_gateway_owner(
+        "gateway",
+        "unix:2:21"
+    ).unwrap();
+    store.bind_gateway_scratch(
+        "gateway",
+        "unix:2:22"
+    ).unwrap();
     store.seal_gateway_layout("gateway").unwrap();
     let growth = relic::volume_budget::GrowthBinding {
         operation_kind: "initialization".into(),
@@ -326,7 +426,12 @@ fn staging_admission_counts_destination_growth_on_a_different_observed_device() 
             4 * MAX_STAGING_BYTES
         )
         .unwrap();
-    let binding = get_binding("a", "alias_a", 11, 100);
+    let binding = get_binding(
+        "a",
+        "alias_a",
+        11,
+        100
+    );
     assert!(matches!(
         store.reserve_staging_quota(&binding, 4 * MAX_STAGING_BYTES, MIN_FREE_BYTES + 227),
         Err(StateError::QuotaExceeded)

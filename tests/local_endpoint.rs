@@ -30,7 +30,10 @@ fn pins_identity_reports_capacity_and_rejects_replacement() {
     assert_eq!(endpoint.identity(), identity);
     let capacity = endpoint.capacity().unwrap();
     assert!(capacity.available_bytes <= capacity.capacity_bytes);
-    fs::rename(&path, parent.join("old")).unwrap();
+    fs::rename(
+        &path,
+        parent.join("old")
+    ).unwrap();
     fs::create_dir(&path).unwrap();
     assert!(matches!(
         endpoint.revalidate(),

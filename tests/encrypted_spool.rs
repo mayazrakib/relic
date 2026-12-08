@@ -65,7 +65,10 @@ fn round_trip_and_unique_nonces() {
     assert_ne!(&first[8..24], &second[8..24]);
     assert!(!first.windows(64).any(|window| window == &bytes[..64]));
     assert_eq!(decrypt(&first, &key, b"job-1/manifest").unwrap(), bytes);
-    let empty = encrypt(b"", &key);
+    let empty = encrypt(
+        b"",
+        &key
+    );
     assert!(decrypt(&empty, &key, b"job-1/manifest").unwrap().is_empty());
 }
 
@@ -129,7 +132,10 @@ fn enforces_quotas_and_cancellation() {
     );
     assert!(matches!(result, Err(SpoolError::RESOURCE)));
     assert!(output.is_empty());
-    let encrypted = encrypt(b"example", &key);
+    let encrypted = encrypt(
+        b"example",
+        &key
+    );
     let limits = SpoolLimits {
         plaintext_bytes: 100,
         ciphertext_bytes: 30
@@ -274,7 +280,10 @@ fn streaming_reader_authenticates_final_before_eof() {
 #[test]
 fn streaming_reader_poisoned_on_missing_or_corrupt_final() {
     let key = Zeroizing::new([19_u8; 32]);
-    let encrypted = encrypt(b"authenticated chunk", &key);
+    let encrypted = encrypt(
+        b"authenticated chunk",
+        &key
+    );
     let mut truncated = EncryptedSpoolReader::new(
         Cursor::new(&encrypted[..encrypted.len() - 1]),
         &key,

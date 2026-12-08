@@ -85,7 +85,10 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         &runs,
         fs::Permissions::from_mode(0o700)
     ).unwrap();
-    fs::write(source.join("confidential_name"), b"data").unwrap();
+    fs::write(
+        source.join("confidential_name"),
+        b"data"
+    ).unwrap();
     let artifact_directory = root.join("artifacts");
     fs::create_dir(&artifact_directory).unwrap();
     fs::set_permissions(
@@ -98,7 +101,10 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         ResourceClass::BALANCED,
         8
     );
-    let job = pool.admit_job("job_1", &guard).unwrap();
+    let job = pool.admit_job(
+        "job_1",
+        &guard
+    ).unwrap();
     let stage_reservation = job
         .reserve_stage(
             Some("capture_endpoint"),
@@ -131,7 +137,10 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         }
     )
     .unwrap();
-    let artifacts = ArtifactStore::new(artifact_endpoint, "local_artifacts").unwrap();
+    let artifacts = ArtifactStore::new(
+        artifact_endpoint,
+        "local_artifacts"
+    ).unwrap();
     let binding = get_binding(&endpoint);
     let artifact_binding = ManifestArtifactBinding {
         artifact_id: "artifact_1".into(),
@@ -323,7 +332,10 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         }
     )
     .unwrap();
-    let reopened_artifacts = ArtifactStore::new(reopened_endpoint, "local_artifacts").unwrap();
+    let reopened_artifacts = ArtifactStore::new(
+        reopened_endpoint,
+        "local_artifacts"
+    ).unwrap();
     let mut reopened_state = StateStore::open(&state).unwrap();
     let reconciled = reopened_artifacts
         .reconcile(

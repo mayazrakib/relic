@@ -78,7 +78,10 @@ fn create_frozen_entry(
     bytes: &[u8],
     key: &Zeroizing<[u8; 32]>
 ) -> FrozenArchiveEntry {
-    let entry = create_file_entry(&["folder", "file.txt"], bytes);
+    let entry = create_file_entry(
+        &["folder", "file.txt"],
+        bytes
+    );
     let ciphertext = encrypt_archive_file(
         &entry,
         &get_binding(),
@@ -130,7 +133,10 @@ fn yields_hierarchy_and_authenticated_frozen_file() {
 #[test]
 fn rejects_invalid_entries_quotas_and_content() {
     let key = Zeroizing::new([8; 32]);
-    let mut bad = create_file_entry(&[".."], b"content");
+    let mut bad = create_file_entry(
+        &[".."],
+        b"content"
+    );
     assert!(
         encrypt_archive_file(
             &bad,
@@ -142,7 +148,10 @@ fn rejects_invalid_entries_quotas_and_content() {
         )
         .is_err()
     );
-    bad = create_file_entry(&["file"], b"content");
+    bad = create_file_entry(
+        &["file"],
+        b"content"
+    );
     bad.metadata.push(MetadataValue {
         namespace: "unix".into(),
         name: "mode".into(),
@@ -159,7 +168,10 @@ fn rejects_invalid_entries_quotas_and_content() {
         )
         .is_err()
     );
-    let valid = create_file_entry(&["file"], b"content");
+    let valid = create_file_entry(
+        &["file"],
+        b"content"
+    );
     assert!(
         encrypt_archive_file(
             &valid,
@@ -171,7 +183,10 @@ fn rejects_invalid_entries_quotas_and_content() {
         )
         .is_err()
     );
-    let one = create_frozen_entry(b"content", &key);
+    let one = create_frozen_entry(
+        b"content",
+        &key
+    );
     let two = FrozenArchiveEntry {
         entry: one.entry.clone(),
         ciphertext: one.ciphertext.clone()
@@ -234,7 +249,10 @@ fn rejects_wrong_key_tampering_and_cancel() {
         .open()
         .unwrap();
     assert!(reader.read_to_end(&mut Vec::new()).is_err());
-    let mut item = create_frozen_entry(b"content", &key);
+    let mut item = create_frozen_entry(
+        b"content",
+        &key
+    );
     let mut ciphertext = item.ciphertext.take().unwrap().to_vec();
     let last = ciphertext.len() - 1;
     ciphertext[last] ^= 1;
@@ -295,7 +313,10 @@ fn rustic_can_publish_staging_snapshot_after_source_read_failure() {
         .to_indexed_ids()
         .unwrap();
     let key = Zeroizing::new([11; 32]);
-    let mut item = create_frozen_entry(b"content", &key);
+    let mut item = create_frozen_entry(
+        b"content",
+        &key
+    );
     let mut ciphertext = item.ciphertext.take().unwrap().to_vec();
     let last = ciphertext.len() - 1;
     ciphertext[last] ^= 1;

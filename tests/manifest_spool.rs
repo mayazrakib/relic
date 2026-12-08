@@ -31,7 +31,10 @@ fn limits() -> SpoolLimits {
 fn orders_entries_and_matches_golden_digest() {
     let directory = private_directory();
     let mut spool =
-        ManifestSpool::create(&directory.path().join("manifest.sqlite"), limits()).unwrap();
+        ManifestSpool::create(
+            &directory.path().join("manifest.sqlite"),
+            limits()
+        ).unwrap();
     spool.add_entry(&entry()).unwrap();
     assert_eq!(
         spool.finish("capture_1").unwrap(),
@@ -102,7 +105,10 @@ fn rejects_invalid_bounds_and_existing_files() {
 fn orders_same_source_by_decoded_components_and_prefix() {
     let directory = private_directory();
     let mut spool =
-        ManifestSpool::create(&directory.path().join("manifest.sqlite"), limits()).unwrap();
+        ManifestSpool::create(
+            &directory.path().join("manifest.sqlite"),
+            limits()
+        ).unwrap();
     for path in [vec!["_w"], vec!["YWE"], vec!["YQ", "Yg"], vec!["YQ"]] {
         let mut item = entry();
         item.path = path.into_iter().map(str::to_owned).collect();
@@ -172,7 +178,10 @@ fn accepts_private_parent_alias_and_rejects_shared_parent() {
         &private,
         &alias
     ).unwrap();
-    let spool = ManifestSpool::create(&alias.join("manifest.sqlite"), limits()).unwrap();
+    let spool = ManifestSpool::create(
+        &alias.join("manifest.sqlite"),
+        limits()
+    ).unwrap();
     assert_eq!(spool.get_entry_count(), 0);
     std::fs::set_permissions(
         &private,
@@ -190,7 +199,10 @@ fn guarded_iteration_honors_cancellation_and_deadline() {
     use std::time::{Duration, Instant};
     let directory = private_directory();
     let mut spool =
-        ManifestSpool::create(&directory.path().join("manifest.sqlite"), limits()).unwrap();
+        ManifestSpool::create(
+            &directory.path().join("manifest.sqlite"),
+            limits()
+        ).unwrap();
     spool.add_entry(&entry()).unwrap();
     let guard = StageGuard::default();
     let token = guard.cancellation.clone();

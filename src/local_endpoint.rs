@@ -1008,8 +1008,18 @@ mod unix {
                 8,
                 48
             );
-            let source = get_mount_origin(1, device, &[b"source".to_vec()], &mounts).unwrap();
-            let alias = get_mount_origin(2, device, &[b"alias".to_vec()], &mounts).unwrap();
+            let source = get_mount_origin(
+                1,
+                device,
+                &[b"source".to_vec()],
+                &mounts
+            ).unwrap();
+            let alias = get_mount_origin(
+                2,
+                device,
+                &[b"alias".to_vec()],
+                &mounts
+            ).unwrap();
             assert!(alias.starts_with(&source));
             assert!(get_mount_origin(3, device, &[b"alias".to_vec()], &mounts).is_err());
             assert!(

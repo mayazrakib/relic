@@ -699,7 +699,10 @@ mod unix {
                 self.endpoint.directory(),
                 &pending
             )?;
-            let tree = open_directory(&container, c"tree")?;
+            let tree = open_directory(
+                &container,
+                c"tree"
+            )?;
 
             if get_identity(&container)? != get_identity(&stage.container)?
                 || get_identity(&tree)? != get_identity(&stage.tree)?
@@ -781,7 +784,10 @@ mod unix {
                 self.endpoint.directory(),
                 &pending
             )?;
-            let tree = create_directory(&container, c"tree")?;
+            let tree = create_directory(
+                &container,
+                c"tree"
+            )?;
             state.mark_restore_staging(
                 &binding.restore_id,
                 &get_identity(&tree)?
@@ -851,7 +857,16 @@ mod unix {
             }
 
             let mut actual = Census::default();
-            count_tree(open_directory(tree, c".")?, 0, limits, guard, &mut actual)?;
+            count_tree(
+                open_directory(
+                    tree,
+                    c"."
+                )?,
+                0,
+                limits,
+                guard,
+                &mut actual
+            )?;
 
             if actual != expected {
                 return Err(RestoreStoreError::CHANGED);
@@ -986,7 +1001,10 @@ mod unix {
                 return Err(RestoreStoreError::RECONCILIATION_REQUIRED);
             }
 
-            let current = open_directory(&stage.container, c"tree")?;
+            let current = open_directory(
+                &stage.container,
+                c"tree"
+            )?;
 
             if get_identity(&current)? != identity {
                 return Err(RestoreStoreError::CHANGED);
@@ -1119,7 +1137,10 @@ mod unix {
                         &pending
                     )?;
 
-                    if is_present(&container, c"tree")? {
+                    if is_present(
+                        &container,
+                        c"tree"
+                    )? {
                         return Err(RestoreStoreError::CONFLICT);
                     }
 
@@ -1152,7 +1173,10 @@ mod unix {
                 self.endpoint.directory(),
                 &pending
             )?;
-            let tree = open_directory(&container, c"tree")?;
+            let tree = open_directory(
+                &container,
+                c"tree"
+            )?;
 
             if get_identity(&tree)? != identity {
                 return Err(RestoreStoreError::CHANGED);

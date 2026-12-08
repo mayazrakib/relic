@@ -43,7 +43,12 @@ fn traverses_and_creates_only_bounded_directories() {
         RestoreName::new(b"first").unwrap(),
         RestoreName::new(b"second").unwrap()
     ];
-    let nested = open_restore_directory(&root, &components, true, || false).unwrap();
+    let nested = open_restore_directory(
+        &root,
+        &components,
+        true,
+        || false
+    ).unwrap();
     let name = RestoreName::new(b"file").unwrap();
     restore_file(
         &nested,
@@ -83,7 +88,10 @@ fn traverses_and_creates_only_bounded_directories() {
 fn rejects_symlink_directory_component() {
     let temporary = tempfile::tempdir().unwrap();
     let outside = tempfile::tempdir().unwrap();
-    symlink(outside.path(), temporary.path().join("link")).unwrap();
+    symlink(
+        outside.path(),
+        temporary.path().join("link")
+    ).unwrap();
     let root = File::open(temporary.path()).unwrap();
     let components = [
         RestoreName::new(b"link").unwrap(),
@@ -135,13 +143,19 @@ fn verifies_content_and_publishes_without_replacing() {
 fn rejects_links_and_parent_traversal() {
     let temporary = tempfile::tempdir().unwrap();
     let outside = tempfile::tempdir().unwrap();
-    fs::write(outside.path().join("original"), b"original").unwrap();
+    fs::write(
+        outside.path().join("original"),
+        b"original"
+    ).unwrap();
     symlink(
         outside.path().join("original"),
         temporary.path().join("final")
     )
     .unwrap();
-    symlink(outside.path(), temporary.path().join("parent")).unwrap();
+    symlink(
+        outside.path(),
+        temporary.path().join("parent")
+    ).unwrap();
     let directory = File::open(temporary.path()).unwrap();
     let final_name = RestoreName::new(b"final").unwrap();
     let result = restore_file(
@@ -213,9 +227,15 @@ fn staging_path_replacement_cannot_redirect_published_content() {
             if !self.is_replaced {
                 let staging = fs::read_dir(self.parent)?.next().unwrap()?.path();
                 assert_eq!(fs::metadata(&staging)?.permissions().mode() & 0o777, 0o700);
-                fs::rename(&staging, self.outside.join("moved"))?;
+                fs::rename(
+                    &staging,
+                    self.outside.join("moved")
+                )?;
                 fs::create_dir(&staging)?;
-                fs::write(staging.join("content"), b"attacker")?;
+                fs::write(
+                    staging.join("content"),
+                    b"attacker"
+                )?;
                 self.is_replaced = true;
             }
 

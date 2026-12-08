@@ -37,7 +37,10 @@ fn get_error() -> io::Error {
 fn open_path(path: &Path) -> io::Result<File> {
     let name = CString::new(path.as_os_str().as_bytes()).map_err(|_| get_error())?;
     // SAFETY: name is NUL-terminated; O_PATH pins without opening device drivers.
-    let fd = unsafe { libc::open(name.as_ptr(), libc::O_PATH | libc::O_CLOEXEC) };
+    let fd = unsafe { libc::open(
+        name.as_ptr(),
+        libc::O_PATH | libc::O_CLOEXEC
+    ) };
     if fd < 0 {
         return Err(io::Error::last_os_error());
     }
@@ -177,7 +180,10 @@ fn create_filter() -> Vec<libc::sock_filter> {
             0,
             1
         ));
-        filter.push(statement(ret, libc::SECCOMP_RET_ERRNO | libc::EPERM as u32));
+        filter.push(statement(
+            ret,
+            libc::SECCOMP_RET_ERRNO | libc::EPERM as u32
+        ));
     }
     filter.push(jump(
         libc::SYS_clone3 as u32,
@@ -211,7 +217,10 @@ fn create_filter() -> Vec<libc::sock_filter> {
         jf: 1,
         k: namespace_flags as u32
     });
-    filter.push(statement(ret, libc::SECCOMP_RET_ERRNO | libc::EPERM as u32));
+    filter.push(statement(
+        ret,
+        libc::SECCOMP_RET_ERRNO | libc::EPERM as u32
+    ));
     filter.push(statement(
         ret,
         libc::SECCOMP_RET_ALLOW
@@ -333,7 +342,10 @@ impl WorkerSandbox {
     /// Called after fork; this performs no allocation and retains no user pointers.
     pub(crate) unsafe fn apply(&self) -> io::Result<()> {
         // SAFETY: this literal is NUL-terminated and O_PATH does not invoke drivers.
-        let proc_fd = unsafe { libc::open(c"/proc/self".as_ptr(), libc::O_PATH | libc::O_CLOEXEC) };
+        let proc_fd = unsafe { libc::open(
+            c"/proc/self".as_ptr(),
+            libc::O_PATH | libc::O_CLOEXEC
+        ) };
         if proc_fd < 0 {
             return Err(io::Error::last_os_error());
         }

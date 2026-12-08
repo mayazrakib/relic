@@ -25,7 +25,10 @@ fn checks_golden_digest_and_content() {
         validator.finish().unwrap(),
         "sha256:e77e8179915ad471fadc683b82f6a8a016c9e11319b14688e10cf37cb45a6d85"
     );
-    verify_file_content(&entry, &mut &b""[..]).unwrap();
+    verify_file_content(
+        &entry,
+        &mut &b""[..]
+    ).unwrap();
     assert!(verify_file_content(&entry, &mut &b"changed"[..]).is_err());
 }
 

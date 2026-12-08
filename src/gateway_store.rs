@@ -441,8 +441,15 @@ impl LocalGatewayStore {
         record: &GatewayLayoutRecord
     ) -> Result<(File, File), GatewayStoreError> {
         self.revalidate()?;
-        let owner = open_lock(self.endpoint.directory(), c".relic-owner.lock", false)?;
-        let scratch = open_directory(self.endpoint.directory(), c".relic-scratch")?;
+        let owner = open_lock(
+            self.endpoint.directory(),
+            c".relic-owner.lock",
+            false
+        )?;
+        let scratch = open_directory(
+            self.endpoint.directory(),
+            c".relic-scratch"
+        )?;
         if record.owner_identity.as_deref() != Some(get_identity(&owner)?.as_str())
             || record.scratch_identity.as_deref() != Some(get_identity(&scratch)?.as_str())
         {
@@ -538,8 +545,14 @@ impl LocalGatewayStore {
                 )
                 .map_err(|_| GatewayStoreError::STATE)?;
         }
-        let scratch = if is_present(self.endpoint.directory(), c".relic-scratch")? {
-            let dir = open_directory(self.endpoint.directory(), c".relic-scratch")?;
+        let scratch = if is_present(
+            self.endpoint.directory(),
+            c".relic-scratch"
+        )? {
+            let dir = open_directory(
+                self.endpoint.directory(),
+                c".relic-scratch"
+            )?;
             if layout.scratch_identity.is_none() {
                 check_empty(&dir)?;
             }
@@ -548,7 +561,10 @@ impl LocalGatewayStore {
             if layout.scratch_identity.is_some() {
                 return Err(GatewayStoreError::STORAGE);
             }
-            create_directory(self.endpoint.directory(), c".relic-scratch")?
+            create_directory(
+                self.endpoint.directory(),
+                c".relic-scratch"
+            )?
         };
         let scratch_identity = get_identity(&scratch)?;
         check_slot(

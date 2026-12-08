@@ -37,12 +37,21 @@ fn restores_embedded_archive_content_and_mode() {
     let password = temporary.path().join("password");
     let destination = temporary.path().join("restore");
     fs::create_dir(&source).unwrap();
-    fs::write(&password, b"test-only-password\n").unwrap();
-    fs::write(source.join("tiny"), b"embedded proof\n").unwrap();
+    fs::write(
+        &password,
+        b"test-only-password\n"
+    ).unwrap();
+    fs::write(
+        source.join("tiny"),
+        b"embedded proof\n"
+    ).unwrap();
     let medium: Vec<u8> = (0..1_048_576)
         .map(|index| ((index * 37 + index / 251) % 256) as u8)
         .collect();
-    fs::write(source.join("medium"), &medium).unwrap();
+    fs::write(
+        source.join("medium"),
+        &medium
+    ).unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -50,7 +59,10 @@ fn restores_embedded_archive_content_and_mode() {
             &password,
             fs::Permissions::from_mode(0o600)
         ).unwrap();
-        fs::set_permissions(source.join("tiny"), fs::Permissions::from_mode(0o640)).unwrap();
+        fs::set_permissions(
+            source.join("tiny"),
+            fs::Permissions::from_mode(0o640)
+        ).unwrap();
     }
     let snapshot = run_local_proof(
         &temporary.path().join("repository"),
@@ -60,7 +72,10 @@ fn restores_embedded_archive_content_and_mode() {
     )
     .unwrap();
     assert_eq!(snapshot.len(), 64);
-    let tiny = find_file(&destination, "tiny").expect("tiny file missing");
+    let tiny = find_file(
+        &destination,
+        "tiny"
+    ).expect("tiny file missing");
     assert_eq!(fs::read(&tiny).unwrap(), b"embedded proof\n");
     assert_eq!(
         fs::read(find_file(&destination, "medium").expect("medium file missing")).unwrap(),
@@ -87,7 +102,10 @@ fn independently_recovers_embedded_archive_without_source() {
     let repository = temporary.path().join("repository");
     let engine_restore = temporary.path().join("engine_restore");
     fs::create_dir(&source).unwrap();
-    fs::write(&password, b"test-only-password\n").unwrap();
+    fs::write(
+        &password,
+        b"test-only-password\n"
+    ).unwrap();
     fs::write(
         source.join("recoverable"),
         b"independent embedded recovery\n"
@@ -128,7 +146,10 @@ fn independently_recovers_embedded_archive_without_source() {
         &independent
     ).unwrap();
     let recovered =
-        find_file(&independent, "recoverable").expect("independent restore missing file");
+        find_file(
+            &independent,
+            "recoverable"
+        ).expect("independent restore missing file");
     assert_eq!(
         fs::read(&recovered).unwrap(),
         b"independent embedded recovery\n"

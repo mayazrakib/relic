@@ -318,7 +318,11 @@ fn receipt_checkpoint_and_manifest_bindings() {
     }
 
     let mut changed_plan = [parse_json(PLAN_HEADER), parse_json(PLAN_ENTRY)];
-    let original_plan = calculate_digest("relic/plan/v1", &changed_plan, true);
+    let original_plan = calculate_digest(
+        "relic/plan/v1",
+        &changed_plan,
+        true
+    );
     changed_plan[1]["action"] = json!("restore");
     assert_ne!(
         calculate_digest("relic/plan/v1", &changed_plan, true),

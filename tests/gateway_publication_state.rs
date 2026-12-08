@@ -47,8 +47,14 @@ fn get_scratch() -> StagingQuotaBinding {
 fn create_bound_scratch(store: &mut StateStore) {
     store.prepare_gateway_resource(&get_resource()).unwrap();
     store.prepare_gateway_layout("resource").unwrap();
-    store.bind_gateway_owner("resource", "unix:1:11").unwrap();
-    store.bind_gateway_scratch("resource", "unix:1:12").unwrap();
+    store.bind_gateway_owner(
+        "resource",
+        "unix:1:11"
+    ).unwrap();
+    store.bind_gateway_scratch(
+        "resource",
+        "unix:1:12"
+    ).unwrap();
     store.seal_gateway_layout("resource").unwrap();
 }
 
@@ -89,7 +95,11 @@ fn verification_attempts_and_worker_scope_are_durable_and_bounded() {
             .as_ref(),
         Some(&identity)
     );
-    store.block_gateway_resource("resource", 1, 1).unwrap();
+    store.block_gateway_resource(
+        "resource",
+        1,
+        1
+    ).unwrap();
     // Trusted caller must establish prior scope quiescence before incrementing.
     let second = store
         .start_gateway_verification("admission", 1, 1, 1)

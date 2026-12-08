@@ -14,8 +14,14 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
     let source = directory.path().join("source");
     let password = directory.path().join("password");
     fs::create_dir(&source).unwrap();
-    fs::write(source.join("message"), b"archive proof\n").unwrap();
-    fs::write(&password, b"test-only-password\n").unwrap();
+    fs::write(
+        source.join("message"),
+        b"archive proof\n"
+    ).unwrap();
+    fs::write(
+        &password,
+        b"test-only-password\n"
+    ).unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -23,7 +29,10 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
             &password,
             fs::Permissions::from_mode(0o600)
         ).unwrap();
-        fs::set_permissions(source.join("message"), fs::Permissions::from_mode(0o640)).unwrap();
+        fs::set_permissions(
+            source.join("message"),
+            fs::Permissions::from_mode(0o640)
+        ).unwrap();
     }
     let archive = Archive {
         executable: PathBuf::from(restic),
@@ -32,7 +41,11 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
         timeout: Duration::from_secs(30)
     };
     archive.initialize().unwrap();
-    let snapshot = archive.backup(&source, "ab12", "cd34").unwrap();
+    let snapshot = archive.backup(
+        &source,
+        "ab12",
+        "cd34"
+    ).unwrap();
     assert_eq!(
         archive.lookup("ab12", "cd34").unwrap(),
         Some(snapshot.clone())

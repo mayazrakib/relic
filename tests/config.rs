@@ -93,14 +93,26 @@ fn validates_cron_shape_and_ranges() {
 fn rejects_duplicate_keys_deep_nesting_and_large_files() {
     let directory = tempfile::tempdir().unwrap();
     let json_path = directory.path().join("job.json");
-    fs::write(&json_path, r#"{"schema_version":1,"schema_version":1}"#).unwrap();
+    fs::write(
+        &json_path,
+        r#"{"schema_version":1,"schema_version":1}"#
+    ).unwrap();
     assert!(load_job(&json_path).is_err());
-    fs::write(&json_path, format!("{}0{}", "[".repeat(33), "]".repeat(33))).unwrap();
+    fs::write(
+        &json_path,
+        format!("{}0{}", "[".repeat(33), "]".repeat(33))
+    ).unwrap();
     assert!(load_job(&json_path).is_err());
-    fs::write(&json_path, vec![b' '; 1_048_577]).unwrap();
+    fs::write(
+        &json_path,
+        vec![b' '; 1_048_577]
+    ).unwrap();
     assert!(load_job(&json_path).is_err());
     let toml_path = directory.path().join("job.toml");
-    fs::write(&toml_path, "schema_version = 1\nschema_version = 1\n").unwrap();
+    fs::write(
+        &toml_path,
+        "schema_version = 1\nschema_version = 1\n"
+    ).unwrap();
     assert!(load_job(&toml_path).is_err());
 }
 

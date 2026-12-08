@@ -573,7 +573,10 @@ pub struct VerifiedArchiveReader<R: Read> {
 }
 
 fn get_rustic_error() -> Box<RusticError> {
-    RusticError::new(ErrorKind::InputOutput, "Frozen archive source failed")
+    RusticError::new(
+        ErrorKind::InputOutput,
+        "Frozen archive source failed"
+    )
 }
 
 impl ReadSourceOpen for FrozenArchiveOpen {

@@ -1258,7 +1258,10 @@ fn validate_catalog(
             .ok_or(ArchiveDiskError::LIMIT)?;
         if metadata_bytes > limits.max_catalog_bytes
             || !folded.insert(path.to_string_lossy().to_ascii_lowercase())
-            || paths.insert(path, item.entry.kind == "directory").is_some()
+            || paths.insert(
+                path,
+                item.entry.kind == "directory"
+            ).is_some()
         {
             return Err(ArchiveDiskError::CONTENT);
         }
@@ -1461,7 +1464,10 @@ pub struct DiskArchiveOpen {
 }
 
 fn get_engine_error() -> Box<RusticError> {
-    RusticError::new(ErrorKind::InputOutput, "Owned archive source failed")
+    RusticError::new(
+        ErrorKind::InputOutput,
+        "Owned archive source failed"
+    )
 }
 
 impl ReadSourceOpen for DiskArchiveOpen {

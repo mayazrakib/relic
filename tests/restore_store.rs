@@ -133,14 +133,23 @@ impl Fixture {
             create_private_directory(path);
         }
         create_private_directory(&source.join("nested"));
-        fs::write(source.join("nested/data"), content).unwrap();
-        fs::write(source.join("empty"), b"").unwrap();
+        fs::write(
+            source.join("nested/data"),
+            content
+        ).unwrap();
+        fs::write(
+            source.join("empty"),
+            b""
+        ).unwrap();
         let guard = StageGuard::default();
         let pool = ResourcePool::new(
             ResourceClass::BALANCED,
             8
         );
-        let job = pool.admit_job("job_1", &guard).unwrap();
+        let job = pool.admit_job(
+            "job_1",
+            &guard
+        ).unwrap();
         let permit = job
             .reserve_stage(
                 Some("restore"),
@@ -157,8 +166,14 @@ impl Fixture {
             .unwrap();
         let key = Zeroizing::new([7; 32]);
         let mut state = StateStore::open(&root.join("state")).unwrap();
-        let artifacts = ArtifactStore::new(resolve_endpoint(&storage), "storage").unwrap();
-        let restore = RestoreStore::new(resolve_endpoint(&target), "target").unwrap();
+        let artifacts = ArtifactStore::new(
+            resolve_endpoint(&storage),
+            "storage"
+        ).unwrap();
+        let restore = RestoreStore::new(
+            resolve_endpoint(&target),
+            "target"
+        ).unwrap();
         let binding = CaptureBinding {
             authority_id: "local_1".into(),
             job_id: "job_1".into(),
@@ -464,9 +479,15 @@ fn refuses_existing_targets_and_live_owner() {
         let mut fixture = Fixture::new();
         let output = fixture.get_output_path("restore_1");
         match kind {
-            "file" => fs::write(&output, b"preserve").unwrap(),
+            "file" => fs::write(
+                &output,
+                b"preserve"
+            ).unwrap(),
             "directory" => fs::create_dir(&output).unwrap(),
-            "symlink" => symlink(fixture.root.join("storage"), &output).unwrap(),
+            "symlink" => symlink(
+                fixture.root.join("storage"),
+                &output
+            ).unwrap(),
             _ => unreachable!()
         }
         let binding = fixture.get_binding("restore_1");
@@ -537,17 +558,29 @@ fn refuses_mutated_or_extra_staged_content() {
         .unwrap();
         let tree = fixture.get_pending_tree("restore_1");
         match mutation {
-            "file" => fs::write(tree.join("source_1/nested/data"), b"changed").unwrap(),
-            "extra" => fs::write(tree.join("source_1/unexpected"), b"extra").unwrap(),
+            "file" => fs::write(
+                tree.join("source_1/nested/data"),
+                b"changed"
+            ).unwrap(),
+            "extra" => fs::write(
+                tree.join("source_1/unexpected"),
+                b"extra"
+            ).unwrap(),
             "container" => {
                 let container = tree.parent().unwrap();
-                fs::rename(container, container.with_file_name("moved_container")).unwrap();
+                fs::rename(
+                    container,
+                    container.with_file_name("moved_container")
+                ).unwrap();
                 create_private_directory(container);
                 create_private_directory(&tree);
             }
             "tree" => {
                 drop(stage);
-                fs::rename(&tree, tree.with_file_name("old_tree")).unwrap();
+                fs::rename(
+                    &tree,
+                    tree.with_file_name("old_tree")
+                ).unwrap();
                 fs::create_dir(&tree).unwrap();
                 assert!(
                     run_with_verifier(
@@ -734,7 +767,10 @@ fn reconciles_absent_prepared_intent_and_rejects_replaced_final_tree() {
     )
     .unwrap();
     let output = fixture.get_output_path("restore_2");
-    fs::rename(&output, output.with_file_name("old_output")).unwrap();
+    fs::rename(
+        &output,
+        output.with_file_name("old_output")
+    ).unwrap();
     fs::create_dir(&output).unwrap();
     assert!(
         run_with_verifier(

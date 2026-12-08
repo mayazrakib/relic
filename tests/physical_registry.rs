@@ -121,7 +121,10 @@ fn scoped_access_checks_registered_owner_and_staging_ancestry() {
         .is_err()
     );
 
-    fs::rename(&other, root.path().join("moved_other")).unwrap();
+    fs::rename(
+        &other,
+        root.path().join("moved_other")
+    ).unwrap();
     check_registered_access(
         &state,
         PhysicalRootKind::STAGING,
@@ -132,7 +135,10 @@ fn scoped_access_checks_registered_owner_and_staging_ancestry() {
     .unwrap();
     assert!(register_roots(&mut state, &[], &guard).is_err());
 
-    fs::rename(&staging, root.path().join("moved_staging")).unwrap();
+    fs::rename(
+        &staging,
+        root.path().join("moved_staging")
+    ).unwrap();
     create_directory(&staging);
     let replacement = get_endpoint(&staging);
     assert!(
@@ -204,15 +210,24 @@ fn read_only_checks_require_registration_and_preserve_registry() {
         )
         .unwrap();
     assert_eq!(before, after);
-    db.execute("UPDATE physical_registry_meta SET inventory_complete=0", [])
+    db.execute(
+        "UPDATE physical_registry_meta SET inventory_complete=0",
+        []
+    )
         .unwrap();
     assert!(matches!(
         check_registered_roots(&readonly, &[claim()], &guard),
         Err(PhysicalRegistryError::INVENTORY_REQUIRED)
     ));
-    fs::rename(&directory, root.path().join("old_gateway")).unwrap();
+    fs::rename(
+        &directory,
+        root.path().join("old_gateway")
+    ).unwrap();
     create_directory(&directory);
-    db.execute("UPDATE physical_registry_meta SET inventory_complete=1", [])
+    db.execute(
+        "UPDATE physical_registry_meta SET inventory_complete=1",
+        []
+    )
         .unwrap();
     assert!(check_registered_roots(&readonly, &[claim()], &guard).is_err());
 }
@@ -404,7 +419,10 @@ fn detects_replaced_root_and_generation_overflow() {
         &guard
     )
     .unwrap();
-    fs::rename(&a, root.path().join("old_a")).unwrap();
+    fs::rename(
+        &a,
+        root.path().join("old_a")
+    ).unwrap();
     create_directory(&a);
     let b = get_endpoint(&b);
     assert!(matches!(
@@ -428,7 +446,10 @@ fn detects_replaced_root_and_generation_overflow() {
     .unwrap();
     drop(db);
     fs::remove_dir(&a).unwrap();
-    fs::rename(root.path().join("old_a"), &a).unwrap();
+    fs::rename(
+        root.path().join("old_a"),
+        &a
+    ).unwrap();
     let mut state = StateStore::open(&path).unwrap();
     assert!(matches!(
         register_roots(

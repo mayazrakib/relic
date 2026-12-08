@@ -37,7 +37,10 @@ fn open_store(path: &Path) -> ArtifactStore {
     )
     .unwrap();
 
-    ArtifactStore::new(endpoint, "local_artifacts").unwrap()
+    ArtifactStore::new(
+        endpoint,
+        "local_artifacts"
+    ).unwrap()
 }
 
 fn capture() -> CaptureBinding {

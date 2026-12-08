@@ -106,7 +106,10 @@ fn make_ready(
     id: &str
 ) {
     store.prepare_native_run(&get_run(id)).unwrap();
-    store.mark_native_staging(id, "container_inode").unwrap();
+    store.mark_native_staging(
+        id,
+        "container_inode"
+    ).unwrap();
     store
         .mark_native_ready(id, "repository_inode", "lock_inode", "scratch_inode")
         .unwrap();
@@ -163,7 +166,10 @@ fn permits_one_creation_and_preserves_snapshot_through_unknown_verification() {
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
     create_sealed_stage(&mut store);
-    make_ready(&mut store, "run_1");
+    make_ready(
+        &mut store,
+        "run_1"
+    );
     assert!(store.start_native_run("run_1", "verify").is_err());
     assert_eq!(
         store
@@ -223,12 +229,21 @@ fn caps_failed_reverification_and_does_not_repeat_creation() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     create_sealed_stage(&mut store);
-    make_ready(&mut store, "run_1");
-    store.start_native_run("run_1", "create").unwrap();
+    make_ready(
+        &mut store,
+        "run_1"
+    );
+    store.start_native_run(
+        "run_1",
+        "create"
+    ).unwrap();
     store.mark_native_unknown("run_1").unwrap();
     assert!(store.start_native_run("run_1", "create").is_err());
     for attempt in 1..=3 {
-        let running = store.start_native_run("run_1", "verify").unwrap();
+        let running = store.start_native_run(
+            "run_1",
+            "verify"
+        ).unwrap();
         assert_eq!(running.verification_attempts, attempt);
         let unknown = store.mark_native_unknown("run_1").unwrap();
         assert_eq!(unknown.verification_failures, attempt as u32);
@@ -294,8 +309,14 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
     create_sealed_stage(&mut store);
-    make_ready(&mut store, "run_1");
-    let first = store.start_native_run("run_1", "create").unwrap();
+    make_ready(
+        &mut store,
+        "run_1"
+    );
+    let first = store.start_native_run(
+        "run_1",
+        "create"
+    ).unwrap();
     assert_eq!(first.scope_protocol, 1);
     assert_eq!(first.operation_token.as_deref(), Some("create:1"));
     let identity = get_worker_identity(12);
@@ -333,7 +354,10 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
         Some(&identity)
     );
     // The trusted controller must first quiesce the retained CREATE scope.
-    let verify = store.start_native_run("run_1", "verify").unwrap();
+    let verify = store.start_native_run(
+        "run_1",
+        "verify"
+    ).unwrap();
     assert_eq!(verify.operation_token.as_deref(), Some("verify:1"));
     assert!(verify.worker_identity.is_none());
     assert!(
@@ -352,7 +376,10 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
     store
         .mark_native_unknown_for_operation("run_1", "verify", "verify:1")
         .unwrap();
-    let verify = store.start_native_run("run_1", "verify").unwrap();
+    let verify = store.start_native_run(
+        "run_1",
+        "verify"
+    ).unwrap();
     assert_eq!(verify.operation_token.as_deref(), Some("verify:2"));
     assert!(
         store
@@ -381,10 +408,22 @@ fn migration_keeps_legacy_running_scope_explicitly_unrecorded() {
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
     create_sealed_stage(&mut store);
-    make_ready(&mut store, "run_1");
-    store.start_native_run("run_1", "create").unwrap();
-    make_ready(&mut store, "run_2");
-    store.start_native_run("run_2", "create").unwrap();
+    make_ready(
+        &mut store,
+        "run_1"
+    );
+    store.start_native_run(
+        "run_1",
+        "create"
+    ).unwrap();
+    make_ready(
+        &mut store,
+        "run_2"
+    );
+    store.start_native_run(
+        "run_2",
+        "create"
+    ).unwrap();
     store.mark_native_unknown("run_2").unwrap();
     drop(store);
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
@@ -417,8 +456,14 @@ fn unknown_transition_revokes_an_unbound_prefork_callback() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     create_sealed_stage(&mut store);
-    make_ready(&mut store, "run_1");
-    store.start_native_run("run_1", "create").unwrap();
+    make_ready(
+        &mut store,
+        "run_1"
+    );
+    store.start_native_run(
+        "run_1",
+        "create"
+    ).unwrap();
     let unknown = store
         .mark_native_unknown_for_operation("run_1", "create", "create:1")
         .unwrap();

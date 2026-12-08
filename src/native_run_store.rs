@@ -483,9 +483,19 @@ impl NativeRunStore {
         if record.container_identity.as_deref() != Some(get_identity(&container)?.as_str()) {
             return Err(NativeRunError::STORAGE);
         }
-        let repository = open_directory(&container, c"repository")?;
-        let scratch = open_directory(&container, c"scratch")?;
-        let owner = open_lock(&container, c"owner.lock", false)?;
+        let repository = open_directory(
+            &container,
+            c"repository"
+        )?;
+        let scratch = open_directory(
+            &container,
+            c"scratch"
+        )?;
+        let owner = open_lock(
+            &container,
+            c"owner.lock",
+            false
+        )?;
         if record.repository_identity.as_deref() != Some(get_identity(&repository)?.as_str())
             || record.scratch_identity.as_deref() != Some(get_identity(&scratch)?.as_str())
             || record.owner_lock_identity.as_deref() != Some(get_identity(&owner)?.as_str())
@@ -650,17 +660,39 @@ impl NativeRunStore {
         guard: &StageGuard
     ) -> Result<NativeRunRecord, NativeRunError> {
         guard.check().map_err(|_| NativeRunError::RESOURCE)?;
-        let owner = open_lock(container, c"owner.lock", true)?;
+        let owner = open_lock(
+            container,
+            c"owner.lock",
+            true
+        )?;
         acquire_file_lock(&owner)?;
-        let repository = if is_present(container, c"repository")? {
-            open_directory(container, c"repository")?
+        let repository = if is_present(
+            container,
+            c"repository"
+        )? {
+            open_directory(
+                container,
+                c"repository"
+            )?
         } else {
-            create_directory(container, c"repository")?
+            create_directory(
+                container,
+                c"repository"
+            )?
         };
-        let scratch = if is_present(container, c"scratch")? {
-            open_directory(container, c"scratch")?
+        let scratch = if is_present(
+            container,
+            c"scratch"
+        )? {
+            open_directory(
+                container,
+                c"scratch"
+            )?
         } else {
-            create_directory(container, c"scratch")?
+            create_directory(
+                container,
+                c"scratch"
+            )?
         };
         check_empty(&repository)?;
         check_empty(&scratch)?;

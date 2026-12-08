@@ -160,7 +160,11 @@ impl LocalGatewayStore {
         let state_endpoint = resolve_endpoint(context.state_dir)?;
         get_disjoint_scope_evidence(&[&self.endpoint, &parent, &state_endpoint])
             .map_err(|_| GatewayStoreError::STORAGE)?;
-        let owner = open_lock(parent.directory(), c"owner.lock", false)?;
+        let owner = open_lock(
+            parent.directory(),
+            c"owner.lock",
+            false
+        )?;
         if run.owner_lock_identity.as_deref() != Some(get_identity(&owner)?.as_str()) {
             return Err(GatewayStoreError::STORAGE);
         }
@@ -278,7 +282,13 @@ impl LocalGatewayStore {
             .as_ref()
             .map_or(1, |old| old.ordinal.saturating_add(1));
         let growth =
-            self.get_growth_binding(&resource, "copy", &binding.admission_id, ordinal, context);
+            self.get_growth_binding(
+                &resource,
+                "copy",
+                &binding.admission_id,
+                ordinal,
+                context
+            );
         let execution = {
             let capacity_guard =
                 crate::physical_registry::acquire_capacity_guard(

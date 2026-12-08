@@ -12,7 +12,10 @@ const MAX_BUDGET_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_WRITES: u64 = 10_000;
 
 fn get_backend_error() -> Box<RusticError> {
-    RusticError::new(ErrorKind::InputOutput, "Archive backend operation failed")
+    RusticError::new(
+        ErrorKind::InputOutput,
+        "Archive backend operation failed"
+    )
 }
 
 pub struct ArchiveBudgetBackend {

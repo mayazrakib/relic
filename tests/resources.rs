@@ -130,7 +130,13 @@ fn shared_buffer_is_charged_until_last_owner_drops() {
         ResourceClass::BALANCED,
         8
     );
-    let buffer = SharedBuffer::new(&pool, "job", Some("endpoint"), 1024, &guard()).unwrap();
+    let buffer = SharedBuffer::new(
+        &pool,
+        "job",
+        Some("endpoint"),
+        1024,
+        &guard()
+    ).unwrap();
     let copy = buffer.clone();
     assert_eq!(buffer.as_slice().len(), 1024);
     drop(buffer);
@@ -290,7 +296,10 @@ fn active_job_remains_admitted_until_all_stages_are_dropped() {
         ResourceClass::LOW,
         4
     );
-    let job = pool.admit_job("job_1", &guard()).unwrap();
+    let job = pool.admit_job(
+        "job_1",
+        &guard()
+    ).unwrap();
     let stage = job
         .reserve_stage(
             Some("destination"),
@@ -348,7 +357,10 @@ fn failed_or_canceled_stage_does_not_change_job_lease() {
         pool.admit_job("job", &canceled),
         Err(ResourceError::CANCELED)
     ));
-    let job = pool.admit_job("job", &guard()).unwrap();
+    let job = pool.admit_job(
+        "job",
+        &guard()
+    ).unwrap();
     assert!(matches!(
         job.reserve_stage(
             None,

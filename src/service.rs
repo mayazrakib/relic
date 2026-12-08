@@ -66,7 +66,10 @@ mod unix {
             parse_json_bytes(&bytes).map_err(|_| invalid("invalid JSON frame"))
         })
         .await
-        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "frame read timed out"))?
+        .map_err(|_| io::Error::new(
+            io::ErrorKind::TimedOut,
+            "frame read timed out"
+        ))?
     }
 
     async fn write_frame(
@@ -83,7 +86,10 @@ mod unix {
             stream.flush().await
         })
         .await
-        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "frame write timed out"))?
+        .map_err(|_| io::Error::new(
+            io::ErrorKind::TimedOut,
+            "frame write timed out"
+        ))?
     }
 
     fn get_nonce() -> String {
@@ -124,7 +130,10 @@ mod unix {
         if response != challenge {
             return Err(invalid("invalid session challenge"));
         }
-        write_frame(stream, &json!({"protocol": 1, "accepted": true})).await
+        write_frame(
+            stream,
+            &json!({"protocol": 1, "accepted": true})
+        ).await
     }
 
     async fn establish_client(
@@ -218,22 +227,34 @@ mod unix {
             );
         }
         if !["create_job", "update_job", "get_job", "list_jobs"].contains(&method) {
-            return failure("UNSUPPORTED_CAPABILITY", "Operation is unavailable.");
+            return failure(
+                "UNSUPPORTED_CAPABILITY",
+                "Operation is unavailable."
+            );
         }
         let mut store = match StateStore::open(&context.directory) {
             Ok(store) => store,
-            Err(_) => return failure("INTERNAL", "State is unavailable.")
+            Err(_) => return failure(
+                "INTERNAL",
+                "State is unavailable."
+            )
         };
         match method {
             "create_job" | "update_job" => {
                 let job = match normalize_job(&params["job"]) {
                     Ok(job) => job,
                     Err(_) => {
-                        return failure("INVALID_CONFIGURATION", "Job configuration is invalid.");
+                        return failure(
+                            "INVALID_CONFIGURATION",
+                            "Job configuration is invalid."
+                        );
                     }
                 };
                 if job["enabled"] != false {
-                    return failure("UNSUPPORTED_CAPABILITY", "Enabled jobs are unavailable.");
+                    return failure(
+                        "UNSUPPORTED_CAPABILITY",
+                        "Enabled jobs are unavailable."
+                    );
                 }
                 let result = if method == "create_job" {
                     store.put_job_idempotent(
@@ -255,12 +276,21 @@ mod unix {
                         json!({"schema_version": 1, "job_id": record.job_id, "revision": record.revision, "correlation_id": correlation})
                     ),
                     Err(StateError::RevisionConflict) => {
-                        failure("REVISION_CONFLICT", "Job revision conflicts.")
+                        failure(
+                            "REVISION_CONFLICT",
+                            "Job revision conflicts."
+                        )
                     }
                     Err(StateError::IdempotencyConflict) => {
-                        failure("IDEMPOTENCY_CONFLICT", "Idempotency key conflicts.")
+                        failure(
+                            "IDEMPOTENCY_CONFLICT",
+                            "Idempotency key conflicts."
+                        )
                     }
-                    Err(_) => failure("INTERNAL", "State is unavailable.")
+                    Err(_) => failure(
+                        "INTERNAL",
+                        "State is unavailable."
+                    )
                 }
             }
             "get_job" => match store.get_job(params["job_id"].as_str().unwrap()) {
@@ -268,8 +298,14 @@ mod unix {
                     id,
                     json!({"schema_version": 1, "job": record.definition, "correlation_id": correlation})
                 ),
-                Ok(None) => failure("NOT_FOUND", "Job was not found."),
-                Err(_) => failure("INTERNAL", "State is unavailable.")
+                Ok(None) => failure(
+                    "NOT_FOUND",
+                    "Job was not found."
+                ),
+                Err(_) => failure(
+                    "INTERNAL",
+                    "State is unavailable."
+                )
             },
             "list_jobs" => list_jobs(
                 context,
@@ -278,7 +314,10 @@ mod unix {
                 correlation,
                 params
             ),
-            _ => failure("UNSUPPORTED_CAPABILITY", "Operation is unavailable.")
+            _ => failure(
+                "UNSUPPORTED_CAPABILITY",
+                "Operation is unavailable."
+            )
         }
     }
 
@@ -446,7 +485,10 @@ mod unix {
             .truncate(false)
             .open(lock_path)?;
         lock.try_lock()
-            .map_err(|_| io::Error::new(io::ErrorKind::AddrInUse, "daemon already running"))?;
+            .map_err(|_| io::Error::new(
+                io::ErrorKind::AddrInUse,
+                "daemon already running"
+            ))?;
         let socket_path = directory.join(SOCKET_NAME);
         if let Ok(metadata) = fs::symlink_metadata(&socket_path) {
             if !metadata.file_type().is_socket() || metadata.uid() != owner {
@@ -515,7 +557,10 @@ mod unix {
             UnixStream::connect(socket_path)
         )
             .await
-            .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "connection timed out"))??;
+            .map_err(|_| io::Error::new(
+                io::ErrorKind::TimedOut,
+                "connection timed out"
+            ))??;
         establish_client(
             &mut stream,
             metadata.uid()

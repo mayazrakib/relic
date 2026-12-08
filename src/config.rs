@@ -251,13 +251,41 @@ pub fn normalize_job(document: &Value) -> Result<Value, ConfigError> {
     let object = normalized
         .as_object_mut()
         .ok_or_else(|| ConfigError("job must be an object".to_owned()))?;
-    insert_default(object, "enabled", json!(false));
-    insert_default(object, "method", json!("archive"));
-    insert_default(object, "mode", json!("incremental"));
-    insert_default(object, "consistency", json!({"policy": "prefer_snapshot"}));
-    insert_default(object, "schedule", json!({"kind": "manual"}));
-    insert_default(object, "resources", json!({"class": "balanced"}));
-    insert_default(object, "overlap", json!("forbid"));
+    insert_default(
+        object,
+        "enabled",
+        json!(false)
+    );
+    insert_default(
+        object,
+        "method",
+        json!("archive")
+    );
+    insert_default(
+        object,
+        "mode",
+        json!("incremental")
+    );
+    insert_default(
+        object,
+        "consistency",
+        json!({"policy": "prefer_snapshot"})
+    );
+    insert_default(
+        object,
+        "schedule",
+        json!({"kind": "manual"})
+    );
+    insert_default(
+        object,
+        "resources",
+        json!({"class": "balanced"})
+    );
+    insert_default(
+        object,
+        "overlap",
+        json!("forbid")
+    );
     expand_object(
         object,
         "retention",
@@ -282,7 +310,11 @@ pub fn normalize_job(document: &Value) -> Result<Value, ConfigError> {
     if let Some(sources) = object.get_mut("sources").and_then(Value::as_array_mut) {
         for source in sources {
             if let Some(source) = source.as_object_mut() {
-                insert_default(source, "selector", json!("."));
+                insert_default(
+                    source,
+                    "selector",
+                    json!(".")
+                );
             }
         }
     }
@@ -290,9 +322,21 @@ pub fn normalize_job(document: &Value) -> Result<Value, ConfigError> {
     if let Some(schedule) = object.get_mut("schedule").and_then(Value::as_object_mut)
         && schedule.get("kind") == Some(&json!("calendar"))
     {
-        insert_default(schedule, "missed", json!("run_latest"));
-        insert_default(schedule, "gap", json!("shift_forward"));
-        insert_default(schedule, "fold", json!("first"));
+        insert_default(
+            schedule,
+            "missed",
+            json!("run_latest")
+        );
+        insert_default(
+            schedule,
+            "gap",
+            json!("shift_forward")
+        );
+        insert_default(
+            schedule,
+            "fold",
+            json!("first")
+        );
     }
 
     validate_job(&normalized)?;
@@ -318,7 +362,10 @@ fn validate_cron(expression: &str) -> bool {
 
                 if step_parts.next().is_some()
                     || step.is_some_and(|value| {
-                        value.parse::<u32>().map_or(true, |number| number == 0)
+                        value.parse::<u32>().map_or(
+                            true,
+                            |number| number == 0
+                        )
                     })
                 {
                     return false;

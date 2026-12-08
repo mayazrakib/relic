@@ -710,7 +710,13 @@ mod memory_tests {
         };
         let guard = StageGuard::default();
         let mut writer =
-            EncryptedSpoolWriter::new(Vec::new(), &key, b"buffer-lifetime", limits, &guard)
+            EncryptedSpoolWriter::new(
+                Vec::new(),
+                &key,
+                b"buffer-lifetime",
+                limits,
+                &guard
+            )
                 .unwrap();
         let input = [0x5a_u8; 8192];
 
@@ -721,7 +727,13 @@ mod memory_tests {
 
         let ciphertext = writer.finish().unwrap();
         let mut reader =
-            EncryptedSpoolReader::new(&ciphertext[..], &key, b"buffer-lifetime", limits, &guard)
+            EncryptedSpoolReader::new(
+                &ciphertext[..],
+                &key,
+                b"buffer-lifetime",
+                limits,
+                &guard
+            )
                 .unwrap();
         let mut output = [0_u8; 8192];
         let mut total_bytes = 0;

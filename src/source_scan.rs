@@ -407,7 +407,11 @@ mod unix {
                 .iter()
                 .map(|byte| format!("{byte:02x}"))
                 .collect();
-            self.add_entry("file", Some(size), Some(format!("sha256:{hex}")))
+            self.add_entry(
+                "file",
+                Some(size),
+                Some(format!("sha256:{hex}"))
+            )
         }
 
         fn scan_directory(
@@ -417,7 +421,11 @@ mod unix {
             depth: usize
         ) -> Result<(), ScanError> {
             self.guard.check()?;
-            self.add_entry("directory", None, None)?;
+            self.add_entry(
+                "directory",
+                None,
+                None
+            )?;
             let mut directory = Directory::open(file)?;
             while let Some(name) = directory.next()? {
                 self.guard.check()?;
@@ -505,7 +513,11 @@ mod unix {
         }
         guard.check()?;
         endpoint.revalidate().map_err(|_| ScanError::ENDPOINT)?;
-        let file = open_at(endpoint.directory().as_raw_fd(), c".", true)?;
+        let file = open_at(
+            endpoint.directory().as_raw_fd(),
+            c".",
+            true
+        )?;
         let before = get_stat(file.as_raw_fd())?;
         let pinned = get_stat(endpoint.directory().as_raw_fd())?;
         if !matches_stat(
@@ -617,11 +629,24 @@ mod unix {
         fn pinned_regular_file_is_not_reopened_by_mutable_source_name() {
             let temporary = tempfile::tempdir().unwrap();
             let original = temporary.path().join("content");
-            fs::write(&original, b"verified content").unwrap();
+            fs::write(
+                &original,
+                b"verified content"
+            ).unwrap();
             let directory = File::open(temporary.path()).unwrap();
-            let pinned = open_at(directory.as_raw_fd(), c"content", false).unwrap();
-            fs::rename(&original, temporary.path().join("moved")).unwrap();
-            symlink("/dev/null", &original).unwrap();
+            let pinned = open_at(
+                directory.as_raw_fd(),
+                c"content",
+                false
+            ).unwrap();
+            fs::rename(
+                &original,
+                temporary.path().join("moved")
+            ).unwrap();
+            symlink(
+                "/dev/null",
+                &original
+            ).unwrap();
             let mut readable = open_file_for_reading(pinned).unwrap();
             let mut bytes = Vec::new();
             readable.read_to_end(&mut bytes).unwrap();

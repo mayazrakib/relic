@@ -155,12 +155,32 @@ impl ManifestSpool {
             &path,
             flags
         )?;
-        connection.pragma_update(None, "page_size", PAGE_BYTES as i64)?;
-        connection.pragma_update(None, "journal_mode", "OFF")?;
-        connection.pragma_update(None, "temp_store", "MEMORY")?;
-        connection.pragma_update(None, "cache_size", -256)?;
+        connection.pragma_update(
+            None,
+            "page_size",
+            PAGE_BYTES as i64
+        )?;
+        connection.pragma_update(
+            None,
+            "journal_mode",
+            "OFF"
+        )?;
+        connection.pragma_update(
+            None,
+            "temp_store",
+            "MEMORY"
+        )?;
+        connection.pragma_update(
+            None,
+            "cache_size",
+            -256
+        )?;
         let actual_page_bytes: i64 =
-            connection.pragma_query_value(None, "page_size", |row| row.get(0))?;
+            connection.pragma_query_value(
+                None,
+                "page_size",
+                |row| row.get(0)
+            )?;
         let actual_max_pages: i64 =
             connection
                 .pragma_update_and_check(None, "max_page_count", max_pages, |row| row.get(0))?;

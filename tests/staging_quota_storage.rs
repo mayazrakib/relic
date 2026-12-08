@@ -68,7 +68,10 @@ fn rejects_unregistered_nonempty_root_and_preserves_orphan() {
         &endpoint
     );
     let orphan = temp.path().join("storage/orphan");
-    fs::write(&orphan, b"retained").unwrap();
+    fs::write(
+        &orphan,
+        b"retained"
+    ).unwrap();
     assert!(matches!(
         reserve_owned_staging_quota(&mut state, &endpoint, &binding),
         Err(StateError::EffectConflict)
@@ -126,7 +129,10 @@ fn empty_root_admits_and_reopened_registered_storage_keeps_charge() {
         &endpoint,
         &binding
     ).unwrap();
-    fs::write(temp.path().join("storage/retained"), b"retained").unwrap();
+    fs::write(
+        temp.path().join("storage/retained"),
+        b"retained"
+    ).unwrap();
     drop(state);
     let mut state = StateStore::open(&path).unwrap();
     assert!(

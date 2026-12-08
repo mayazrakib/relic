@@ -795,7 +795,11 @@ mod linux {
                 request.repository_max_bytes,
                 &guard
             )?;
-            check_lock_slot(root, c".relic-owner.lock", owner)?;
+            check_lock_slot(
+                root,
+                c".relic-owner.lock",
+                owner
+            )?;
             root.revalidate().map_err(|_| Error::STATE)?;
             scratch.revalidate().map_err(|_| Error::STATE)?;
             if state
@@ -886,7 +890,10 @@ mod linux {
             }
             get_disjoint_scope_evidence(&[&state_endpoint, root, &parent])
                 .map_err(|_| Error::STATE)?;
-            let source_lock = open_regular(parent.directory(), c"owner.lock")?;
+            let source_lock = open_regular(
+                parent.directory(),
+                c"owner.lock"
+            )?;
             let lock_metadata = source_lock.metadata().map_err(|_| Error::IO)?;
             if lock_metadata.mode() & 0o7777 != 0o600
                 || lock_metadata.len() != 0
@@ -906,7 +913,11 @@ mod linux {
                 &guard
             )
             .map_err(|_| Error::STATE)?;
-            check_lock_slot(&parent, c"owner.lock", &source_lock)?;
+            check_lock_slot(
+                &parent,
+                c"owner.lock",
+                &source_lock
+            )?;
             let backend = BackendOptions::default()
                 .repository(source_path.to_str().ok_or(Error::INVALID)?)
                 .to_backends()
@@ -980,8 +991,16 @@ mod linux {
                 ] {
                     tagged.tags.add(tag);
                 }
-                check_lock_slot(root, c".relic-owner.lock", owner)?;
-                check_lock_slot(&parent, c"owner.lock", &source_lock)?;
+                check_lock_slot(
+                    root,
+                    c".relic-owner.lock",
+                    owner
+                )?;
+                check_lock_slot(
+                    &parent,
+                    c"owner.lock",
+                    &source_lock
+                )?;
                 if state
                     .get_gateway_resource(&request.resource_id)
                     .map_err(|_| Error::STATE)?
@@ -1083,7 +1102,10 @@ mod linux {
         root.revalidate().map_err(|_| Error::STATE)?;
         scratch.revalidate().map_err(|_| Error::STATE)?;
         let owner_metadata = owner.metadata().map_err(|_| Error::IO)?;
-        let current_owner = open_regular(root.directory(), c".relic-owner.lock")?
+        let current_owner = open_regular(
+            root.directory(),
+            c".relic-owner.lock"
+        )?
             .metadata()
             .map_err(|_| Error::IO)?;
         if owner_metadata.dev() != current_owner.dev()
@@ -1101,7 +1123,10 @@ mod linux {
             parent.revalidate().map_err(|_| Error::STATE)?;
             source.revalidate().map_err(|_| Error::STATE)?;
             let held = lock.metadata().map_err(|_| Error::IO)?;
-            let current = open_regular(parent.directory(), c"owner.lock")?
+            let current = open_regular(
+                parent.directory(),
+                c"owner.lock"
+            )?
                 .metadata()
                 .map_err(|_| Error::IO)?;
             if held.dev() != current.dev()
@@ -1407,7 +1432,10 @@ mod linux {
                     Some(".relic-owner.lock") if !owner_seen => owner_seen = true,
                     Some(".relic-scratch") if !scratch_seen => scratch_seen = true,
                     Some(".relic-coordinator.lock") => {
-                        let file = open_regular(root.directory(), c".relic-coordinator.lock")?;
+                        let file = open_regular(
+                            root.directory(),
+                            c".relic-coordinator.lock"
+                        )?;
                         let metadata = file.metadata().map_err(|_| Error::IO)?;
                         if metadata.len() != 0
                             || metadata.nlink() != 1

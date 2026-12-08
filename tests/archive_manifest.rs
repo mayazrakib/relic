@@ -294,7 +294,10 @@ fn verifies_complete_frozen_archive_and_multirecord_file_content() {
     let directory = tempfile::tempdir().unwrap();
     let mut inputs = get_inputs();
     let medium: Vec<u8> = (0..131_089).map(|index| (index % 251) as u8).collect();
-    inputs.push(create_input(&["medium"], Some(&medium)));
+    inputs.push(create_input(
+        &["medium"],
+        Some(&medium)
+    ));
     let expected = get_expected(&inputs);
     let (repository, snapshot) = create_snapshot(
         directory.path(),
@@ -347,15 +350,24 @@ fn rejects_missing_extra_renamed_and_changed_archive_entries() {
                 inputs.remove(2);
             }
             "extra" => {
-                inputs.push(create_input(&["unexpected"], Some(b"extra")));
+                inputs.push(create_input(
+                    &["unexpected"],
+                    Some(b"extra")
+                ));
             }
             "renamed" => {
                 inputs[2] =
-                    create_input(&["folder", "renamed"], Some(b"expected archive contents\n"));
+                    create_input(
+                        &["folder", "renamed"],
+                        Some(b"expected archive contents\n")
+                    );
             }
             "changed" => {
                 inputs[2] =
-                    create_input(&["folder", "data.txt"], Some(b"different archive content"));
+                    create_input(
+                        &["folder", "data.txt"],
+                        Some(b"different archive content")
+                    );
             }
             _ => unreachable!()
         }
@@ -487,7 +499,10 @@ fn independently_recovers_standard_archive_from_encrypted_frozen_source() {
     ).unwrap();
     drop(repository);
     let password = directory.path().join("password");
-    fs::write(&password, b"test-only-password\n").unwrap();
+    fs::write(
+        &password,
+        b"test-only-password\n"
+    ).unwrap();
     fs::set_permissions(
         &password,
         fs::Permissions::from_mode(0o600)
@@ -640,13 +655,19 @@ fn rejects_native_nodes_with_inconsistent_declared_and_stored_sizes() {
             content
         );
         let mut expected_bytes = content.to_vec();
-        expected_bytes.resize(declared_bytes as usize, b'_');
+        expected_bytes.resize(
+            declared_bytes as usize,
+            b'_'
+        );
         let expected = get_expected(&[
             create_input(
                 &[],
                 None
             ),
-            create_input(&["data.txt"], Some(&expected_bytes))
+            create_input(
+                &["data.txt"],
+                Some(&expected_bytes)
+            )
         ]);
         assert!(
             verify_capture(directory.path(), &repository, &snapshot, &expected).is_err(),
@@ -679,7 +700,10 @@ fn rejects_unexpected_native_source_namespace() {
             &[],
             None
         ),
-        create_input(&["data.txt"], Some(content))
+        create_input(
+            &["data.txt"],
+            Some(content)
+        )
     ]);
     assert!(verify_capture(directory.path(), &repository, &snapshot, &expected).is_err());
 }

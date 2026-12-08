@@ -48,8 +48,14 @@ fn scans_unsorted_names_and_hashes_file_bytes() {
     let root = directory.path().join("source");
     fs::create_dir(&root).unwrap();
     fs::create_dir(root.join("dir")).unwrap();
-    fs::write(root.join("dir").join("child"), b"abc").unwrap();
-    fs::write(root.join("z_last"), b"").unwrap();
+    fs::write(
+        root.join("dir").join("child"),
+        b"abc"
+    ).unwrap();
+    fs::write(
+        root.join("z_last"),
+        b""
+    ).unwrap();
     let spool = scan_source(
         &root,
         "source_1",
@@ -82,7 +88,10 @@ fn preserves_non_utf8_names_on_linux_filesystem() {
     let directory = private_directory();
     let root = directory.path().join("source");
     fs::create_dir(&root).unwrap();
-    fs::write(root.join(std::ffi::OsString::from_vec(vec![0xff])), b"").unwrap();
+    fs::write(
+        root.join(std::ffi::OsString::from_vec(vec![0xff])),
+        b""
+    ).unwrap();
     let spool = scan_source(
         &root,
         "source_1",
@@ -111,11 +120,17 @@ fn rejects_symlinks_limits_and_cancellation_without_returning_spool() {
         let root = directory.path().join("source");
         fs::create_dir(&root).unwrap();
         fs::create_dir(root.join("child")).unwrap();
-        fs::write(root.join("child").join("file"), b"abc").unwrap();
+        fs::write(
+            root.join("child").join("file"),
+            b"abc"
+        ).unwrap();
         let mut limits = get_limits();
         let guard = StageGuard::default();
         match scenario {
-            "link" => symlink("child", root.join("link")).unwrap(),
+            "link" => symlink(
+                "child",
+                root.join("link")
+            ).unwrap(),
             "depth" => limits.max_depth = 0,
             "entries" => limits.max_entries = 1,
             "bytes" => limits.max_file_bytes = 2,
@@ -155,7 +170,10 @@ fn pinned_scan_rejects_replaced_endpoint_before_enumeration() {
         }
     )
     .unwrap();
-    fs::rename(&source, root.join("old")).unwrap();
+    fs::rename(
+        &source,
+        root.join("old")
+    ).unwrap();
     fs::create_dir(&source).unwrap();
     let result = scan_source_pinned(
         &endpoint,

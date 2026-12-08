@@ -21,7 +21,10 @@ fn request_framing_rejects_trailing_truncated_duplicate_and_unknown_fields() {
     let value = get_request();
     let encoded = serde_json::to_vec(&value).unwrap();
     let mut largest = encoded.clone();
-    largest.resize(65536, b' ');
+    largest.resize(
+        65536,
+        b' '
+    );
     assert!(read_request(Cursor::new(get_frame(&largest))).is_ok());
     let result = read_request(Cursor::new(get_frame(&encoded))).unwrap();
     assert_eq!(result.resource_id, "resource");

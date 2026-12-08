@@ -99,8 +99,14 @@ fn persists_reservations_and_guarded_transitions() {
         Err(StateError::EffectConflict)
     ));
     assert_eq!(store.list_pending_restores("", 1).unwrap().len(), 1);
-    store.mark_restore_staging("restore1", "unix:1:3").unwrap();
-    store.mark_restore_staging("restore1", "unix:1:3").unwrap();
+    store.mark_restore_staging(
+        "restore1",
+        "unix:1:3"
+    ).unwrap();
+    store.mark_restore_staging(
+        "restore1",
+        "unix:1:3"
+    ).unwrap();
     assert!(matches!(
         store.mark_restore_staging("restore1", "unix:1:4"),
         Err(StateError::IdempotencyConflict)
@@ -154,7 +160,10 @@ fn validates_names_and_releases_abandoned_reservations() {
         Err(StateError::InvalidInput)
     ));
     store.prepare_restore(&bind()).unwrap();
-    store.mark_restore_staging("restore1", "unix:1:3").unwrap();
+    store.mark_restore_staging(
+        "restore1",
+        "unix:1:3"
+    ).unwrap();
     let abandoned = store.abandon_restore("restore1").unwrap();
     assert_eq!(abandoned.staging_identity.as_deref(), Some("unix:1:3"));
     assert!(matches!(

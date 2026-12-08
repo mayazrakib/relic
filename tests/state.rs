@@ -237,7 +237,10 @@ fn rejects_invalid_publication_and_lists_recovery_in_pages() {
             .advance_publication(&value["commit_key"], "prepared", "admitted", None)
             .unwrap();
     }
-    let first = store.list_recoverable("", 1).unwrap();
+    let first = store.list_recoverable(
+        "",
+        1
+    ).unwrap();
     assert_eq!(first.len(), 1);
     let cursor = serde_jcs::to_string(&first[0].commit_key).unwrap();
     let second = store.list_recoverable(
@@ -282,7 +285,10 @@ fn rejects_shared_symlink_and_hardlinked_database() {
         std::fs::Permissions::from_mode(0o700)
     ).unwrap();
     let target = directory.path().join("target");
-    std::fs::write(&target, b"").unwrap();
+    std::fs::write(
+        &target,
+        b""
+    ).unwrap();
     std::fs::set_permissions(
         &target,
         std::fs::Permissions::from_mode(0o600)
@@ -303,7 +309,10 @@ fn rejects_shared_symlink_and_hardlinked_database() {
         Err(StateError::InsecureDirectory)
     ));
     std::fs::remove_file(&database).unwrap();
-    std::fs::write(&database, b"").unwrap();
+    std::fs::write(
+        &database,
+        b""
+    ).unwrap();
     std::fs::set_permissions(
         &database,
         std::fs::Permissions::from_mode(0o644)

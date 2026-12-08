@@ -349,7 +349,10 @@ fn merge_quota_and_failed_append_cannot_seal_a_prefix() {
 fn preserves_replaced_and_unrelated_files_on_cleanup() {
     let directory = get_private_directory();
     let unrelated = directory.path().join("unrelated");
-    std::fs::write(&unrelated, b"unrelated").unwrap();
+    std::fs::write(
+        &unrelated,
+        b"unrelated"
+    ).unwrap();
     let mut sorter = EncryptedManifestSort::create(
         directory.path(),
         &Zeroizing::new([7; 32]),
@@ -369,7 +372,10 @@ fn preserves_replaced_and_unrelated_files_on_cleanup() {
         &run,
         &moved
     ).unwrap();
-    std::fs::write(&run, b"replacement").unwrap();
+    std::fs::write(
+        &run,
+        b"replacement"
+    ).unwrap();
     drop(sorter);
     assert_eq!(std::fs::read(&run).unwrap(), b"replacement");
     assert_eq!(std::fs::read(&unrelated).unwrap(), b"unrelated");

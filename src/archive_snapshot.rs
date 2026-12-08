@@ -147,7 +147,11 @@ fn get_census(
     {
         return Err(SnapshotError::STORAGE);
     }
-    check_slot(endpoint.directory(), c"snapshots", &metadata)?;
+    check_slot(
+        endpoint.directory(),
+        c"snapshots",
+        &metadata
+    )?;
     let directory_stamp = get_stamp(&metadata);
     let mut files = BTreeMap::new();
     let mut total_bytes = 0u64;
@@ -216,7 +220,11 @@ fn get_census(
     if get_stamp(&directory.metadata().map_err(|_| SnapshotError::STORAGE)?) != directory_stamp {
         return Err(SnapshotError::STORAGE);
     }
-    check_slot(endpoint.directory(), c"snapshots", &metadata)?;
+    check_slot(
+        endpoint.directory(),
+        c"snapshots",
+        &metadata
+    )?;
     endpoint.revalidate().map_err(|_| SnapshotError::STORAGE)?;
     Ok(Census {
         directory,
@@ -355,7 +363,10 @@ mod tests {
     }
     fn create_snapshots(path: &Path) {
         fs::create_dir(path.join("snapshots")).unwrap();
-        fs::set_permissions(path.join("snapshots"), fs::Permissions::from_mode(0o700)).unwrap();
+        fs::set_permissions(
+            path.join("snapshots"),
+            fs::Permissions::from_mode(0o700)
+        ).unwrap();
     }
     fn get_name(value: char) -> String {
         value.to_string().repeat(64)
@@ -384,7 +395,10 @@ mod tests {
                 .is_empty()
         );
         let path = root.path().join("snapshots").join(get_name('a'));
-        fs::write(&path, b"12345678").unwrap();
+        fs::write(
+            &path,
+            b"12345678"
+        ).unwrap();
         assert_eq!(
             get_census(&endpoint, get_limits(), &guard)
                 .unwrap()
@@ -392,12 +406,21 @@ mod tests {
                 .len(),
             1
         );
-        fs::write(&path, b"").unwrap();
+        fs::write(
+            &path,
+            b""
+        ).unwrap();
         assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::LIMIT));
-        fs::write(&path, b"123456789").unwrap();
+        fs::write(
+            &path,
+            b"123456789"
+        ).unwrap();
         assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::LIMIT));
         fs::remove_file(&path).unwrap();
-        fs::write(root.path().join("snapshots").join(get_name('A')), b"x").unwrap();
+        fs::write(
+            root.path().join("snapshots").join(get_name('A')),
+            b"x"
+        ).unwrap();
         assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::STORAGE));
     }
 
@@ -408,7 +431,10 @@ mod tests {
         let endpoint = create_endpoint(root.path());
         let guard = StageGuard::default();
         let external = root.path().join("other");
-        fs::write(&external, b"x").unwrap();
+        fs::write(
+            &external,
+            b"x"
+        ).unwrap();
         let path = root.path().join("snapshots").join(get_name('a'));
         fs::hard_link(
             &external,
@@ -434,7 +460,10 @@ mod tests {
         create_snapshots(root.path());
         let endpoint = create_endpoint(root.path());
         for value in ['a', 'b', 'c'] {
-            fs::write(root.path().join("snapshots").join(get_name(value)), b"x").unwrap();
+            fs::write(
+                root.path().join("snapshots").join(get_name(value)),
+                b"x"
+            ).unwrap();
         }
         let guard = StageGuard::default();
         assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::LIMIT));
@@ -449,7 +478,10 @@ mod tests {
         let guard = StageGuard::default();
         assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::STORAGE));
         let external = tempfile::tempdir().unwrap();
-        symlink(external.path(), root.path().join("snapshots")).unwrap();
+        symlink(
+            external.path(),
+            root.path().join("snapshots")
+        ).unwrap();
         assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::STORAGE));
     }
     #[test]

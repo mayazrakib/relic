@@ -45,7 +45,10 @@ fn open_store(path: &Path) -> ArtifactStore {
     )
     .unwrap();
 
-    ArtifactStore::new(endpoint, "storage_1").unwrap()
+    ArtifactStore::new(
+        endpoint,
+        "storage_1"
+    ).unwrap()
 }
 
 fn spool_limits() -> SpoolLimits {

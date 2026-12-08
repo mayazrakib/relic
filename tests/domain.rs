@@ -39,9 +39,16 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
     .unwrap();
     occurrence.set_ready().unwrap();
     occurrence
-        .admit_attempt(&Attempt::new(AttemptId("first".into()), destinations).unwrap())
+        .admit_attempt(&Attempt::new(
+            AttemptId("first".into()),
+            destinations
+        ).unwrap())
         .unwrap();
-    let first = binding("a", "one", "capture");
+    let first = binding(
+        "a",
+        "one",
+        "capture"
+    );
     occurrence.bind_publication(first.clone()).unwrap();
     occurrence.record_receipt(&first).unwrap();
     occurrence.record_receipt(&first).unwrap();
@@ -56,7 +63,11 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
             .unwrap()
         )
         .unwrap();
-    let second = binding("b", "one", "capture");
+    let second = binding(
+        "b",
+        "one",
+        "capture"
+    );
     occurrence.bind_publication(second.clone()).unwrap();
     occurrence
         .mark_uncertain(&DestinationId("b".into()))
@@ -92,7 +103,11 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
             .unwrap()
         )
         .unwrap();
-    let bound = binding("a", "two", "new");
+    let bound = binding(
+        "a",
+        "two",
+        "new"
+    );
     canceled.bind_publication(bound.clone()).unwrap();
     let mut changed = bound.clone();
     changed.source_view_id = SourceViewId("changed".into());

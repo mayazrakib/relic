@@ -61,8 +61,14 @@ fn bindings_use_colon_endpoints_and_keep_generated_ids_strict() {
         directory.path(),
         fs::Permissions::from_mode(0o700)
     ).unwrap();
-    let artifacts = ArtifactStore::new(endpoint(directory.path()), "files:primary").unwrap();
-    let restores = RestoreStore::new(endpoint(directory.path()), "files:primary").unwrap();
+    let artifacts = ArtifactStore::new(
+        endpoint(directory.path()),
+        "files:primary"
+    ).unwrap();
+    let restores = RestoreStore::new(
+        endpoint(directory.path()),
+        "files:primary"
+    ).unwrap();
     let state_root = tempfile::tempdir().unwrap();
     let mut state = StateStore::open(&state_root.path().join("state")).unwrap();
     let mut artifact = ManifestArtifactBinding {

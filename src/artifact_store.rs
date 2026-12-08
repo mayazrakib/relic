@@ -369,7 +369,10 @@ mod unix {
                     .map(|byte| format!("{byte:02x}"))
                     .collect::<String>()
             );
-            let file = self.open_file(&name, libc::O_RDWR | libc::O_CREAT)?;
+            let file = self.open_file(
+                &name,
+                libc::O_RDWR | libc::O_CREAT
+            )?;
 
             if file.metadata()?.nlink() != 1 {
                 return Err(ArtifactStoreError::INVALID);
@@ -534,7 +537,10 @@ mod unix {
             }
 
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
-            let file = self.open_file(&pending, libc::O_RDWR | libc::O_CREAT | libc::O_EXCL)?;
+            let file = self.open_file(
+                &pending,
+                libc::O_RDWR | libc::O_CREAT | libc::O_EXCL
+            )?;
 
             Ok(ArtifactStage {
                 store: self,

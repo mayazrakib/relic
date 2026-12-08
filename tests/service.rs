@@ -41,7 +41,10 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     assert!(path.join("relic.sock").exists());
     let status = request(
         &path,
-        get_request("get_status", json!({"correlation_id": "correlation_1"}))
+        get_request(
+            "get_status",
+            json!({"correlation_id": "correlation_1"})
+        )
     )
     .await
     .unwrap();
@@ -72,7 +75,10 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     relic::contracts::validate_response(&loaded).unwrap();
     let listing = request(
         &path,
-        get_request("list_jobs", json!({"correlation_id":"correlation_1"}))
+        get_request(
+            "list_jobs",
+            json!({"correlation_id":"correlation_1"})
+        )
     )
     .await
     .unwrap();
@@ -92,7 +98,10 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     assert_eq!(rejected["error"]["data"]["code"], "UNSUPPORTED_CAPABILITY");
     assert_eq!(rejected["error"]["code"], -32001);
     relic::contracts::validate_response(&rejected).unwrap();
-    let invalid = request(&path, json!({"secret": "SECRET_TEST_VALUE"}))
+    let invalid = request(
+        &path,
+        json!({"secret": "SECRET_TEST_VALUE"})
+    )
         .await
         .unwrap();
     assert!(!invalid.to_string().contains("SECRET_TEST_VALUE"));
@@ -105,7 +114,10 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     drop(raw);
     let again = request(
         &path,
-        get_request("get_status", json!({"correlation_id":"correlation_2"}))
+        get_request(
+            "get_status",
+            json!({"correlation_id":"correlation_2"})
+        )
     )
     .await
     .unwrap();

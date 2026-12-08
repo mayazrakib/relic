@@ -12,7 +12,10 @@ use rustic_core::{
 
 fn get_path_text(path: &Path) -> Result<&str, io::Error> {
     path.to_str()
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path is not UTF-8"))
+        .ok_or_else(|| io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "path is not UTF-8"
+        ))
 }
 
 fn read_credentials(path: &Path) -> Result<Credentials, Box<dyn Error>> {
@@ -21,12 +24,18 @@ fn read_credentials(path: &Path) -> Result<Credentials, Box<dyn Error>> {
 
     if bytes.is_empty() || bytes.len() > 4096 {
         return Err(
-            io::Error::new(io::ErrorKind::InvalidInput, "invalid password file size").into()
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid password file size"
+            ).into()
         );
     }
 
     let password = String::from_utf8(bytes)
-        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "password is not UTF-8"))?;
+        .map_err(|_| io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "password is not UTF-8"
+        ))?;
     let password = password.trim_end_matches(['\r', '\n']);
 
     if password.is_empty() || password.contains(['\r', '\n']) {
@@ -48,7 +57,10 @@ pub fn run_local_proof(
 ) -> Result<String, Box<dyn Error>> {
     if destination.exists() {
         return Err(
-            io::Error::new(io::ErrorKind::AlreadyExists, "restore destination exists").into()
+            io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "restore destination exists"
+            ).into()
         );
     }
 
@@ -86,7 +98,10 @@ pub fn run_local_proof(
         .check(CheckOptions::default().read_data(true))?
         .is_ok()?;
     let repository = repository.to_indexed()?;
-    let node = repository.node_from_snapshot_path(&snapshot_id, |_| true)?;
+    let node = repository.node_from_snapshot_path(
+        &snapshot_id,
+        |_| true
+    )?;
     let listing_options = LsOptions::default();
     let listing = repository.ls(
         &node,

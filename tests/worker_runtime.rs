@@ -26,7 +26,10 @@ fn create_script(
     code: &str
 ) -> PathBuf {
     let path = root.join("worker.py");
-    fs::write(&path, format!("#!/usr/bin/python3\n{code}\n")).unwrap();
+    fs::write(
+        &path,
+        format!("#!/usr/bin/python3\n{code}\n")
+    ).unwrap();
     fs::set_permissions(
         &path,
         fs::Permissions::from_mode(0o700)
@@ -103,7 +106,14 @@ fn kills_descendants_holding_pipes_without_waiting_for_eof() {
         "import os,time\nif os.fork()==0:\n    time.sleep(30)\nelse:\n    os._exit(0)"
     );
     let started = Instant::now();
-    let result = execute_worker(&script, b"", &[], &[], get_limits(), &StageGuard::default());
+    let result = execute_worker(
+        &script,
+        b"",
+        &[],
+        &[],
+        get_limits(),
+        &StageGuard::default()
+    );
     assert!(
         matches!(result, Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason==WorkerStopReason::PROCESS_FAILURE)
     );
@@ -121,7 +131,10 @@ fn bounds_output_and_never_blocks_writing_to_an_unread_pipe() {
     assert!(
         matches!(execute_worker(&script, b"", &[], &[], get_limits(), &StageGuard::default()), Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason==WorkerStopReason::OUTPUT_LIMIT)
     );
-    let script = create_script(directory.path(), "import time\ntime.sleep(30)");
+    let script = create_script(
+        directory.path(),
+        "import time\ntime.sleep(30)"
+    );
     let started = Instant::now();
     assert!(
         matches!(execute_worker(&script, &vec![0; 64*1024+4], &[], &[], WorkerLimits { max_runtime: Duration::from_millis(200), ..get_limits() }, &StageGuard::default()), Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason==WorkerStopReason::DEADLINE)
@@ -143,7 +156,14 @@ fn enforces_physical_memory_and_parent_driven_cancellation() {
         max_runtime: Duration::from_secs(5),
         ..get_limits()
     };
-    let result = execute_worker(&script, b"", &[], &[], limits, &StageGuard::default());
+    let result = execute_worker(
+        &script,
+        b"",
+        &[],
+        &[],
+        limits,
+        &StageGuard::default()
+    );
     assert!(
         matches!(result, Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason==WorkerStopReason::MEMORY_LIMIT && stop.memory_limit_events>0),
         "{}",
@@ -152,7 +172,10 @@ fn enforces_physical_memory_and_parent_driven_cancellation() {
             Ok(_) => "unexpected success".into()
         }
     );
-    let script = create_script(directory.path(), "import time\ntime.sleep(30)");
+    let script = create_script(
+        directory.path(),
+        "import time\ntime.sleep(30)"
+    );
     let guard = StageGuard::default();
     let token = guard.cancellation.clone();
     let canceler = std::thread::spawn(move || {
@@ -172,7 +195,10 @@ fn enforces_physical_memory_and_parent_driven_cancellation() {
 fn denies_cgroup_escape_network_namespace_and_ungranted_file_access() {
     let directory = tempfile::tempdir().unwrap();
     let secret = directory.path().join("ungranted_secret");
-    fs::write(&secret, b"must remain inaccessible").unwrap();
+    fs::write(
+        &secret,
+        b"must remain inaccessible"
+    ).unwrap();
     let code = format!(
         "from pathlib import Path\nimport ctypes,os,socket\nlibc=ctypes.CDLL(None,use_errno=True)\nmember=next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))\nroot=Path('/sys/fs/cgroup')/member.lstrip('/')\nfor target,value in [(root.parent/'supervisor'/'cgroup.procs',str(os.getpid())),(root/'memory.max','max')]:\n    try:\n        target.write_text(value)\n        raise RuntimeError('cgroup escape permitted')\n    except PermissionError:\n        pass\nfor family in [socket.AF_UNIX,socket.AF_INET]:\n    try:\n        socket.socket(family,socket.SOCK_STREAM)\n        raise RuntimeError('socket permitted')\n    except PermissionError:\n        pass\nassert libc.syscall(272,0x10000000)==-1 and ctypes.get_errno()==1\ntry:\n    Path({:?}).read_bytes()\n    raise RuntimeError('ungranted read permitted')\nexcept PermissionError:\n    pass\ntry:\n    os.chmod(root/'cgroup.kill',0)\n    raise RuntimeError('cgroup metadata change permitted')\nexcept PermissionError:\n    pass\nprint('restrictions verified')",
         secret.to_str().unwrap()
@@ -182,7 +208,14 @@ fn denies_cgroup_escape_network_namespace_and_ungranted_file_access() {
         &code
     );
     let output =
-        execute_worker(&script, b"", &[], &[], get_limits(), &StageGuard::default()).unwrap();
+        execute_worker(
+            &script,
+            b"",
+            &[],
+            &[],
+            get_limits(),
+            &StageGuard::default()
+        ).unwrap();
     assert_eq!(output.stdout, b"restrictions verified\n");
 }
 
@@ -199,7 +232,10 @@ fn grants_repository_writes_while_preserving_readonly_sources() {
             fs::Permissions::from_mode(0o700)
         ).unwrap();
     }
-    fs::write(source.join("selected"), b"selected bytes").unwrap();
+    fs::write(
+        source.join("selected"),
+        b"selected bytes"
+    ).unwrap();
     let code = format!(
         "from pathlib import Path\nsource=Path({:?})\nrepository=Path({:?})\nassert (source/'selected').read_bytes()==b'selected bytes'\nfor path in [source/'selected',source/'unexpected']:\n    try:\n        path.write_text('forbidden')\n        raise RuntimeError('source write permitted')\n    except PermissionError:\n        pass\n(repository/'allowed').write_text('allowed')\nprint('roles verified')",
         source.to_str().unwrap(),

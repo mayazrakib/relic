@@ -15,7 +15,10 @@ fn grants_only_private_state_files_and_metadata_endpoint_has_no_read_access() {
     ).unwrap();
     let path = root.path().join("state");
     let state = StateStore::open(&path).unwrap();
-    std::fs::write(path.join("auth_token"), b"private").unwrap();
+    std::fs::write(
+        path.join("auth_token"),
+        b"private"
+    ).unwrap();
     let paths = get_readonly_state_paths(
         &state,
         &path
@@ -63,7 +66,10 @@ fn rejects_symlink_sidecar_and_foreign_directory_alias() {
     assert!(get_readonly_state_paths(&state, &alias).is_err());
     let shm = path.join("state.sqlite3-shm");
     std::fs::remove_file(&shm).unwrap();
-    symlink(path.join("state.sqlite3"), &shm).unwrap();
+    symlink(
+        path.join("state.sqlite3"),
+        &shm
+    ).unwrap();
     assert!(get_readonly_state_paths(&state, &path).is_err());
 }
 
@@ -82,7 +88,10 @@ fn grants_database_files_without_granting_other_state_files() {
     let state_dir = root.path().join("state");
     let state = StateStore::open(&state_dir).unwrap();
     let secret = state_dir.join("auth_token");
-    std::fs::write(&secret, b"private").unwrap();
+    std::fs::write(
+        &secret,
+        b"private"
+    ).unwrap();
     let paths = get_readonly_state_paths(
         &state,
         &state_dir
@@ -111,6 +120,13 @@ fn grants_database_files_without_granting_other_state_files() {
         max_runtime: Duration::from_secs(5),
         max_output_bytes: 4096
     };
-    let output = execute_worker(&script, b"", &paths, &[], limits, &StageGuard::default()).unwrap();
+    let output = execute_worker(
+        &script,
+        b"",
+        &paths,
+        &[],
+        limits,
+        &StageGuard::default()
+    ).unwrap();
     assert_eq!(output.stdout, b"restricted\n");
 }

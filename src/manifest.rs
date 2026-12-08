@@ -210,7 +210,11 @@ impl ManifestValidator {
         }
 
         let count = parse_count(&header.entry_count)?;
-        let digest = FramedDigest::new("relic/logical-manifest/v1", header, count)?;
+        let digest = FramedDigest::new(
+            "relic/logical-manifest/v1",
+            header,
+            count
+        )?;
 
         Ok(Self {
             digest,

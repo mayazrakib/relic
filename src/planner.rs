@@ -497,7 +497,10 @@ pub fn plan_job(
             return Err(PlanError::INVALID_INPUT);
         }
         let binding = json!({"job": job, "destination": binding_destination, "source_bindings": source_bindings, "secret_refs": secrets, "security_policy_revision": evidence.security_policy_revision.to_string(), "verification": publication});
-        let digest = hash_domain("relic/effective-policy/v1", &binding)
+        let digest = hash_domain(
+            "relic/effective-policy/v1",
+            &binding
+        )
             .map_err(|_| PlanError::IDENTITY_ERROR)?;
         policies.push(DestinationPolicy {
             destination_id: DestinationId(id.to_owned()),

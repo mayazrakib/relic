@@ -166,7 +166,10 @@ impl PublicationBinding {
             return Err(IdentityError::InvalidInput("invalid destination revision"));
         }
 
-        hash_domain("relic/publication/payload/v1", self)
+        hash_domain(
+            "relic/publication/payload/v1",
+            self
+        )
     }
 }
 

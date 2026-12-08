@@ -162,7 +162,11 @@ mod unix {
             if self.is_file_present {
                 // The pinned staging handle and the static component stay valid throughout the call.
                 let result =
-                    unsafe { libc::unlinkat(self.directory.as_raw_fd(), c"content".as_ptr(), 0) };
+                    unsafe { libc::unlinkat(
+                        self.directory.as_raw_fd(),
+                        c"content".as_ptr(),
+                        0
+                    ) };
 
                 if result != 0 {
                     return Err(std::io::Error::last_os_error());

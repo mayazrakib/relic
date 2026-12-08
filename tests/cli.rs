@@ -21,7 +21,10 @@ fn command_line_validates_and_applies_disabled_jobs_through_real_daemon() {
     let policy: Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
     let definition = directory.path().join("job.json");
-    std::fs::write(&definition, serde_json::to_vec(&policy["job"]).unwrap()).unwrap();
+    std::fs::write(
+        &definition,
+        serde_json::to_vec(&policy["job"]).unwrap()
+    ).unwrap();
     let validated = Command::new(env!("CARGO_BIN_EXE_relic"))
         .args(["job", "validate"])
         .arg(&definition)

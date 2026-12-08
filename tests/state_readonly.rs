@@ -172,7 +172,11 @@ fn refuses_old_schema_without_migration() {
     let path = directory.path().join("state");
     let writer = StateStore::open(&path).unwrap();
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
-    connection.pragma_update(None, "user_version", 5).unwrap();
+    connection.pragma_update(
+        None,
+        "user_version",
+        5
+    ).unwrap();
     assert!(matches!(
         StateStore::open_readonly(&path),
         Err(StateError::UnsupportedVersion)

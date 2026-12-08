@@ -91,7 +91,10 @@ async fn execute(arguments: Arguments) -> Result<Value, (&'static str, i32)> {
         .or_else(default_state_directory)
         .ok_or(("STATE_DIRECTORY_REQUIRED", 2))?;
     let request = match arguments.command {
-        Operation::Status => make_request("get_status", json!({})),
+        Operation::Status => make_request(
+            "get_status",
+            json!({})
+        ),
         Operation::Doctor => {
             let database = directory.join("state.sqlite3");
 
@@ -113,7 +116,10 @@ async fn execute(arguments: Arguments) -> Result<Value, (&'static str, i32)> {
         }
         Operation::Job { command } => match command {
             JobOperation::Validate { .. } => unreachable!(),
-            JobOperation::Get { job_id } => make_request("get_job", json!({"job_id":job_id})),
+            JobOperation::Get { job_id } => make_request(
+                "get_job",
+                json!({"job_id":job_id})
+            ),
             JobOperation::List { cursor, page_size } => {
                 let mut params = json!({"page_size":page_size});
 
@@ -121,7 +127,10 @@ async fn execute(arguments: Arguments) -> Result<Value, (&'static str, i32)> {
                     params["cursor"] = json!(cursor);
                 }
 
-                make_request("list_jobs", params)
+                make_request(
+                    "list_jobs",
+                    params
+                )
             }
             JobOperation::Apply {
                 path,

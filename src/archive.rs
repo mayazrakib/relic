@@ -144,7 +144,10 @@ impl Archive {
     ) -> Result<Option<String>, ArchiveError> {
         validate_token(key)?;
         validate_token(payload)?;
-        let output = self.run(&["snapshots".into(), "--json".into()], false)?;
+        let output = self.run(
+            &["snapshots".into(), "--json".into()],
+            false
+        )?;
         let snapshots: Vec<Snapshot> =
             serde_json::from_slice(&output).map_err(|_| ArchiveError::InvalidOutput)?;
         let key_tag = format!("relic-key-{key}");
@@ -224,7 +227,10 @@ impl Archive {
     }
 
     pub fn check(&self) -> Result<(), ArchiveError> {
-        self.run(&["check".into(), "--read-data".into()], false)?;
+        self.run(
+            &["check".into(), "--read-data".into()],
+            false
+        )?;
         Ok(())
     }
 }

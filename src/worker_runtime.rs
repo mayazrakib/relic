@@ -591,7 +591,10 @@ mod linux {
             }
             let text =
                 std::str::from_utf8(&bytes[..count]).map_err(|_| WorkerError::UNSUPPORTED)?;
-            match parse_event_counter(text, "populated")? {
+            match parse_event_counter(
+                text,
+                "populated"
+            )? {
                 0 => break,
                 1 if Instant::now() < deadline => thread::sleep(POLL_INTERVAL),
                 1 => return Ok(false),
@@ -804,7 +807,10 @@ mod linux {
                     return Err(WorkerError::UNSUPPORTED);
                 }
             }
-            fs::write(group.path.join("cpu.max"), "100000 100000")
+            fs::write(
+                group.path.join("cpu.max"),
+                "100000 100000"
+            )
                 .map_err(|_| WorkerError::UNSUPPORTED)?;
             Ok(group)
         }
@@ -824,7 +830,10 @@ mod linux {
             }
             let text =
                 std::str::from_utf8(&bytes[..count]).map_err(|_| WorkerError::UNSUPPORTED)?;
-            match parse_event_counter(text, "populated")? {
+            match parse_event_counter(
+                text,
+                "populated"
+            )? {
                 0 => Ok(false),
                 1 => Ok(true),
                 _ => Err(WorkerError::UNSUPPORTED)
@@ -855,7 +864,10 @@ mod linux {
         fn get_memory_events(&self) -> Result<u64, WorkerError> {
             let text = fs::read_to_string(self.path.join("memory.events"))
                 .map_err(|_| WorkerError::UNSUPPORTED)?;
-            parse_event_counter(&text, "oom_kill")
+            parse_event_counter(
+                &text,
+                "oom_kill"
+            )
         }
 
         fn get_stop(
@@ -911,7 +923,11 @@ mod linux {
             return Err(io::Error::last_os_error());
         }
         // SAFETY: preserve current flags while adding O_NONBLOCK to this descriptor.
-        if unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
+        if unsafe { libc::fcntl(
+            fd,
+            libc::F_SETFL,
+            flags | libc::O_NONBLOCK
+        ) } < 0 {
             return Err(io::Error::last_os_error());
         }
         Ok(())
