@@ -409,7 +409,10 @@ impl Fixture {
         stage_id: &str
     ) {
         let connection = rusqlite::Connection::open(self.root.join("state/state.sqlite3")).unwrap();
-        connection.execute("UPDATE archive_stages SET effect_state = 'prepared', catalog_ciphertext_digest = NULL, catalog_ciphertext_bytes = NULL, catalog_identity = NULL WHERE stage_id = ?1", [stage_id]).unwrap();
+        connection.execute(
+            "UPDATE archive_stages SET effect_state = 'prepared', catalog_ciphertext_digest = NULL, catalog_ciphertext_bytes = NULL, catalog_identity = NULL WHERE stage_id = ?1",
+            [stage_id]
+        ).unwrap();
     }
 
     fn reconcile_source(
@@ -1155,7 +1158,10 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
     );
     // Simulate a parent crash after native publication, before recording its response.
     let database = rusqlite::Connection::open(state_dir.join("state.sqlite3")).unwrap();
-    database.execute("UPDATE native_runs SET effect_state='running', active_operation='create', native_snapshot_id=NULL WHERE run_id='run_1'", []).unwrap();
+    database.execute(
+        "UPDATE native_runs SET effect_state='running', active_operation='create', native_snapshot_id=NULL WHERE run_id='run_1'",
+        []
+    ).unwrap();
     drop(database);
     fs::remove_dir_all(&archive_dir).unwrap();
     drop(store);

@@ -165,7 +165,11 @@ fn check_journal(
         JournalCheck::INVENTORY => 2
     };
     let matches: bool = if binding.operation_kind == "initialization" {
-        tx.query_row("SELECT EXISTS(SELECT 1 FROM gateway_resources r JOIN gateway_layouts l USING(resource_id) WHERE r.resource_id=?1 AND r.storage_identity=?2 AND r.receiver_epoch=?3 AND r.fence_generation=?4 AND l.initialization_epoch=?3 AND l.initialization_fence=?4 AND l.initialization_attempts=1 AND ((?5=0 AND l.effect_state='initializing') OR (?5=1 AND l.effect_state='initialized') OR (?5=2 AND l.effect_state IN ('initializing','unknown'))))", params![binding.resource_id,binding.storage_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),mode], |r|r.get(0))?
+        tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM gateway_resources r JOIN gateway_layouts l USING(resource_id) WHERE r.resource_id=?1 AND r.storage_identity=?2 AND r.receiver_epoch=?3 AND r.fence_generation=?4 AND l.initialization_epoch=?3 AND l.initialization_fence=?4 AND l.initialization_attempts=1 AND ((?5=0 AND l.effect_state='initializing') OR (?5=1 AND l.effect_state='initialized') OR (?5=2 AND l.effect_state IN ('initializing','unknown'))))",
+            params![binding.resource_id,binding.storage_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),mode],
+            |r|r.get(0)
+        )?
     } else {
         tx.query_row("SELECT EXISTS(SELECT 1 FROM gateway_resources r JOIN gateway_executions e USING(resource_id) JOIN gateway_admissions a USING(admission_id) WHERE r.resource_id=?1 AND r.storage_identity=?2 AND r.receiver_epoch=?3 AND r.fence_generation=?4 AND e.receiver_epoch=?3 AND e.fence_generation=?4 AND e.admission_id=?5 AND e.ordinal=?6 AND a.resource_id=r.resource_id AND ((?7=0 AND e.effect_state='active') OR (?7=1 AND e.effect_state IN ('verified','proven_unpublished')) OR (?7=2 AND e.effect_state IN ('active','unknown','published_unverified'))))",params![binding.resource_id,binding.storage_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),binding.operation_id,binding.ordinal,mode],|r|r.get(0))?
     };
@@ -258,7 +262,10 @@ impl StateStore {
         if count < 0 || count as u64 >= MAX_GROWTH_RECORDS {
             return Err(StateError::QuotaExceeded);
         }
-        tx.execute("INSERT INTO destination_growth(operation_kind,operation_id,ordinal,resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,'held')", params![binding.operation_kind,binding.operation_id,binding.ordinal,binding.resource_id,binding.storage_identity,binding.volume_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),binding.max_bytes as i64])?;
+        tx.execute(
+            "INSERT INTO destination_growth(operation_kind,operation_id,ordinal,resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,'held')",
+            params![binding.operation_kind,binding.operation_id,binding.ordinal,binding.resource_id,binding.storage_identity,binding.volume_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),binding.max_bytes as i64]
+        )?;
         tx.commit()?;
         Ok(GrowthRecord {
             binding: binding.clone(),
@@ -304,8 +311,16 @@ impl StateStore {
                 )?.ok_or(StateError::EffectConflict)?;
             }
         }
-        let missing_init: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM gateway_layouts l JOIN gateway_resources r USING(resource_id) WHERE l.effect_state IN ('initializing','unknown') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='initialization' AND g.operation_id=l.resource_id AND g.ordinal=0 AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=l.initialization_epoch AND g.fence_generation=l.initialization_fence AND g.effect_state='held'))", [], |r| r.get(0))?;
-        let missing_copy: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM gateway_executions e JOIN gateway_resources r USING(resource_id) WHERE e.effect_state IN ('active','unknown','published_unverified') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='copy' AND g.operation_id=e.admission_id AND g.ordinal=e.ordinal AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=e.receiver_epoch AND g.fence_generation=e.fence_generation AND g.effect_state='held'))", [], |r| r.get(0))?;
+        let missing_init: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM gateway_layouts l JOIN gateway_resources r USING(resource_id) WHERE l.effect_state IN ('initializing','unknown') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='initialization' AND g.operation_id=l.resource_id AND g.ordinal=0 AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=l.initialization_epoch AND g.fence_generation=l.initialization_fence AND g.effect_state='held'))",
+            [],
+            |r| r.get(0)
+        )?;
+        let missing_copy: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM gateway_executions e JOIN gateway_resources r USING(resource_id) WHERE e.effect_state IN ('active','unknown','published_unverified') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='copy' AND g.operation_id=e.admission_id AND g.ordinal=e.ordinal AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=e.receiver_epoch AND g.fence_generation=e.fence_generation AND g.effect_state='held'))",
+            [],
+            |r| r.get(0)
+        )?;
         if missing_init || missing_copy {
             return Err(StateError::InventoryRequired);
         }
@@ -390,7 +405,10 @@ pub(crate) fn reserve_growth_in_transaction(
     if let Some(record) = previous {
         return Ok(record);
     }
-    tx.execute("INSERT INTO destination_growth(operation_kind,operation_id,ordinal,resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,'held')",params![binding.operation_kind,binding.operation_id,binding.ordinal,binding.resource_id,binding.storage_identity,binding.volume_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),binding.max_bytes as i64])?;
+    tx.execute(
+        "INSERT INTO destination_growth(operation_kind,operation_id,ordinal,resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,'held')",
+        params![binding.operation_kind,binding.operation_id,binding.ordinal,binding.resource_id,binding.storage_identity,binding.volume_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),binding.max_bytes as i64]
+    )?;
     Ok(GrowthRecord {
         binding: binding.clone(),
         effect_state: "held".into()
@@ -421,7 +439,10 @@ pub(crate) fn release_growth_in_transaction(
     if record.effect_state == "released" {
         return Ok(());
     }
-    let changed = tx.execute("UPDATE destination_growth SET effect_state='released' WHERE operation_kind=?1 AND operation_id=?2 AND ordinal=?3 AND effect_state='held'",params![binding.operation_kind,binding.operation_id,binding.ordinal])?;
+    let changed = tx.execute(
+        "UPDATE destination_growth SET effect_state='released' WHERE operation_kind=?1 AND operation_id=?2 AND ordinal=?3 AND effect_state='held'",
+        params![binding.operation_kind,binding.operation_id,binding.ordinal]
+    )?;
     if changed != 1 {
         return Err(StateError::EffectConflict);
     }

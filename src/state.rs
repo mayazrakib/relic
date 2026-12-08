@@ -890,7 +890,10 @@ impl StateStore {
                 return Err(StateError::IdempotencyConflict);
             }
         } else {
-            transaction.execute("INSERT INTO captures (capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)", params![binding.capture_id, binding.authority_id, binding.job_id, binding.occurrence_id, binding.source_view_id, binding.consistency, binding.source_selection_digest])?;
+            transaction.execute(
+                "INSERT INTO captures (capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![binding.capture_id, binding.authority_id, binding.job_id, binding.occurrence_id, binding.source_view_id, binding.consistency, binding.source_selection_digest]
+            )?;
         }
         transaction.commit()?;
         self.get_capture(&binding.capture_id)?
@@ -935,7 +938,10 @@ impl StateStore {
             return Err(StateError::IdempotencyConflict);
         }
         if digest.is_none() {
-            transaction.execute("UPDATE captures SET manifest_digest = ?1, manifest_entry_count = ?2, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?3", params![manifest_digest, entry_count, capture_id])?;
+            transaction.execute(
+                "UPDATE captures SET manifest_digest = ?1, manifest_entry_count = ?2, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?3",
+                params![manifest_digest, entry_count, capture_id]
+            )?;
         }
         transaction.commit()?;
         self.get_capture(capture_id)?
@@ -997,7 +1003,10 @@ impl StateStore {
             if !capture_exists {
                 return Err(StateError::EffectConflict);
             }
-            transaction.execute("INSERT INTO manifest_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')", params![binding.artifact_id, binding.capture_id, binding.storage_endpoint_id, binding.storage_identity, binding.relative_name, binding.key_ref])?;
+            transaction.execute(
+                "INSERT INTO manifest_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')",
+                params![binding.artifact_id, binding.capture_id, binding.storage_endpoint_id, binding.storage_identity, binding.relative_name, binding.key_ref]
+            )?;
         }
         transaction.commit()?;
         self.get_manifest_artifact(&binding.artifact_id)?
@@ -1080,7 +1089,11 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let prior: Option<ArtifactSealRow> = transaction.query_row("SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count FROM manifest_artifacts WHERE artifact_id = ?1", [artifact_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))).optional()?;
+        let prior: Option<ArtifactSealRow> = transaction.query_row(
+            "SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count FROM manifest_artifacts WHERE artifact_id = ?1",
+            [artifact_id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
+        ).optional()?;
         let (capture_id, state, prior_cipher, prior_size, prior_manifest, prior_count) =
             prior.ok_or(StateError::EffectConflict)?;
         if state == "abandoned" {
@@ -1095,7 +1108,11 @@ impl StateStore {
                 return Err(StateError::IdempotencyConflict);
             }
         } else if state == "prepared" {
-            let capture: (Option<String>, Option<String>, Option<String>) = transaction.query_row("SELECT manifest_digest, manifest_entry_count, manifest_artifact_id FROM captures WHERE capture_id = ?1", [&capture_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+            let capture: (Option<String>, Option<String>, Option<String>) = transaction.query_row(
+                "SELECT manifest_digest, manifest_entry_count, manifest_artifact_id FROM captures WHERE capture_id = ?1",
+                [&capture_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+            )?;
             if capture
                 .0
                 .as_deref()
@@ -1111,8 +1128,14 @@ impl StateStore {
             {
                 return Err(StateError::IdempotencyConflict);
             }
-            transaction.execute("UPDATE captures SET manifest_digest = ?1, manifest_entry_count = ?2, manifest_artifact_id = ?3, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?4", params![manifest_digest, manifest_entry_count, artifact_id, capture_id])?;
-            transaction.execute("UPDATE manifest_artifacts SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, manifest_digest = ?3, manifest_entry_count = ?4, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?5 AND effect_state = 'prepared'", params![ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, artifact_id])?;
+            transaction.execute(
+                "UPDATE captures SET manifest_digest = ?1, manifest_entry_count = ?2, manifest_artifact_id = ?3, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?4",
+                params![manifest_digest, manifest_entry_count, artifact_id, capture_id]
+            )?;
+            transaction.execute(
+                "UPDATE manifest_artifacts SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, manifest_digest = ?3, manifest_entry_count = ?4, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?5 AND effect_state = 'prepared'",
+                params![ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, artifact_id]
+            )?;
         } else {
             return Err(StateError::EffectConflict);
         }
@@ -1128,7 +1151,10 @@ impl StateStore {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
-        let changed = self.connection.execute("UPDATE manifest_artifacts SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?1 AND effect_state = 'prepared'", [artifact_id])?;
+        let changed = self.connection.execute(
+            "UPDATE manifest_artifacts SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?1 AND effect_state = 'prepared'",
+            [artifact_id]
+        )?;
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }
@@ -1172,7 +1198,10 @@ impl StateStore {
             if !capture_exists {
                 return Err(StateError::EffectConflict);
             }
-            transaction.execute("INSERT INTO payload_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')", params![binding.artifact_id, binding.capture_id, binding.storage_endpoint_id, binding.storage_identity, binding.relative_name, binding.key_ref])?;
+            transaction.execute(
+                "INSERT INTO payload_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')",
+                params![binding.artifact_id, binding.capture_id, binding.storage_endpoint_id, binding.storage_identity, binding.relative_name, binding.key_ref]
+            )?;
         }
         transaction.commit()?;
         self.get_payload_artifact(&binding.artifact_id)?
@@ -1258,7 +1287,11 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let prior: Option<PayloadSealRow> = transaction.query_row("SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, file_count, payload_bytes FROM payload_artifacts WHERE artifact_id = ?1", [artifact_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?, row.get(7)?))).optional()?;
+        let prior: Option<PayloadSealRow> = transaction.query_row(
+            "SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, file_count, payload_bytes FROM payload_artifacts WHERE artifact_id = ?1",
+            [artifact_id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?, row.get(7)?))
+        ).optional()?;
         let (
             capture_id,
             state,
@@ -1283,7 +1316,11 @@ impl StateStore {
                 return Err(StateError::IdempotencyConflict);
             }
         } else if state == "prepared" {
-            let capture: Option<PayloadCaptureRow> = transaction.query_row("SELECT c.manifest_digest, c.manifest_entry_count, c.manifest_artifact_id, c.payload_artifact_id, m.effect_state, m.manifest_digest, m.manifest_entry_count FROM captures c LEFT JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE c.capture_id = ?1", [&capture_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))).optional()?;
+            let capture: Option<PayloadCaptureRow> = transaction.query_row(
+                "SELECT c.manifest_digest, c.manifest_entry_count, c.manifest_artifact_id, c.payload_artifact_id, m.effect_state, m.manifest_digest, m.manifest_entry_count FROM captures c LEFT JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE c.capture_id = ?1",
+                [&capture_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
+            ).optional()?;
             let (
                 digest,
                 count,
@@ -1304,8 +1341,14 @@ impl StateStore {
             {
                 return Err(StateError::IdempotencyConflict);
             }
-            transaction.execute("UPDATE captures SET payload_artifact_id = ?1, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?2", params![artifact_id, capture_id])?;
-            transaction.execute("UPDATE payload_artifacts SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, manifest_digest = ?3, manifest_entry_count = ?4, file_count = ?5, payload_bytes = ?6, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?7 AND effect_state = 'prepared'", params![seal.ciphertext_digest, cipher_bytes, seal.manifest_digest, manifest_count, file_count, payload_bytes, artifact_id])?;
+            transaction.execute(
+                "UPDATE captures SET payload_artifact_id = ?1, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?2",
+                params![artifact_id, capture_id]
+            )?;
+            transaction.execute(
+                "UPDATE payload_artifacts SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, manifest_digest = ?3, manifest_entry_count = ?4, file_count = ?5, payload_bytes = ?6, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?7 AND effect_state = 'prepared'",
+                params![seal.ciphertext_digest, cipher_bytes, seal.manifest_digest, manifest_count, file_count, payload_bytes, artifact_id]
+            )?;
         } else {
             return Err(StateError::EffectConflict);
         }
@@ -1321,7 +1364,10 @@ impl StateStore {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
-        let changed = self.connection.execute("UPDATE payload_artifacts SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?1 AND effect_state = 'prepared'", [artifact_id])?;
+        let changed = self.connection.execute(
+            "UPDATE payload_artifacts SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?1 AND effect_state = 'prepared'",
+            [artifact_id]
+        )?;
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }
@@ -1337,7 +1383,11 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let prior: Option<RestorePrior> = transaction.query_row("SELECT capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state FROM restore_intents WHERE restore_id = ?1", [&binding.restore_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))).optional()?;
+        let prior: Option<RestorePrior> = transaction.query_row(
+            "SELECT capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state FROM restore_intents WHERE restore_id = ?1",
+            [&binding.restore_id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
+        ).optional()?;
         if let Some((capture, payload, endpoint, identity, name, state)) = prior {
             if capture != binding.capture_id
                 || payload != binding.payload_artifact_id
@@ -1351,14 +1401,25 @@ impl StateStore {
                 return Err(StateError::EffectConflict);
             }
         } else {
-            let reserved: bool = transaction.query_row("SELECT EXISTS(SELECT 1 FROM restore_intents WHERE (target_endpoint_id = ?1 OR target_identity = ?2) AND relative_name = ?3 AND effect_state IN ('prepared', 'staging', 'verified', 'published'))", params![binding.target_endpoint_id, binding.target_identity, binding.relative_name], |row| row.get(0))?;
+            let reserved: bool = transaction.query_row(
+                "SELECT EXISTS(SELECT 1 FROM restore_intents WHERE (target_endpoint_id = ?1 OR target_identity = ?2) AND relative_name = ?3 AND effect_state IN ('prepared', 'staging', 'verified', 'published'))",
+                params![binding.target_endpoint_id, binding.target_identity, binding.relative_name],
+                |row| row.get(0)
+            )?;
             if reserved {
                 return Err(StateError::EffectConflict);
             }
-            let snapshot: Option<RestoreSnapshot> = transaction.query_row("SELECT p.manifest_digest, p.ciphertext_digest, p.manifest_entry_count, p.file_count, p.payload_bytes FROM captures c JOIN payload_artifacts p ON p.artifact_id = c.payload_artifact_id AND p.capture_id = c.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE c.capture_id = ?1 AND p.artifact_id = ?2 AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count", params![binding.capture_id, binding.payload_artifact_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))).optional()?;
+            let snapshot: Option<RestoreSnapshot> = transaction.query_row(
+                "SELECT p.manifest_digest, p.ciphertext_digest, p.manifest_entry_count, p.file_count, p.payload_bytes FROM captures c JOIN payload_artifacts p ON p.artifact_id = c.payload_artifact_id AND p.capture_id = c.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE c.capture_id = ?1 AND p.artifact_id = ?2 AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count",
+                params![binding.capture_id, binding.payload_artifact_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+            ).optional()?;
             let (digest, cipher, count, files, bytes) =
                 snapshot.ok_or(StateError::EffectConflict)?;
-            transaction.execute("INSERT INTO restore_intents (restore_id, capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state, manifest_digest, payload_ciphertext_digest, manifest_entry_count, file_count, payload_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared', ?7, ?8, ?9, ?10, ?11)", params![binding.restore_id, binding.capture_id, binding.payload_artifact_id, binding.target_endpoint_id, binding.target_identity, binding.relative_name, digest, cipher, count, files, bytes])?;
+            transaction.execute(
+                "INSERT INTO restore_intents (restore_id, capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state, manifest_digest, payload_ciphertext_digest, manifest_entry_count, file_count, payload_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared', ?7, ?8, ?9, ?10, ?11)",
+                params![binding.restore_id, binding.capture_id, binding.payload_artifact_id, binding.target_endpoint_id, binding.target_identity, binding.relative_name, digest, cipher, count, files, bytes]
+            )?;
         }
         transaction.commit()?;
         self.get_restore(&binding.restore_id)?
@@ -1372,7 +1433,11 @@ impl StateStore {
         if !valid_restore_id(restore_id) {
             return Err(StateError::InvalidInput);
         }
-        self.connection.query_row("SELECT restore_id, capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state, manifest_digest, payload_ciphertext_digest, manifest_entry_count, file_count, payload_bytes, staging_identity FROM restore_intents WHERE restore_id = ?1", [restore_id], |row| Ok(RestoreRecord { binding: RestoreBinding { restore_id: row.get(0)?, capture_id: row.get(1)?, payload_artifact_id: row.get(2)?, target_endpoint_id: row.get(3)?, target_identity: row.get(4)?, relative_name: row.get(5)? }, effect_state: row.get(6)?, manifest_digest: row.get(7)?, payload_ciphertext_digest: row.get(8)?, manifest_entry_count: row.get(9)?, file_count: row.get(10)?, payload_bytes: row.get(11)?, staging_identity: row.get(12)? })).optional().map_err(StateError::from)
+        self.connection.query_row(
+            "SELECT restore_id, capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state, manifest_digest, payload_ciphertext_digest, manifest_entry_count, file_count, payload_bytes, staging_identity FROM restore_intents WHERE restore_id = ?1",
+            [restore_id],
+            |row| Ok(RestoreRecord { binding: RestoreBinding { restore_id: row.get(0)?, capture_id: row.get(1)?, payload_artifact_id: row.get(2)?, target_endpoint_id: row.get(3)?, target_identity: row.get(4)?, relative_name: row.get(5)? }, effect_state: row.get(6)?, manifest_digest: row.get(7)?, payload_ciphertext_digest: row.get(8)?, manifest_entry_count: row.get(9)?, file_count: row.get(10)?, payload_bytes: row.get(11)?, staging_identity: row.get(12)? })
+        ).optional().map_err(StateError::from)
     }
 
     pub fn list_pending_restores(
@@ -1415,7 +1480,10 @@ impl StateStore {
         let (state, existing) = prior.ok_or(StateError::EffectConflict)?;
         match state.as_str() {
             "prepared" => {
-                transaction.execute("UPDATE restore_intents SET effect_state = 'staging', staging_identity = ?1, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?2", params![identity, restore_id])?;
+                transaction.execute(
+                    "UPDATE restore_intents SET effect_state = 'staging', staging_identity = ?1, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?2",
+                    params![identity, restore_id]
+                )?;
             }
             "staging" if existing.as_deref() == Some(identity) => {}
             "staging" => return Err(StateError::IdempotencyConflict),
@@ -1445,7 +1513,10 @@ impl StateStore {
             .optional()?;
         match state.as_deref() {
             Some("staging") => {
-                transaction.execute("UPDATE restore_intents SET effect_state = 'verified', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?1", [restore_id])?;
+                transaction.execute(
+                    "UPDATE restore_intents SET effect_state = 'verified', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?1",
+                    [restore_id]
+                )?;
             }
             Some("verified") => {}
             _ => return Err(StateError::EffectConflict)
@@ -1481,7 +1552,10 @@ impl StateStore {
             return Err(StateError::IdempotencyConflict);
         }
         if state == "verified" {
-            transaction.execute("UPDATE restore_intents SET effect_state = 'published', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?1", [restore_id])?;
+            transaction.execute(
+                "UPDATE restore_intents SET effect_state = 'published', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?1",
+                [restore_id]
+            )?;
         }
         transaction.commit()?;
         self.get_restore(restore_id)?
@@ -1495,7 +1569,10 @@ impl StateStore {
         if !valid_restore_id(restore_id) {
             return Err(StateError::InvalidInput);
         }
-        let changed = self.connection.execute("UPDATE restore_intents SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?1 AND effect_state IN ('prepared', 'staging')", [restore_id])?;
+        let changed = self.connection.execute(
+            "UPDATE restore_intents SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?1 AND effect_state IN ('prepared', 'staging')",
+            [restore_id]
+        )?;
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }
@@ -1670,8 +1747,14 @@ impl StateStore {
             {
                 return Err(StateError::InvalidInput);
             }
-            transaction.execute("INSERT INTO archive_files (stage_id, file_id, header_digest, plaintext_bytes, effect_state) VALUES (?1, ?2, ?3, ?4, 'prepared')", params![stage_id, file_id, header_digest, plaintext_bytes.to_string()])?;
-            transaction.execute("UPDATE archive_stages SET prepared_count = ?1, prepared_bytes = ?2 WHERE stage_id = ?3", params![count.to_string(), bytes.to_string(), stage_id])?;
+            transaction.execute(
+                "INSERT INTO archive_files (stage_id, file_id, header_digest, plaintext_bytes, effect_state) VALUES (?1, ?2, ?3, ?4, 'prepared')",
+                params![stage_id, file_id, header_digest, plaintext_bytes.to_string()]
+            )?;
+            transaction.execute(
+                "UPDATE archive_stages SET prepared_count = ?1, prepared_bytes = ?2 WHERE stage_id = ?3",
+                params![count.to_string(), bytes.to_string(), stage_id]
+            )?;
         }
         transaction.commit()?;
         self.get_archive_file(
@@ -1702,9 +1785,17 @@ impl StateStore {
                 &self.connection,
                 TransactionBehavior::Immediate
             )?;
-        let parent: Option<(String, String, String)> = transaction.query_row("SELECT effect_state, sealed_count, sealed_bytes FROM archive_stages WHERE stage_id = ?1", [stage_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))).optional()?;
+        let parent: Option<(String, String, String)> = transaction.query_row(
+            "SELECT effect_state, sealed_count, sealed_bytes FROM archive_stages WHERE stage_id = ?1",
+            [stage_id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        ).optional()?;
         let (parent_state, count, bytes) = parent.ok_or(StateError::EffectConflict)?;
-        let file: Option<ArchiveFileSealRow> = transaction.query_row("SELECT effect_state, plaintext_bytes, ciphertext_digest, ciphertext_bytes, identity FROM archive_files WHERE stage_id = ?1 AND file_id = ?2", params![stage_id, file_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))).optional()?;
+        let file: Option<ArchiveFileSealRow> = transaction.query_row(
+            "SELECT effect_state, plaintext_bytes, ciphertext_digest, ciphertext_bytes, identity FROM archive_files WHERE stage_id = ?1 AND file_id = ?2",
+            params![stage_id, file_id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+        ).optional()?;
         let (state, plaintext, previous_digest, previous_bytes, previous_identity) =
             file.ok_or(StateError::EffectConflict)?;
         if state == "sealed" && parent_state != "abandoned" {
@@ -1721,8 +1812,14 @@ impl StateStore {
             let bytes = parse_archive_counter(&bytes)?
                 .checked_add(parse_archive_counter(&plaintext)?)
                 .ok_or(StateError::InvalidInput)?;
-            transaction.execute("UPDATE archive_files SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, identity = ?3 WHERE stage_id = ?4 AND file_id = ?5", params![ciphertext_digest, ciphertext_bytes.to_string(), identity, stage_id, file_id])?;
-            transaction.execute("UPDATE archive_stages SET sealed_count = ?1, sealed_bytes = ?2 WHERE stage_id = ?3", params![count.to_string(), bytes.to_string(), stage_id])?;
+            transaction.execute(
+                "UPDATE archive_files SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, identity = ?3 WHERE stage_id = ?4 AND file_id = ?5",
+                params![ciphertext_digest, ciphertext_bytes.to_string(), identity, stage_id, file_id]
+            )?;
+            transaction.execute(
+                "UPDATE archive_stages SET sealed_count = ?1, sealed_bytes = ?2 WHERE stage_id = ?3",
+                params![count.to_string(), bytes.to_string(), stage_id]
+            )?;
         } else {
             return Err(StateError::EffectConflict);
         }
@@ -1808,7 +1905,10 @@ impl StateStore {
                     return Err(StateError::EffectConflict);
                 }
             }
-            transaction.execute("UPDATE archive_stages SET effect_state = 'sealed', catalog_ciphertext_digest = ?1, catalog_ciphertext_bytes = ?2, catalog_identity = ?3, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE stage_id = ?4", params![catalog_digest, catalog_bytes.to_string(), catalog_identity, stage_id])?;
+            transaction.execute(
+                "UPDATE archive_stages SET effect_state = 'sealed', catalog_ciphertext_digest = ?1, catalog_ciphertext_bytes = ?2, catalog_identity = ?3, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE stage_id = ?4",
+                params![catalog_digest, catalog_bytes.to_string(), catalog_identity, stage_id]
+            )?;
         } else {
             return Err(StateError::EffectConflict);
         }
@@ -1824,7 +1924,10 @@ impl StateStore {
         if !valid_archive_id(stage_id) {
             return Err(StateError::InvalidInput);
         }
-        let changed = self.connection.execute("UPDATE archive_stages SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE stage_id = ?1 AND effect_state = 'prepared'", [stage_id])?;
+        let changed = self.connection.execute(
+            "UPDATE archive_stages SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE stage_id = ?1 AND effect_state = 'prepared'",
+            [stage_id]
+        )?;
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }
@@ -1862,7 +1965,11 @@ impl StateStore {
                 return Err(StateError::EffectConflict);
             }
         } else {
-            let reserved: bool = transaction.query_row("SELECT EXISTS(SELECT 1 FROM native_runs WHERE (storage_endpoint_id = ?1 OR storage_identity = ?2) AND relative_name = ?3 AND effect_state != 'abandoned')", params![binding.storage_endpoint_id, binding.storage_identity, binding.relative_name], |row| row.get(0))?;
+            let reserved: bool = transaction.query_row(
+                "SELECT EXISTS(SELECT 1 FROM native_runs WHERE (storage_endpoint_id = ?1 OR storage_identity = ?2) AND relative_name = ?3 AND effect_state != 'abandoned')",
+                params![binding.storage_endpoint_id, binding.storage_identity, binding.relative_name],
+                |row| row.get(0)
+            )?;
             if reserved {
                 return Err(StateError::EffectConflict);
             }
@@ -1879,7 +1986,10 @@ impl StateStore {
                 return Err(StateError::InvalidInput);
             }
             parse_archive_counter(&bytes)?;
-            transaction.execute("INSERT INTO native_runs (run_id, stage_id, storage_endpoint_id, storage_identity, relative_name, repository_key_ref, capture_id, manifest_digest, manifest_entry_count, file_count, payload_bytes, source_catalog_digest, source_key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'prepared')", params![binding.run_id, binding.stage_id, binding.storage_endpoint_id, binding.storage_identity, binding.relative_name, binding.repository_key_ref, capture, digest, entries, files, bytes, catalog, key_ref])?;
+            transaction.execute(
+                "INSERT INTO native_runs (run_id, stage_id, storage_endpoint_id, storage_identity, relative_name, repository_key_ref, capture_id, manifest_digest, manifest_entry_count, file_count, payload_bytes, source_catalog_digest, source_key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'prepared')",
+                params![binding.run_id, binding.stage_id, binding.storage_endpoint_id, binding.storage_identity, binding.relative_name, binding.repository_key_ref, capture, digest, entries, files, bytes, catalog, key_ref]
+            )?;
         }
         transaction.commit()?;
         self.get_native_run(&binding.run_id)?
@@ -1939,7 +2049,10 @@ impl StateStore {
         )?.ok_or(StateError::EffectConflict)?;
         match prior.effect_state.as_str() {
             "prepared" => {
-                transaction.execute("UPDATE native_runs SET effect_state = 'staging', container_identity = ?1 WHERE run_id = ?2", params![identity, run_id])?;
+                transaction.execute(
+                    "UPDATE native_runs SET effect_state = 'staging', container_identity = ?1 WHERE run_id = ?2",
+                    params![identity, run_id]
+                )?;
             }
             "staging" if prior.container_identity.as_deref() == Some(identity) => {}
             "staging" => return Err(StateError::IdempotencyConflict),
@@ -1972,7 +2085,10 @@ impl StateStore {
             run_id
         )?.ok_or(StateError::EffectConflict)?;
         if prior.effect_state == "staging" {
-            transaction.execute("UPDATE native_runs SET effect_state = 'ready', repository_identity = ?1, owner_lock_identity = ?2, scratch_identity = ?3 WHERE run_id = ?4", params![repository_identity, owner_lock_identity, scratch_identity, run_id])?;
+            transaction.execute(
+                "UPDATE native_runs SET effect_state = 'ready', repository_identity = ?1, owner_lock_identity = ?2, scratch_identity = ?3 WHERE run_id = ?4",
+                params![repository_identity, owner_lock_identity, scratch_identity, run_id]
+            )?;
         } else if matches!(
             prior.effect_state.as_str(),
             "ready" | "running" | "unknown" | "verified"
@@ -2010,7 +2126,10 @@ impl StateStore {
             if prior.effect_state != "ready" || prior.creation_attempts != 0 {
                 return Err(StateError::EffectConflict);
             }
-            transaction.execute("UPDATE native_runs SET effect_state = 'running', active_operation = 'create', creation_attempts = 1, scope_protocol = 1, operation_token = 'create:1', worker_identity = NULL WHERE run_id = ?1", [run_id])?;
+            transaction.execute(
+                "UPDATE native_runs SET effect_state = 'running', active_operation = 'create', creation_attempts = 1, scope_protocol = 1, operation_token = 'create:1', worker_identity = NULL WHERE run_id = ?1",
+                [run_id]
+            )?;
         } else {
             if !matches!(prior.effect_state.as_str(), "unknown" | "verified")
                 || prior.verification_failures >= 3
@@ -2021,7 +2140,10 @@ impl StateStore {
                 .verification_attempts
                 .checked_add(1)
                 .ok_or(StateError::InvalidInput)?;
-            transaction.execute("UPDATE native_runs SET effect_state = 'running', active_operation = 'verify', verification_attempts = ?1, scope_protocol = 1, operation_token = ?2, worker_identity = NULL WHERE run_id = ?3", params![attempts.to_string(), format!("verify:{attempts}"), run_id])?;
+            transaction.execute(
+                "UPDATE native_runs SET effect_state = 'running', active_operation = 'verify', verification_attempts = ?1, scope_protocol = 1, operation_token = ?2, worker_identity = NULL WHERE run_id = ?3",
+                params![attempts.to_string(), format!("verify:{attempts}"), run_id]
+            )?;
         }
         transaction.commit()?;
         self.get_native_run(run_id)?
@@ -2127,7 +2249,10 @@ impl StateStore {
                 if failures > 3 {
                     return Err(StateError::InvalidInput);
                 }
-                transaction.execute("UPDATE native_runs SET effect_state = 'unknown', active_operation = NULL, verification_failures = ?1 WHERE run_id = ?2", params![failures, run_id])?;
+                transaction.execute(
+                    "UPDATE native_runs SET effect_state = 'unknown', active_operation = NULL, verification_failures = ?1 WHERE run_id = ?2",
+                    params![failures, run_id]
+                )?;
             }
             "unknown" => {}
             _ => return Err(StateError::EffectConflict)
@@ -2221,7 +2346,10 @@ impl StateStore {
             return Err(StateError::IdempotencyConflict);
         }
         if prior.effect_state == "running" {
-            transaction.execute("UPDATE native_runs SET effect_state = 'verified', native_snapshot_id = ?1, active_operation = NULL, verification_failures = 0 WHERE run_id = ?2", params![snapshot_id, run_id])?;
+            transaction.execute(
+                "UPDATE native_runs SET effect_state = 'verified', native_snapshot_id = ?1, active_operation = NULL, verification_failures = 0 WHERE run_id = ?2",
+                params![snapshot_id, run_id]
+            )?;
         } else if prior.effect_state != "verified"
             || prior.native_snapshot_id.as_deref() != Some(snapshot_id)
         {
@@ -2239,7 +2367,10 @@ impl StateStore {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
-        let changed = self.connection.execute("UPDATE native_runs SET effect_state = 'abandoned', active_operation = NULL WHERE run_id = ?1 AND effect_state IN ('prepared', 'staging', 'ready', 'unknown')", [run_id])?;
+        let changed = self.connection.execute(
+            "UPDATE native_runs SET effect_state = 'abandoned', active_operation = NULL WHERE run_id = ?1 AND effect_state IN ('prepared', 'staging', 'ready', 'unknown')",
+            [run_id]
+        )?;
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }
@@ -2460,7 +2591,10 @@ impl StateStore {
             transaction.commit()?;
             return Ok(existing);
         }
-        transaction.execute("INSERT INTO staging_quota (object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6)", params![binding.object_kind, binding.object_id, binding.storage_endpoint_id, binding.storage_identity, binding.volume_identity, i64::try_from(binding.max_bytes).map_err(|_| StateError::InvalidInput)?])?;
+        transaction.execute(
+            "INSERT INTO staging_quota (object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![binding.object_kind, binding.object_id, binding.storage_endpoint_id, binding.storage_identity, binding.volume_identity, i64::try_from(binding.max_bytes).map_err(|_| StateError::InvalidInput)?]
+        )?;
         transaction.commit()?;
         Ok(StagingQuotaRecord {
             binding: binding.clone()
@@ -2555,7 +2689,10 @@ impl StateStore {
             return Err(StateError::IdempotencyConflict);
         }
 
-        transaction.execute("INSERT OR IGNORE INTO publication_intents (commit_key, payload_hash, binding, effect_state) VALUES (?1, ?2, ?3, 'prepared')", params![key_text, payload_hash, binding_text])?;
+        transaction.execute(
+            "INSERT OR IGNORE INTO publication_intents (commit_key, payload_hash, binding, effect_state) VALUES (?1, ?2, ?3, 'prepared')",
+            params![key_text, payload_hash, binding_text]
+        )?;
         transaction.commit()?;
 
         self.get_publication(key)?.ok_or(StateError::EffectConflict)
@@ -2649,7 +2786,10 @@ impl StateStore {
             return Err(StateError::EffectConflict);
         }
 
-        let changed = self.connection.execute("UPDATE publication_intents SET effect_state = ?1, native_result_id = ?2, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE commit_key = ?3 AND effect_state = ?4 AND NOT EXISTS (SELECT 1 FROM gateway_admissions WHERE commit_key = ?3)", params![next, native_result_id, serde_jcs::to_string(key)?, expected])?;
+        let changed = self.connection.execute(
+            "UPDATE publication_intents SET effect_state = ?1, native_result_id = ?2, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE commit_key = ?3 AND effect_state = ?4 AND NOT EXISTS (SELECT 1 FROM gateway_admissions WHERE commit_key = ?3)",
+            params![next, native_result_id, serde_jcs::to_string(key)?, expected]
+        )?;
 
         if changed != 1 {
             return Err(StateError::EffectConflict);
@@ -3107,7 +3247,10 @@ fn read_staging_quota(
         |row| {
             let maximum_bytes: i64 = row.get(5)?;
             let maximum_bytes = u64::try_from(maximum_bytes)
-                .map_err(|_| rusqlite::Error::IntegralValueOutOfRange(5, maximum_bytes))?;
+                .map_err(|_| rusqlite::Error::IntegralValueOutOfRange(
+                    5,
+                    maximum_bytes
+                ))?;
             Ok(StagingQuotaRecord {
                 binding: StagingQuotaBinding {
                     object_kind: row.get(0)?,

@@ -422,7 +422,11 @@ fn validate_claim(claim: &PhysicalRootClaim<'_>) -> Result<(), PhysicalRegistryE
 fn read_meta(
     connection: &Connection
 ) -> Result<(i64, bool, Option<String>), PhysicalRegistryError> {
-    connection.query_row("SELECT generation,inventory_complete,coordinator_identity FROM physical_registry_meta WHERE singleton=1", [], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?))).map_err(|_| PhysicalRegistryError::STATE)
+    connection.query_row(
+        "SELECT generation,inventory_complete,coordinator_identity FROM physical_registry_meta WHERE singleton=1",
+        [],
+        |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?))
+    ).map_err(|_| PhysicalRegistryError::STATE)
 }
 
 fn compare_claims(
@@ -623,7 +627,10 @@ fn register_internal(
             if text.len() > 256 * 1024 {
                 return Err(PhysicalRegistryError::LIMIT);
             }
-            tx.execute("INSERT INTO physical_roots(root_id,kind,owner_id,physical_identity,observation) VALUES(?1,?2,?3,?4,?5)", params![candidate.root_id,candidate.kind.get_name(),candidate.owner_id,get_identity_text(FileIdentity { device:candidate.observation.device, inode:candidate.observation.inode }),text]).map_err(|_|PhysicalRegistryError::STATE)?;
+            tx.execute(
+                "INSERT INTO physical_roots(root_id,kind,owner_id,physical_identity,observation) VALUES(?1,?2,?3,?4,?5)",
+                params![candidate.root_id,candidate.kind.get_name(),candidate.owner_id,get_identity_text(FileIdentity { device:candidate.observation.device, inode:candidate.observation.inode }),text]
+            ).map_err(|_|PhysicalRegistryError::STATE)?;
         }
         if index > 0 {
             result.push(replay[index].clone().unwrap_or_else(|| candidate.clone()));
@@ -633,7 +640,10 @@ fn register_internal(
         let next = generation
             .checked_add(1)
             .ok_or(PhysicalRegistryError::LIMIT)?;
-        let changed = tx.execute("UPDATE physical_registry_meta SET generation=?1,coordinator_identity=?2 WHERE singleton=1 AND generation=?3", params![next,coordinator_id,generation]).map_err(|_|PhysicalRegistryError::STATE)?;
+        let changed = tx.execute(
+            "UPDATE physical_registry_meta SET generation=?1,coordinator_identity=?2 WHERE singleton=1 AND generation=?3",
+            params![next,coordinator_id,generation]
+        ).map_err(|_|PhysicalRegistryError::STATE)?;
         if changed != 1 {
             return Err(PhysicalRegistryError::DRIFT);
         }
@@ -1057,7 +1067,10 @@ pub fn complete_inventory(
         let next = generation
             .checked_add(1)
             .ok_or(PhysicalRegistryError::LIMIT)?;
-        let changed = tx.execute("UPDATE physical_registry_meta SET inventory_complete=1,generation=?1 WHERE singleton=1 AND generation=?2 AND inventory_complete=0",params![next,generation]).map_err(|_|PhysicalRegistryError::STATE)?;
+        let changed = tx.execute(
+            "UPDATE physical_registry_meta SET inventory_complete=1,generation=?1 WHERE singleton=1 AND generation=?2 AND inventory_complete=0",
+            params![next,generation]
+        ).map_err(|_|PhysicalRegistryError::STATE)?;
         if changed != 1 {
             return Err(PhysicalRegistryError::DRIFT);
         }

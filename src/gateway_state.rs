@@ -88,7 +88,11 @@ fn read_resource(
     connection: &rusqlite::Connection,
     id: &str
 ) -> Result<Option<GatewayResourceRecord>, StateError> {
-    let row: Option<(String,String,String,String,Option<String>)> = connection.query_row("SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id FROM gateway_resources WHERE resource_id=?1", [id], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).optional()?;
+    let row: Option<(String,String,String,String,Option<String>)> = connection.query_row(
+        "SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id FROM gateway_resources WHERE resource_id=?1",
+        [id],
+        |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))
+    ).optional()?;
     row.map(|(binding, epoch, fence, effect_state, repository_id)| {
         Ok(GatewayResourceRecord {
             binding: serde_json::from_str(&binding)?,
@@ -139,7 +143,11 @@ fn read_execution(
         u32,
         Option<String>
     );
-    let row: Option<ExecutionRow> = connection.query_row("SELECT resource_id,receiver_epoch,fence_generation,effect_state,native_result_id,worker_identity,verify_attempts,verification_worker_identity FROM gateway_executions WHERE admission_id=?1 AND ordinal=?2", params![id,ordinal], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?,r.get(7)?))).optional()?;
+    let row: Option<ExecutionRow> = connection.query_row(
+        "SELECT resource_id,receiver_epoch,fence_generation,effect_state,native_result_id,worker_identity,verify_attempts,verification_worker_identity FROM gateway_executions WHERE admission_id=?1 AND ordinal=?2",
+        params![id,ordinal],
+        |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?,r.get(7)?))
+    ).optional()?;
     row.map(
         |(
             resource_id,
@@ -223,7 +231,10 @@ impl StateStore {
             tx.commit()?;
             return Ok(old);
         }
-        tx.execute("INSERT INTO gateway_resources(resource_id,storage_identity,binding,receiver_epoch,fence_generation,effect_state) VALUES(?1,?2,?3,'1','1','prepared')",params![binding.resource_id,binding.storage_identity,encode_canonical(binding)?])?;
+        tx.execute(
+            "INSERT INTO gateway_resources(resource_id,storage_identity,binding,receiver_epoch,fence_generation,effect_state) VALUES(?1,?2,?3,'1','1','prepared')",
+            params![binding.resource_id,binding.storage_identity,encode_canonical(binding)?]
+        )?;
         let result = read_resource(
             &tx,
             &binding.resource_id
@@ -268,7 +279,10 @@ impl StateStore {
                 return Err(StateError::IdempotencyConflict);
             }
         } else if old.effect_state == "prepared" {
-            tx.execute("UPDATE gateway_resources SET effect_state='ready',repository_id=?1 WHERE resource_id=?2",params![repository_id,id])?;
+            tx.execute(
+                "UPDATE gateway_resources SET effect_state='ready',repository_id=?1 WHERE resource_id=?2",
+                params![repository_id,id]
+            )?;
         } else {
             return Err(StateError::EffectConflict);
         }
@@ -340,7 +354,10 @@ impl StateStore {
         if unresolved {
             return Err(StateError::EffectConflict);
         }
-        tx.execute("UPDATE gateway_resources SET receiver_epoch=?1,fence_generation=?2,effect_state='ready' WHERE resource_id=?3",params![new_epoch.to_string(),new_fence.to_string(),id])?;
+        tx.execute(
+            "UPDATE gateway_resources SET receiver_epoch=?1,fence_generation=?2,effect_state='ready' WHERE resource_id=?3",
+            params![new_epoch.to_string(),new_fence.to_string(),id]
+        )?;
         let result = read_resource(
             &tx,
             id
@@ -478,8 +495,14 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
-        tx.execute("INSERT INTO gateway_admissions(admission_id,resource_id,commit_key,binding,receiver_epoch,fence_generation,request_type,admission_decision) VALUES(?1,?2,?3,?4,?5,?6,'publication','accepted')",params![binding.admission_id,binding.resource_id,key,encoded,epoch.to_string(),fence.to_string()])?;
-        tx.execute("UPDATE publication_intents SET effect_state='admitted' WHERE commit_key=?1 AND effect_state='prepared'",[key])?;
+        tx.execute(
+            "INSERT INTO gateway_admissions(admission_id,resource_id,commit_key,binding,receiver_epoch,fence_generation,request_type,admission_decision) VALUES(?1,?2,?3,?4,?5,?6,'publication','accepted')",
+            params![binding.admission_id,binding.resource_id,key,encoded,epoch.to_string(),fence.to_string()]
+        )?;
+        tx.execute(
+            "UPDATE publication_intents SET effect_state='admitted' WHERE commit_key=?1 AND effect_state='prepared'",
+            [key]
+        )?;
         let result =
             read_admission(
                 &tx,
@@ -565,7 +588,10 @@ impl StateStore {
         {
             return Err(StateError::IdempotencyConflict);
         }
-        tx.execute("INSERT INTO gateway_executions(admission_id,ordinal,resource_id,receiver_epoch,fence_generation,effect_state) VALUES(?1,?2,?3,?4,?5,'active')",params![id,ordinal,item.binding.resource_id,epoch.to_string(),fence.to_string()])?;
+        tx.execute(
+            "INSERT INTO gateway_executions(admission_id,ordinal,resource_id,receiver_epoch,fence_generation,effect_state) VALUES(?1,?2,?3,?4,?5,'active')",
+            params![id,ordinal,item.binding.resource_id,epoch.to_string(),fence.to_string()]
+        )?;
         if let Some((binding, capacity, available)) = growth {
             crate::volume_budget::reserve_growth_in_transaction(
                 &tx,
@@ -623,7 +649,10 @@ impl StateStore {
                 return Err(StateError::IdempotencyConflict);
             }
         } else {
-            tx.execute("UPDATE gateway_executions SET worker_identity=?1 WHERE admission_id=?2 AND ordinal=?3",params![encoded,id,ordinal])?;
+            tx.execute(
+                "UPDATE gateway_executions SET worker_identity=?1 WHERE admission_id=?2 AND ordinal=?3",
+                params![encoded,id,ordinal]
+            )?;
         }
         let result = read_execution(
             &tx,
@@ -672,7 +701,10 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
-        tx.execute("UPDATE gateway_executions SET verify_attempts=verify_attempts+1,verification_worker_identity=NULL WHERE admission_id=?1 AND ordinal=?2", params![id, ordinal])?;
+        tx.execute(
+            "UPDATE gateway_executions SET verify_attempts=verify_attempts+1,verification_worker_identity=NULL WHERE admission_id=?1 AND ordinal=?2",
+            params![id, ordinal]
+        )?;
         let result = read_execution(
             &tx,
             id,
@@ -730,7 +762,10 @@ impl StateStore {
                 return Err(StateError::IdempotencyConflict);
             }
         } else {
-            tx.execute("UPDATE gateway_executions SET verification_worker_identity=?1 WHERE admission_id=?2 AND ordinal=?3", params![encoded, id, ordinal])?;
+            tx.execute(
+                "UPDATE gateway_executions SET verification_worker_identity=?1 WHERE admission_id=?2 AND ordinal=?3",
+                params![encoded, id, ordinal]
+            )?;
         }
         let result = read_execution(
             &tx,
@@ -848,7 +883,10 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
-        tx.execute("UPDATE gateway_executions SET effect_state=?1,native_result_id=?2 WHERE admission_id=?3 AND ordinal=?4",params![next,native,id,ordinal])?;
+        tx.execute(
+            "UPDATE gateway_executions SET effect_state=?1,native_result_id=?2 WHERE admission_id=?3 AND ordinal=?4",
+            params![next,native,id,ordinal]
+        )?;
         let key = encode_canonical(
             &read_admission(
                 &tx,
@@ -859,10 +897,16 @@ impl StateStore {
                 .commit_key
         )?;
         if next == "unknown" {
-            tx.execute("UPDATE publication_intents SET effect_state='unknown' WHERE commit_key=?1 AND effect_state='admitted'",[&key])?;
+            tx.execute(
+                "UPDATE publication_intents SET effect_state='unknown' WHERE commit_key=?1 AND effect_state='admitted'",
+                [&key]
+            )?;
         }
         if next == "published_unverified" {
-            tx.execute("UPDATE publication_intents SET effect_state='published',native_result_id=?1 WHERE commit_key=?2 AND effect_state IN ('admitted','unknown')",params![native,key])?;
+            tx.execute(
+                "UPDATE publication_intents SET effect_state='published',native_result_id=?1 WHERE commit_key=?2 AND effect_state IN ('admitted','unknown')",
+                params![native,key]
+            )?;
         }
         if let Some(binding) = growth {
             crate::volume_budget::release_growth_in_transaction(
@@ -1022,7 +1066,10 @@ impl StateStore {
             "UPDATE publication_intents SET effect_state='verified',receipt=?1 WHERE commit_key=?2",
             params![serde_json::to_string(receipt)?, key]
         )?;
-        tx.execute("UPDATE gateway_executions SET effect_state='verified' WHERE admission_id=?1 AND ordinal=?2",params![id,ordinal])?;
+        tx.execute(
+            "UPDATE gateway_executions SET effect_state='verified' WHERE admission_id=?1 AND ordinal=?2",
+            params![id,ordinal]
+        )?;
         if let Some(binding) = growth {
             crate::volume_budget::release_growth_in_transaction(
                 &tx,

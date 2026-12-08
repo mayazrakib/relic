@@ -525,7 +525,10 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
         fs::Permissions::from_mode(0o700)
     ).unwrap();
     let script = scripts.join("worker.py");
-    fs::write(&script, "#!/usr/bin/python3\nimport json,sys,time\nfrom pathlib import Path\nraw=sys.stdin.buffer.read()\nassert len(raw)>=4 and int.from_bytes(raw[:4],'big')==len(raw)-4\nrequest=json.loads(raw[4:])\nmember=next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))\n(Path(request['scratch_dir'])/'membership').write_text(member)\ntime.sleep(15)\n").unwrap();
+    fs::write(
+        &script,
+        "#!/usr/bin/python3\nimport json,sys,time\nfrom pathlib import Path\nraw=sys.stdin.buffer.read()\nassert len(raw)>=4 and int.from_bytes(raw[:4],'big')==len(raw)-4\nrequest=json.loads(raw[4:])\nmember=next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))\n(Path(request['scratch_dir'])/'membership').write_text(member)\ntime.sleep(15)\n"
+    ).unwrap();
     fs::set_permissions(
         &script,
         fs::Permissions::from_mode(0o700)
@@ -676,7 +679,10 @@ fn legacy_unrecorded_running_and_unknown_runs_require_reconciliation() {
             state.mark_native_unknown("run_1").unwrap();
         }
         let db = rusqlite::Connection::open(state_path.join("state.sqlite3")).unwrap();
-        db.execute("UPDATE native_runs SET scope_protocol=0,operation_token=NULL,worker_identity=NULL WHERE run_id='run_1'", []).unwrap();
+        db.execute(
+            "UPDATE native_runs SET scope_protocol=0,operation_token=NULL,worker_identity=NULL WHERE run_id='run_1'",
+            []
+        ).unwrap();
         drop(db);
         let guard = StageGuard::default();
         let pool = ResourcePool::new(

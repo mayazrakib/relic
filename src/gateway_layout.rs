@@ -58,7 +58,11 @@ fn read_layout(
         u32,
         Option<String>
     );
-    let row: Option<Row> = connection.query_row("SELECT owner_identity,scratch_identity,effect_state,initialization_attempts,initialization_epoch,initialization_fence,launch_protocol,containment FROM gateway_layouts WHERE resource_id=?1", [id], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?,row.get(4)?,row.get(5)?,row.get(6)?,row.get(7)?))).optional()?;
+    let row: Option<Row> = connection.query_row(
+        "SELECT owner_identity,scratch_identity,effect_state,initialization_attempts,initialization_epoch,initialization_fence,launch_protocol,containment FROM gateway_layouts WHERE resource_id=?1",
+        [id],
+        |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?,row.get(4)?,row.get(5)?,row.get(6)?,row.get(7)?))
+    ).optional()?;
     row.map(
         |(
             owner_identity,
@@ -358,7 +362,10 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
-        tx.execute("UPDATE gateway_layouts SET effect_state='initializing',initialization_attempts=1,launch_protocol=1,initialization_epoch=?1,initialization_fence=?2 WHERE resource_id=?3",params![epoch.to_string(),fence.to_string(),id])?;
+        tx.execute(
+            "UPDATE gateway_layouts SET effect_state='initializing',initialization_attempts=1,launch_protocol=1,initialization_epoch=?1,initialization_fence=?2 WHERE resource_id=?3",
+            params![epoch.to_string(),fence.to_string(),id]
+        )?;
         if let Some((binding, capacity, available)) = growth {
             crate::volume_budget::reserve_growth_in_transaction(
                 &tx,
@@ -615,7 +622,10 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
-        let changed=tx.execute("UPDATE gateway_resources SET effect_state=CASE WHEN effect_state='blocked' THEN 'blocked' ELSE 'ready' END,repository_id=?1 WHERE resource_id=?2 AND effect_state IN ('prepared','blocked') AND repository_id IS NULL",params![repository_id,id])?;
+        let changed=tx.execute(
+            "UPDATE gateway_resources SET effect_state=CASE WHEN effect_state='blocked' THEN 'blocked' ELSE 'ready' END,repository_id=?1 WHERE resource_id=?2 AND effect_state IN ('prepared','blocked') AND repository_id IS NULL",
+            params![repository_id,id]
+        )?;
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }

@@ -149,7 +149,10 @@ fn never_adopts_legacy_ready_resource() {
     drop(store);
     let connection =
         rusqlite::Connection::open(directory.path().join("state/state.sqlite3")).unwrap();
-    connection.execute("UPDATE gateway_resources SET effect_state='ready', repository_id='legacy_repo' WHERE resource_id='legacy'", []).unwrap();
+    connection.execute(
+        "UPDATE gateway_resources SET effect_state='ready', repository_id='legacy_repo' WHERE resource_id='legacy'",
+        []
+    ).unwrap();
     drop(connection);
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     assert!(store.prepare_gateway_layout("legacy").is_err());
@@ -170,9 +173,18 @@ fn migration_from_nine_retains_existing_resource() {
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     let key = r#"{"authority_id":"authority","destination_id":"destination","job_id":"job","occurrence_id":"occurrence"}"#;
     let admission = serde_json::json!({"resource_id":"resource","admission_id":"old_admission","commit_key":serde_json::from_str::<serde_json::Value>(key).unwrap(),"payload_hash":"sha256:abc","native_run_id":"run","native_snapshot_id":"snapshot","capture_id":"capture","manifest_digest":"sha256:abc","owner":"owner","effective_policy":{}}).to_string();
-    connection.execute("INSERT INTO publication_intents(commit_key,payload_hash,binding,effect_state) VALUES(?1,'sha256:abc','{}','unknown')", [key]).unwrap();
-    connection.execute("INSERT INTO gateway_admissions(admission_id,resource_id,commit_key,binding,receiver_epoch,fence_generation,request_type,admission_decision) VALUES('old_admission','resource',?1,?2,'1','1','publication','accepted')", rusqlite::params![key,admission]).unwrap();
-    connection.execute("INSERT INTO gateway_executions(admission_id,ordinal,resource_id,receiver_epoch,fence_generation,effect_state) VALUES('old_admission',1,'resource','1','1','unknown')", []).unwrap();
+    connection.execute(
+        "INSERT INTO publication_intents(commit_key,payload_hash,binding,effect_state) VALUES(?1,'sha256:abc','{}','unknown')",
+        [key]
+    ).unwrap();
+    connection.execute(
+        "INSERT INTO gateway_admissions(admission_id,resource_id,commit_key,binding,receiver_epoch,fence_generation,request_type,admission_decision) VALUES('old_admission','resource',?1,?2,'1','1','publication','accepted')",
+        rusqlite::params![key,admission]
+    ).unwrap();
+    connection.execute(
+        "INSERT INTO gateway_executions(admission_id,ordinal,resource_id,receiver_epoch,fence_generation,effect_state) VALUES('old_admission',1,'resource','1','1','unknown')",
+        []
+    ).unwrap();
     connection
         .execute_batch("DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; DROP TABLE gateway_layouts; ALTER TABLE gateway_executions DROP COLUMN worker_identity; ALTER TABLE gateway_executions DROP COLUMN verify_attempts; ALTER TABLE gateway_executions DROP COLUMN verification_worker_identity; ALTER TABLE native_runs DROP COLUMN worker_identity; ALTER TABLE native_runs DROP COLUMN operation_token; ALTER TABLE native_runs DROP COLUMN scope_protocol; PRAGMA user_version = 9;")
         .unwrap();
