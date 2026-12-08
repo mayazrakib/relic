@@ -452,7 +452,10 @@ impl StateStore {
         let (hash, publication, state) = pubrow.ok_or(StateError::EffectConflict)?;
         let publication: Value = serde_json::from_str(&publication)?;
         let policy_digest =
-            crate::identity::hash_domain("relic/effective-policy/v1", &binding.effective_policy)
+            crate::identity::hash_domain(
+                "relic/effective-policy/v1",
+                &binding.effective_policy
+            )
                 .map_err(|_| StateError::InvalidInput)?;
         if publication["policy_digest"] != policy_digest
             || hash != binding.payload_hash

@@ -359,9 +359,21 @@ impl StateStore {
             flags
         )?;
         connection.busy_timeout(Duration::from_secs(5))?;
-        connection.pragma_update(None, "query_only", true)?;
-        connection.pragma_update(None, "trusted_schema", false)?;
-        let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        connection.pragma_update(
+            None,
+            "query_only",
+            true
+        )?;
+        connection.pragma_update(
+            None,
+            "trusted_schema",
+            false
+        )?;
+        let version: u32 = connection.pragma_query_value(
+            None,
+            "user_version",
+            |row| row.get(0)
+        )?;
         if version != CURRENT_SCHEMA_VERSION {
             return Err(StateError::UnsupportedVersion);
         }
@@ -527,13 +539,33 @@ impl StateStore {
             flags
         )?;
         connection.busy_timeout(Duration::from_secs(5))?;
-        connection.pragma_update(None, "foreign_keys", true)?;
-        connection.pragma_update(None, "journal_mode", "WAL")?;
-        connection.pragma_update(None, "synchronous", "FULL")?;
+        connection.pragma_update(
+            None,
+            "foreign_keys",
+            true
+        )?;
+        connection.pragma_update(
+            None,
+            "journal_mode",
+            "WAL"
+        )?;
+        connection.pragma_update(
+            None,
+            "synchronous",
+            "FULL"
+        )?;
         let journal: String =
-            connection.pragma_query_value(None, "journal_mode", |row| row.get(0))?;
+            connection.pragma_query_value(
+                None,
+                "journal_mode",
+                |row| row.get(0)
+            )?;
         let synchronous: u32 =
-            connection.pragma_query_value(None, "synchronous", |row| row.get(0))?;
+            connection.pragma_query_value(
+                None,
+                "synchronous",
+                |row| row.get(0)
+            )?;
 
         if journal != "wal" || synchronous != 2 {
             return Err(StateError::EffectConflict);
@@ -541,7 +573,11 @@ impl StateStore {
 
         let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let version: u32 =
-            transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
+            transaction.pragma_query_value(
+                None,
+                "user_version",
+                |row| row.get(0)
+            )?;
 
         if version > CURRENT_SCHEMA_VERSION {
             return Err(StateError::UnsupportedVersion);
@@ -1869,7 +1905,10 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
         let mut statement = self.connection.prepare("SELECT run_id FROM native_runs WHERE effect_state NOT IN ('verified', 'abandoned') AND run_id > ?1 ORDER BY run_id LIMIT ?2")?;
-        let rows = statement.query_map(params![after, limit], |row| row.get::<_, String>(0))?;
+        let rows = statement.query_map(
+            params![after, limit],
+            |row| row.get::<_, String>(0)
+        )?;
         let mut result = Vec::new();
         for row in rows {
             result.push(
@@ -2557,7 +2596,10 @@ impl StateStore {
         }
 
         let mut statement = self.connection.prepare("SELECT commit_key FROM publication_intents WHERE effect_state IN ('admitted', 'unknown', 'published') AND commit_key > ?1 ORDER BY commit_key LIMIT ?2")?;
-        let keys = statement.query_map(params![after_key, limit], |row| row.get::<_, String>(0))?;
+        let keys = statement.query_map(
+            params![after_key, limit],
+            |row| row.get::<_, String>(0)
+        )?;
         let mut records = Vec::new();
 
         for key in keys {
@@ -3017,7 +3059,11 @@ fn get_staging_persisted_bytes(
         "native_run" | "gateway_scratch" => return Ok(0),
         _ => return Err(StateError::InvalidInput)
     };
-    let value: Option<String> = connection.query_row(query, [id], |row| row.get(0))?;
+    let value: Option<String> = connection.query_row(
+        query,
+        [id],
+        |row| row.get(0)
+    )?;
     let mut total = value
         .as_deref()
         .map(parse_archive_counter)
@@ -3025,7 +3071,10 @@ fn get_staging_persisted_bytes(
         .unwrap_or(0);
     if kind == "archive_stage" {
         let mut statement = connection.prepare("SELECT ciphertext_bytes FROM archive_files WHERE stage_id = ?1 AND ciphertext_bytes IS NOT NULL")?;
-        let rows = statement.query_map([id], |row| row.get::<_, String>(0))?;
+        let rows = statement.query_map(
+            [id],
+            |row| row.get::<_, String>(0)
+        )?;
         for row in rows {
             total = total
                 .checked_add(parse_archive_counter(&row?)?)
@@ -3068,7 +3117,10 @@ fn get_staging_totals(
     let mut statement = connection.prepare(
         "SELECT max_bytes FROM staging_quota WHERE (?1 IS NULL OR volume_identity = ?1)"
     )?;
-    let rows = statement.query_map([volume], |row| row.get::<_, i64>(0))?;
+    let rows = statement.query_map(
+        [volume],
+        |row| row.get::<_, i64>(0)
+    )?;
     let mut total = 0u64;
     let mut count = 0u64;
     for row in rows {

@@ -41,7 +41,11 @@ fn create_fixture() -> Fixture {
     ).unwrap();
     let state = StateStore::open(&directory.path().join("state")).unwrap();
     let endpoint = get_endpoint(&root);
-    let store = LocalGatewayStore::new(endpoint, &root, "endpoint").unwrap();
+    let store = LocalGatewayStore::new(
+        endpoint,
+        &root,
+        "endpoint"
+    ).unwrap();
     let binding = GatewayResourceBinding {
         resource_id: "resource".into(),
         authority_id: "authority".into(),
@@ -162,7 +166,11 @@ fn gateway_preparation_respects_registered_physical_roots() {
         ("state_gateway", &state_path),
         ("staging_gateway", &staging_nested)
     ] {
-        let store = LocalGatewayStore::new(get_endpoint(path), path, "endpoint").unwrap();
+        let store = LocalGatewayStore::new(
+            get_endpoint(path),
+            path,
+            "endpoint"
+        ).unwrap();
         let binding = GatewayResourceBinding {
             resource_id: id.into(),
             authority_id: "authority".into(),
@@ -182,7 +190,11 @@ fn gateway_preparation_respects_registered_physical_roots() {
         &sibling,
         fs::Permissions::from_mode(0o700)
     ).unwrap();
-    let store = LocalGatewayStore::new(get_endpoint(&sibling), &sibling, "endpoint").unwrap();
+    let store = LocalGatewayStore::new(
+        get_endpoint(&sibling),
+        &sibling,
+        "endpoint"
+    ).unwrap();
     let binding = GatewayResourceBinding {
         resource_id: "sibling".into(),
         authority_id: "authority".into(),
@@ -205,7 +217,10 @@ fn foreign_files_and_replaced_layout_are_preserved_and_rejected() {
     let guard = StageGuard::default();
     let root = fixture.directory.path().join("target");
     let foreign = root.join("foreign");
-    fs::write(&foreign, b"preserved").unwrap();
+    fs::write(
+        &foreign,
+        b"preserved"
+    ).unwrap();
     assert!(
         fixture
             .store
@@ -223,8 +238,14 @@ fn foreign_files_and_replaced_layout_are_preserved_and_rejected() {
         )
         .unwrap();
     let owner = root.join(".relic-owner.lock");
-    fs::rename(&owner, root.join("old_owner")).unwrap();
-    fs::write(&owner, b"").unwrap();
+    fs::rename(
+        &owner,
+        root.join("old_owner")
+    ).unwrap();
+    fs::write(
+        &owner,
+        b""
+    ).unwrap();
     fs::set_permissions(
         &owner,
         fs::Permissions::from_mode(0o600)
@@ -237,9 +258,15 @@ fn foreign_files_and_replaced_layout_are_preserved_and_rejected() {
     );
     assert!(root.join("old_owner").exists());
     fs::remove_file(&owner).unwrap();
-    fs::rename(root.join("old_owner"), &owner).unwrap();
+    fs::rename(
+        root.join("old_owner"),
+        &owner
+    ).unwrap();
     let scratch = root.join(".relic-scratch");
-    fs::rename(&scratch, root.join("old_scratch")).unwrap();
+    fs::rename(
+        &scratch,
+        root.join("old_scratch")
+    ).unwrap();
     fs::create_dir(&scratch).unwrap();
     fs::set_permissions(
         &scratch,
@@ -270,7 +297,10 @@ fn wrong_key_and_cancellation_do_not_record_initialization_attempts() {
         ResourceClass::BALANCED,
         8
     );
-    let job = pool.admit_job("job", &guard).unwrap();
+    let job = pool.admit_job(
+        "job",
+        &guard
+    ).unwrap();
     let state_dir = fixture.directory.path().join("state");
     let context = GatewayExecutionContext {
         executable: Path::new("/does-not-exist"),
@@ -325,7 +355,10 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
         ResourceClass::BALANCED,
         8
     );
-    let job = pool.admit_job("job", &guard).unwrap();
+    let job = pool.admit_job(
+        "job",
+        &guard
+    ).unwrap();
     let state_dir = directory.path().join("state");
     let executable = Path::new(env!("CARGO_BIN_EXE_relic-gateway-worker"));
     let context = GatewayExecutionContext {
@@ -338,7 +371,11 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
         job: &job,
         guard: &guard
     };
-    let resource = store.initialize(&mut state, "resource", &context).unwrap();
+    let resource = store.initialize(
+        &mut state,
+        "resource",
+        &context
+    ).unwrap();
     assert_eq!(resource.effect_state, "ready");
     assert_eq!(state.get_total_held_destination_growth().unwrap(), 0);
     let repository_id = resource.repository_id.clone().unwrap();
@@ -370,7 +407,11 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
     drop(connection);
     let mut state = StateStore::open(&state_dir).unwrap();
     let root = directory.path().join("target");
-    let store = LocalGatewayStore::new(get_endpoint(&root), &root, "endpoint").unwrap();
+    let store = LocalGatewayStore::new(
+        get_endpoint(&root),
+        &root,
+        "endpoint"
+    ).unwrap();
     let recovered = store
         .reconcile_initialization(&mut state, "resource", &context)
         .unwrap();
@@ -515,7 +556,10 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         ResourceClass::BALANCED,
         8
     );
-    let job = pool.admit_job("job", &guard).unwrap();
+    let job = pool.admit_job(
+        "job",
+        &guard
+    ).unwrap();
     let context = GatewayExecutionContext {
         executable: Path::new(env!("CARGO_BIN_EXE_relic-gateway-worker")),
         state_dir: &state_dir,
@@ -527,7 +571,11 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         guard: &guard
     };
     // The orphan made no repository; inspection fails closed after quiescing it.
-    let result = store.reconcile_initialization(&mut state, "resource", &context);
+    let result = store.reconcile_initialization(
+        &mut state,
+        "resource",
+        &context
+    );
     assert!(matches!(result, Err(GatewayStoreError::OUTCOME_UNKNOWN)));
     assert_eq!(
         state.get_total_held_destination_growth().unwrap(),

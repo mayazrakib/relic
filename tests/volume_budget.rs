@@ -47,7 +47,12 @@ fn initialization_reservation_is_atomic_retained_and_released_once() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
-    let binding = create_ready_layout(&mut state, "one", 1, 10);
+    let binding = create_ready_layout(
+        &mut state,
+        "one",
+        1,
+        10
+    );
     assert!(matches!(
         state.start_gateway_initialization_with_growth(
             "one",
@@ -136,7 +141,12 @@ fn initialization_reservation_is_atomic_retained_and_released_once() {
 fn raw_completion_does_not_release_growth_hold() {
     let directory = tempfile::tempdir().unwrap();
     let mut state = StateStore::open(&directory.path().join("state")).unwrap();
-    let binding = create_ready_layout(&mut state, "one", 1, 10);
+    let binding = create_ready_layout(
+        &mut state,
+        "one",
+        1,
+        10
+    );
     state
         .start_gateway_initialization_with_growth("one", 1, 1, &binding, CAPACITY, CAPACITY)
         .unwrap();
@@ -158,8 +168,18 @@ fn node_wide_totals_include_distinct_observed_devices() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
-    let first = create_ready_layout(&mut state, "one", 1, 10);
-    let second = create_ready_layout(&mut state, "two", 2, 20);
+    let first = create_ready_layout(
+        &mut state,
+        "one",
+        1,
+        10
+    );
+    let second = create_ready_layout(
+        &mut state,
+        "two",
+        2,
+        20
+    );
     // Ledger-only arithmetic fixture: this row does not claim producer validation.
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     connection.execute("INSERT INTO staging_quota(object_kind,object_id,storage_endpoint_id,storage_identity,volume_identity,max_bytes) VALUES('manifest','synthetic','endpoint','unix:3:30','unix:3',4096)", []).unwrap();
@@ -217,8 +237,18 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
-    let first = create_ready_layout(&mut state, "race_one", 1, 10);
-    let second = create_ready_layout(&mut state, "race_two", 2, 20);
+    let first = create_ready_layout(
+        &mut state,
+        "race_one",
+        1,
+        10
+    );
+    let second = create_ready_layout(
+        &mut state,
+        "race_two",
+        2,
+        20
+    );
     let budget = first.max_bytes;
     assert_eq!(budget, second.max_bytes);
     drop(state);
@@ -301,7 +331,12 @@ fn rejects_excessive_limits_and_overflowing_capacity_calculation() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
-    let mut binding = create_ready_layout(&mut state, "one", 1, 10);
+    let mut binding = create_ready_layout(
+        &mut state,
+        "one",
+        1,
+        10
+    );
     binding.max_bytes = MAX_GROWTH_BYTES + 1;
     assert!(
         state
@@ -331,8 +366,17 @@ fn migrating_unresolved_legacy_operation_closes_inventory() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
-    create_ready_layout(&mut state, "old", 1, 10);
-    state.start_gateway_initialization("old", 1, 1).unwrap();
+    create_ready_layout(
+        &mut state,
+        "old",
+        1,
+        10
+    );
+    state.start_gateway_initialization(
+        "old",
+        1,
+        1
+    ).unwrap();
     state
         .mark_gateway_initialization_unknown("old", 1, 1)
         .unwrap();
@@ -342,7 +386,12 @@ fn migrating_unresolved_legacy_operation_closes_inventory() {
     drop(db);
     let mut state = StateStore::open(&path).unwrap();
     assert!(!state.is_destination_growth_inventory_complete().unwrap());
-    let binding = create_ready_layout(&mut state, "new", 2, 20);
+    let binding = create_ready_layout(
+        &mut state,
+        "new",
+        2,
+        20
+    );
     assert!(matches!(
         state.start_gateway_initialization_with_growth("new", 1, 1, &binding, CAPACITY, CAPACITY),
         Err(StateError::InventoryRequired)
@@ -362,8 +411,18 @@ fn legacy_inventory_requires_every_obligation_and_preserves_charges() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
-    let first = create_ready_layout(&mut state, "old_one", 1, 10);
-    let second = create_ready_layout(&mut state, "old_two", 2, 20);
+    let first = create_ready_layout(
+        &mut state,
+        "old_one",
+        1,
+        10
+    );
+    let second = create_ready_layout(
+        &mut state,
+        "old_two",
+        2,
+        20
+    );
     for id in ["old_one", "old_two"] {
         state.start_gateway_initialization(
             id,

@@ -123,8 +123,14 @@ impl Fixture {
             create_private_directory(path);
         }
         create_private_directory(&source.join("folder"));
-        fs::write(source.join("empty"), b"").unwrap();
-        fs::write(source.join("folder/nested"), b"nested content").unwrap();
+        fs::write(
+            source.join("empty"),
+            b""
+        ).unwrap();
+        fs::write(
+            source.join("folder/nested"),
+            b"nested content"
+        ).unwrap();
         let mut file = File::create(source.join("data.bin")).unwrap();
         let buffer = [0x5a; CHUNK_BYTES];
         let mut remaining_bytes = data_bytes;
@@ -136,15 +142,24 @@ impl Fixture {
         drop(file);
         let endpoint = get_endpoint(&source);
         let artifacts =
-            ArtifactStore::new(get_endpoint(&artifacts_path), "capture_storage").unwrap();
-        let disk = ArchiveDiskStore::new(get_endpoint(&disk_path), "archive_storage").unwrap();
+            ArtifactStore::new(
+                get_endpoint(&artifacts_path),
+                "capture_storage"
+            ).unwrap();
+        let disk = ArchiveDiskStore::new(
+            get_endpoint(&disk_path),
+            "archive_storage"
+        ).unwrap();
         let key = Zeroizing::new([7; 32]);
         let guard = StageGuard::default();
         let pool = ResourcePool::new(
             ResourceClass::LOW,
             2
         );
-        let job = pool.admit_job("job_1", &guard).unwrap();
+        let job = pool.admit_job(
+            "job_1",
+            &guard
+        ).unwrap();
         let reservation = job
             .reserve_stage(
                 None,
@@ -460,7 +475,10 @@ fn read_data_file(source: &DiskArchiveSource) -> Vec<u8> {
 fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
     let mut fixture = Fixture::create(9 * 1024 * 1024 + 17);
     let guard = StageGuard::default();
-    let source = fixture.create_source("stage_1", &guard).unwrap();
+    let source = fixture.create_source(
+        "stage_1",
+        &guard
+    ).unwrap();
     assert_eq!(source.size().unwrap(), Some(fixture.data_bytes + 14));
     assert_eq!(fixture.pool.usage().unwrap().0.data_bytes, 16 * 1024 * 1024);
     for path in fs::read_dir(fixture.root.join("disk"))
@@ -496,7 +514,10 @@ fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
     drop(source);
     assert_eq!(fixture.pool.usage().unwrap().0.data_bytes, 0);
     fs::remove_file(fixture.root.join("artifacts/payload_payload_1.sealed")).unwrap();
-    let reopened = fixture.reopen_source("stage_1", &guard).unwrap();
+    let reopened = fixture.reopen_source(
+        "stage_1",
+        &guard
+    ).unwrap();
     assert_eq!(reopened.size().unwrap(), Some(fixture.data_bytes + 14));
     drop(reopened);
     assert_eq!(fixture.pool.usage().unwrap().0.data_bytes, 0);
@@ -507,7 +528,10 @@ fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
 fn bounds_simultaneous_readers_and_retains_job_lease_until_the_last_reader() {
     let mut fixture = Fixture::create(131_089);
     let guard = StageGuard::default();
-    let source = fixture.create_source("stage_1", &guard).unwrap();
+    let source = fixture.create_source(
+        "stage_1",
+        &guard
+    ).unwrap();
     let mut readers = Vec::new();
     for _ in 0..4 {
         let open = source
@@ -556,7 +580,10 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
     ] {
         let mut fixture = Fixture::create(131_089);
         let guard = StageGuard::default();
-        let source = fixture.create_source("stage_1", &guard).unwrap();
+        let source = fixture.create_source(
+            "stage_1",
+            &guard
+        ).unwrap();
         drop(source);
         match fault {
             "wrong_key" => {
@@ -589,7 +616,10 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
             }
             "file_hardlink" => {
                 let path = fixture.get_spool_path("stage_1");
-                fs::hard_link(&path, fixture.root.join("linked_spool")).unwrap();
+                fs::hard_link(
+                    &path,
+                    fixture.root.join("linked_spool")
+                ).unwrap();
                 assert!(fixture.reopen_source("stage_1", &guard).is_err());
             }
             "file_fifo" => {
@@ -602,14 +632,26 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                 assert!(fixture.reopen_source("stage_1", &guard).is_err());
             }
             "moved_container" => {
-                let source = fixture.reopen_source("stage_1", &guard).unwrap();
-                fs::rename(fixture.root.join("disk"), fixture.root.join("moved_disk")).unwrap();
+                let source = fixture.reopen_source(
+                    "stage_1",
+                    &guard
+                ).unwrap();
+                fs::rename(
+                    fixture.root.join("disk"),
+                    fixture.root.join("moved_disk")
+                ).unwrap();
                 assert!(source.entries().next().unwrap().is_err());
             }
             "replaced_lock" => {
-                let source = fixture.reopen_source("stage_1", &guard).unwrap();
+                let source = fixture.reopen_source(
+                    "stage_1",
+                    &guard
+                ).unwrap();
                 let lock = fixture.root.join("disk/.archive_stage_1.lock");
-                fs::rename(&lock, fixture.root.join("old_lock")).unwrap();
+                fs::rename(
+                    &lock,
+                    fixture.root.join("old_lock")
+                ).unwrap();
                 File::create(&lock).unwrap();
                 fs::set_permissions(
                     &lock,
@@ -618,8 +660,15 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                 assert!(source.entries().next().unwrap().is_err());
             }
             "file_tamper" => {
-                let source = fixture.reopen_source("stage_1", &guard).unwrap();
-                for row in fixture.state.list_archive_files("stage_1", "", 20).unwrap() {
+                let source = fixture.reopen_source(
+                    "stage_1",
+                    &guard
+                ).unwrap();
+                for row in fixture.state.list_archive_files(
+                    "stage_1",
+                    "",
+                    20
+                ).unwrap() {
                     let path = fixture
                         .root
                         .join("disk")
@@ -641,7 +690,10 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                 assert!(fixture.reopen_source("stage_1", &guard).is_err());
             }
             "cancel" => {
-                let source = fixture.reopen_source("stage_1", &guard).unwrap();
+                let source = fixture.reopen_source(
+                    "stage_1",
+                    &guard
+                ).unwrap();
                 let mut reader = source
                     .entries()
                     .map(Result::unwrap)
@@ -663,7 +715,10 @@ fn reconciles_complete_process_effects_and_preserves_corrupt_partial_stages() {
     for is_corrupt in [false, true] {
         let mut fixture = Fixture::create(131_089);
         let guard = StageGuard::default();
-        let source = fixture.create_source("stage_1", &guard).unwrap();
+        let source = fixture.create_source(
+            "stage_1",
+            &guard
+        ).unwrap();
         drop(source);
         fixture.simulate_catalog_commit_crash("stage_1");
         assert!(fixture.reopen_source("stage_1", &guard).is_err());
@@ -688,7 +743,10 @@ fn reconciles_complete_process_effects_and_preserves_corrupt_partial_stages() {
             fixture.state.abandon_archive_stage("stage_1").unwrap();
             assert!(fixture.reconcile_source("stage_1", &guard).is_err());
         } else {
-            let source = fixture.reconcile_source("stage_1", &guard).unwrap();
+            let source = fixture.reconcile_source(
+                "stage_1",
+                &guard
+            ).unwrap();
             assert_eq!(
                 read_data_file(&source),
                 vec![0x5a; fixture.data_bytes as usize]
@@ -773,7 +831,10 @@ fn prevents_catalog_admission_after_source_corruption_and_quota_failure() {
 fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
     let mut fixture = Fixture::create(131_089);
     let guard = StageGuard::default();
-    let source = fixture.create_source("stage_1", &guard).unwrap();
+    let source = fixture.create_source(
+        "stage_1",
+        &guard
+    ).unwrap();
     fs::remove_file(fixture.root.join("artifacts/payload_payload_1.sealed")).unwrap();
     let repository_path = fixture.root.join("repository");
     let backends = BackendOptions::default()
@@ -869,7 +930,10 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
         );
         let corrupt = repository_path.join("snapshots").join("f".repeat(64));
         assert!(!corrupt.exists());
-        fs::write(&corrupt, b"invalid encrypted snapshot").unwrap();
+        fs::write(
+            &corrupt,
+            b"invalid encrypted snapshot"
+        ).unwrap();
         assert!(repository.get_all_snapshots().is_err());
         // The SDK's time-based selector logs and skips unreadable snapshots.
         assert_eq!(
@@ -887,7 +951,10 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
         ));
         fs::remove_file(&corrupt).unwrap();
         let invalid_name = repository_path.join("snapshots/unexpected");
-        fs::write(&invalid_name, b"unregistered").unwrap();
+        fs::write(
+            &invalid_name,
+            b"unregistered"
+        ).unwrap();
         // The SDK backend listing omits names outside its native-ID grammar.
         assert_eq!(repository.get_all_snapshots().unwrap().len(), 1);
         assert!(matches!(
@@ -916,12 +983,19 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
 
     let mut fixture = Fixture::create(131_089);
     let guard = StageGuard::default();
-    drop(fixture.create_source("stage_1", &guard).unwrap());
+    drop(fixture.create_source(
+        "stage_1",
+        &guard
+    ).unwrap());
     fs::remove_file(fixture.root.join("artifacts/payload_payload_1.sealed")).unwrap();
     let native_root = fixture.root.join("native_runs");
     create_private_directory(&native_root);
     let store =
-        NativeRunStore::new(get_endpoint(&native_root), &native_root, "native_storage").unwrap();
+        NativeRunStore::new(
+            get_endpoint(&native_root),
+            &native_root,
+            "native_storage"
+        ).unwrap();
     let binding = NativeRunBinding {
         run_id: "run_1".into(),
         stage_id: "stage_1".into(),
@@ -949,7 +1023,10 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
         ResourceClass::BALANCED,
         2
     );
-    let job = pool.admit_job("job_1", &guard).unwrap();
+    let job = pool.admit_job(
+        "job_1",
+        &guard
+    ).unwrap();
     let state_dir = fixture.root.join("state");
     let archive_dir = fixture.root.join("disk");
     let execution = NativeRunExecution {
@@ -1007,7 +1084,11 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
     fs::remove_dir_all(&archive_dir).unwrap();
     drop(store);
     let store =
-        NativeRunStore::new(get_endpoint(&native_root), &native_root, "native_storage").unwrap();
+        NativeRunStore::new(
+            get_endpoint(&native_root),
+            &native_root,
+            "native_storage"
+        ).unwrap();
     let reconciled = store
         .reconcile(&mut fixture.state, "run_1", &execution)
         .unwrap();
@@ -1021,7 +1102,10 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
     let repository = native_root.join("native_run_1/repository");
     let executable = std::env::var_os("RELIC_TEST_RESTIC").expect("verified restic is required");
     let password_file = fixture.root.join("password");
-    fs::write(&password_file, b"test-only-password").unwrap();
+    fs::write(
+        &password_file,
+        b"test-only-password"
+    ).unwrap();
     fs::set_permissions(
         &password_file,
         fs::Permissions::from_mode(0o600)
@@ -1148,7 +1232,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         policy["job"]["destinations"][0]["destination_id"] = json!(destination);
         policy["job"]["destinations"][0]["repository_id"] = json!(repository_id);
         policy["verification"] = json!("data_verified");
-        let digest = relic::identity::hash_domain("relic/effective-policy/v1", &policy).unwrap();
+        let digest = relic::identity::hash_domain(
+            "relic/effective-policy/v1",
+            &policy
+        ).unwrap();
         let key = json!({"authority_id":capture.authority_id,"job_id":capture.job_id,"occurrence_id":capture.occurrence_id,"destination_id":destination});
         let publication = state.bind_publication(&json!({"commit_key":key,"capture_id":capture.capture_id,"consistency":capture.consistency,"destination_config_revision":"1","manifest_digest":expected.digest,"policy_digest":digest,"source_view_id":capture.source_view_id})).unwrap();
         GatewayAdmissionBinding {
@@ -1167,11 +1254,18 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
 
     let mut fixture = Fixture::create(131_089);
     let guard = StageGuard::default();
-    drop(fixture.create_source("stage_1", &guard).unwrap());
+    drop(fixture.create_source(
+        "stage_1",
+        &guard
+    ).unwrap());
     let native_root = fixture.root.join("native_runs");
     create_private_directory(&native_root);
     let native_store =
-        NativeRunStore::new(get_endpoint(&native_root), &native_root, "native_storage").unwrap();
+        NativeRunStore::new(
+            get_endpoint(&native_root),
+            &native_root,
+            "native_storage"
+        ).unwrap();
     let native_binding = NativeRunBinding {
         run_id: "run_1".into(),
         stage_id: "stage_1".into(),
@@ -1199,7 +1293,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         ResourceClass::BALANCED,
         2
     );
-    let job = pool.admit_job("job_1", &guard).unwrap();
+    let job = pool.admit_job(
+        "job_1",
+        &guard
+    ).unwrap();
     let state_dir = fixture.root.join("state");
     let archive_dir = fixture.root.join("disk");
     let native_context = NativeRunExecution {
@@ -1225,7 +1322,11 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
     let target = fixture.root.join("gateway_target");
     create_private_directory(&target);
     let gateway =
-        LocalGatewayStore::new(get_endpoint(&target), &target, "gateway_storage").unwrap();
+        LocalGatewayStore::new(
+            get_endpoint(&target),
+            &target,
+            "gateway_storage"
+        ).unwrap();
     let gateway_binding = GatewayResourceBinding {
         resource_id: "gateway_resource".into(),
         authority_id: fixture.capture.authority_id.clone(),
@@ -1330,7 +1431,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         .unwrap();
     let corrupt = target.join("snapshots").join("f".repeat(64));
     assert!(!corrupt.exists());
-    fs::write(&corrupt, b"not an authenticated native snapshot").unwrap();
+    fs::write(
+        &corrupt,
+        b"not an authenticated native snapshot"
+    ).unwrap();
     assert!(
         gateway
             .reconcile_publication(&mut fixture.state, "admission_2", &gateway_context)
@@ -1391,7 +1495,11 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
     fs::remove_dir_all(&archive_dir).unwrap();
     drop(gateway);
     let gateway =
-        LocalGatewayStore::new(get_endpoint(&target), &target, "gateway_storage").unwrap();
+        LocalGatewayStore::new(
+            get_endpoint(&target),
+            &target,
+            "gateway_storage"
+        ).unwrap();
     let recovered = gateway
         .reconcile_publication(&mut fixture.state, "admission_1", &gateway_context)
         .unwrap()
@@ -1448,7 +1556,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
     );
 
     let password_file = fixture.root.join("gateway_password");
-    fs::write(&password_file, b"gateway-test-password").unwrap();
+    fs::write(
+        &password_file,
+        b"gateway-test-password"
+    ).unwrap();
     fs::set_permissions(
         &password_file,
         fs::Permissions::from_mode(0o600)

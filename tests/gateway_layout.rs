@@ -20,7 +20,10 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
     store
-        .prepare_gateway_resource(&get_binding("resource", 10))
+        .prepare_gateway_resource(&get_binding(
+            "resource",
+            10
+        ))
         .unwrap();
     let intent = store.prepare_gateway_layout("resource").unwrap();
     assert_eq!(intent.effect_state, "prepared");
@@ -28,13 +31,19 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
     assert!(store.bind_gateway_scratch("resource", "unix:1:12").is_err());
     assert!(store.bind_gateway_owner("resource", "unix:2:11").is_err());
     assert!(store.bind_gateway_owner("resource", "unix:1:10").is_err());
-    store.bind_gateway_owner("resource", "unix:1:11").unwrap();
+    store.bind_gateway_owner(
+        "resource",
+        "unix:1:11"
+    ).unwrap();
     assert!(matches!(
         store.bind_gateway_owner("resource", "unix:1:15"),
         Err(StateError::IdempotencyConflict)
     ));
     assert!(store.bind_gateway_scratch("resource", "unix:1:11").is_err());
-    store.bind_gateway_scratch("resource", "unix:1:12").unwrap();
+    store.bind_gateway_scratch(
+        "resource",
+        "unix:1:12"
+    ).unwrap();
     assert_eq!(
         store.seal_gateway_layout("resource").unwrap().effect_state,
         "ready"
@@ -111,7 +120,10 @@ fn never_adopts_legacy_ready_resource() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     store
-        .prepare_gateway_resource(&get_binding("legacy", 20))
+        .prepare_gateway_resource(&get_binding(
+            "legacy",
+            20
+        ))
         .unwrap();
     drop(store);
     let connection =
@@ -128,7 +140,10 @@ fn migration_from_nine_retains_existing_resource() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
-    let binding = get_binding("resource", 30);
+    let binding = get_binding(
+        "resource",
+        30
+    );
     store.prepare_gateway_resource(&binding).unwrap();
     drop(store);
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
@@ -203,7 +218,11 @@ fn initializer_scope_binding_is_immutable_and_survives_reopen() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
-    create_ready_layout(&mut store, "resource", 40);
+    create_ready_layout(
+        &mut store,
+        "resource",
+        40
+    );
     let identity = get_worker_identity();
     assert!(
         store
@@ -274,7 +293,11 @@ fn initializer_scope_binding_is_immutable_and_survives_reopen() {
 fn revoking_unbound_initialization_prevents_late_before_fork_binding() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
-    create_ready_layout(&mut store, "resource", 50);
+    create_ready_layout(
+        &mut store,
+        "resource",
+        50
+    );
     store
         .start_gateway_initialization("resource", 1, 1)
         .unwrap();
@@ -307,14 +330,22 @@ fn revoking_unbound_initialization_prevents_late_before_fork_binding() {
 fn completion_preserves_blocked_resource_until_new_fence() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
-    create_ready_layout(&mut store, "resource", 60);
+    create_ready_layout(
+        &mut store,
+        "resource",
+        60
+    );
     store
         .start_gateway_initialization("resource", 1, 1)
         .unwrap();
     store
         .bind_gateway_initialization_worker("resource", 1, 1, &get_worker_identity())
         .unwrap();
-    store.block_gateway_resource("resource", 1, 1).unwrap();
+    store.block_gateway_resource(
+        "resource",
+        1,
+        1
+    ).unwrap();
     store
         .mark_gateway_initialization_unknown("resource", 1, 1)
         .unwrap();
@@ -330,7 +361,13 @@ fn completion_preserves_blocked_resource_until_new_fence() {
         Some(repository_id.as_str())
     );
     assert!(store.install_gateway_fence("resource", 1, 1, 1, 1).is_err());
-    let ready = store.install_gateway_fence("resource", 1, 1, 2, 2).unwrap();
+    let ready = store.install_gateway_fence(
+        "resource",
+        1,
+        1,
+        2,
+        2
+    ).unwrap();
     assert_eq!(ready.effect_state, "ready");
     assert_eq!((ready.receiver_epoch, ready.fence_generation), (2, 2));
     assert_eq!(ready.repository_id.as_deref(), Some(repository_id.as_str()));

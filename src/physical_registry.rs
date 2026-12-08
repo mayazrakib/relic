@@ -1121,7 +1121,13 @@ pub fn acquire_capacity_guard(
     if get_identity_text(get_file_identity(&coordinator)?) != saved {
         return Err(PhysicalRegistryError::DRIFT);
     }
-    check_registered_access(state, PhysicalRootKind::STATE, "node", &endpoint, guard)?;
+    check_registered_access(
+        state,
+        PhysicalRootKind::STATE,
+        "node",
+        &endpoint,
+        guard
+    )?;
     let result = CapacityGuard {
         endpoint,
         coordinator,

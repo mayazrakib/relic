@@ -71,20 +71,29 @@ fn seals_only_with_linked_manifest_and_persists_immutable_record() {
     store
         .freeze_capture_manifest("capture", &digest('c'), 5)
         .unwrap();
-    let binding = payload("same", "capture");
+    let binding = payload(
+        "same",
+        "capture"
+    );
     store.prepare_payload_artifact(&binding).unwrap();
     assert!(matches!(
         store.seal_payload_artifact("same", &seal()),
         Err(StateError::EffectConflict)
     ));
-    seal_manifest(&mut store, "capture");
+    seal_manifest(
+        &mut store,
+        "capture"
+    );
     let mut wrong = seal();
     wrong.manifest_digest = digest('e');
     assert!(matches!(
         store.seal_payload_artifact("same", &wrong),
         Err(StateError::IdempotencyConflict)
     ));
-    let result = store.seal_payload_artifact("same", &seal()).unwrap();
+    let result = store.seal_payload_artifact(
+        "same",
+        &seal()
+    ).unwrap();
     assert_eq!(
         store.seal_payload_artifact("same", &seal()).unwrap(),
         result
@@ -121,7 +130,10 @@ fn validates_inputs_and_abandonment() {
             id
         )).unwrap();
     }
-    let page = store.list_pending_payloads("", 1).unwrap();
+    let page = store.list_pending_payloads(
+        "",
+        1
+    ).unwrap();
     assert_eq!(page.len(), 1);
     assert_eq!(
         store
@@ -150,7 +162,10 @@ fn validates_inputs_and_abandonment() {
         store.seal_payload_artifact("one", &invalid),
         Err(StateError::InvalidInput)
     ));
-    let mut bad = payload("bad:id", "one");
+    let mut bad = payload(
+        "bad:id",
+        "one"
+    );
     bad.relative_name = "payload_bad:id.sealed".into();
     assert!(matches!(
         store.prepare_payload_artifact(&bad),

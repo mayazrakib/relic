@@ -250,7 +250,11 @@ impl StateStore {
             return Ok(saved);
         }
         let count: i64 =
-            tx.query_row("SELECT count(*) FROM destination_growth", [], |r| r.get(0))?;
+            tx.query_row(
+                "SELECT count(*) FROM destination_growth",
+                [],
+                |r| r.get(0)
+            )?;
         if count < 0 || count as u64 >= MAX_GROWTH_RECORDS {
             return Err(StateError::QuotaExceeded);
         }
@@ -277,7 +281,11 @@ impl StateStore {
             return Err(StateError::InventoryRequired);
         }
         let count: i64 =
-            tx.query_row("SELECT count(*) FROM destination_growth", [], |r| r.get(0))?;
+            tx.query_row(
+                "SELECT count(*) FROM destination_growth",
+                [],
+                |r| r.get(0)
+            )?;
         if count < 0 || count as u64 > MAX_GROWTH_RECORDS {
             return Err(StateError::QuotaExceeded);
         }
@@ -352,11 +360,19 @@ pub(crate) fn reserve_growth_in_transaction(
     {
         return Err(StateError::IdempotencyConflict);
     }
-    let count: i64 = tx.query_row("SELECT count(*) FROM destination_growth", [], |r| r.get(0))?;
+    let count: i64 = tx.query_row(
+        "SELECT count(*) FROM destination_growth",
+        [],
+        |r| r.get(0)
+    )?;
     if previous.is_none() && (count < 0 || count as u64 >= MAX_GROWTH_RECORDS) {
         return Err(StateError::QuotaExceeded);
     }
-    let staging = get_sum(tx, "SELECT max_bytes FROM staging_quota", None)?;
+    let staging = get_sum(
+        tx,
+        "SELECT max_bytes FROM staging_quota",
+        None
+    )?;
     let growth = get_total_held_growth(tx)?;
     let additional = if previous.is_some() {
         0

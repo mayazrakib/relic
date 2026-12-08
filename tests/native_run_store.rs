@@ -113,7 +113,11 @@ fn create_store(path: &Path) -> NativeRunStore {
         }
     )
     .unwrap();
-    NativeRunStore::new(endpoint, path, "native_endpoint").unwrap()
+    NativeRunStore::new(
+        endpoint,
+        path,
+        "native_endpoint"
+    ).unwrap()
 }
 
 fn get_binding(
@@ -157,7 +161,10 @@ fn prepares_private_layout_and_replays_without_replacing_it() {
     let mut state = StateStore::open(&root.join("state")).unwrap();
     create_sealed_stage(&mut state);
     let store = create_store(&native);
-    let binding = get_binding(&store, "run_1");
+    let binding = get_binding(
+        &store,
+        "run_1"
+    );
     let result = store
         .prepare(
             &mut state,
@@ -225,7 +232,10 @@ fn preserves_unknown_preexisting_container_and_rejects_unsealed_source() {
     create_sealed_capture(&mut state);
     state.prepare_archive_stage(&get_stage("stage_1")).unwrap();
     let store = create_store(&native);
-    let binding = get_binding(&store, "run_1");
+    let binding = get_binding(
+        &store,
+        "run_1"
+    );
     assert!(matches!(
         store.prepare(&mut state, &binding, &StageGuard::default()),
         Err(NativeRunError::STATE)
@@ -248,7 +258,10 @@ fn preserves_unknown_preexisting_container_and_rejects_unsealed_source() {
         .unwrap();
     let foreign = native.join("native_run_1");
     fs::create_dir(&foreign).unwrap();
-    fs::write(foreign.join("sentinel"), b"preserve").unwrap();
+    fs::write(
+        foreign.join("sentinel"),
+        b"preserve"
+    ).unwrap();
     assert!(matches!(
         store.prepare(&mut state, &binding, &StageGuard::default()),
         Err(NativeRunError::RECONCILIATION_REQUIRED)
@@ -274,7 +287,10 @@ fn rejects_replaced_owner_and_extra_layout_entries() {
         let mut state = StateStore::open(&root.join("state")).unwrap();
         create_sealed_stage(&mut state);
         let store = create_store(&native);
-        let binding = get_binding(&store, "run_1");
+        let binding = get_binding(
+            &store,
+            "run_1"
+        );
         store
             .prepare(
                 &mut state,
@@ -286,7 +302,10 @@ fn rejects_replaced_owner_and_extra_layout_entries() {
         match scenario {
             "owner" => {
                 let original = container.join("owner.lock");
-                fs::rename(&original, native.join("retained_lock")).unwrap();
+                fs::rename(
+                    &original,
+                    native.join("retained_lock")
+                ).unwrap();
                 fs::OpenOptions::new()
                     .write(true)
                     .create_new(true)
@@ -295,11 +314,17 @@ fn rejects_replaced_owner_and_extra_layout_entries() {
                     .unwrap();
             }
             "extra" => {
-                fs::write(container.join("unexpected"), b"keep").unwrap();
+                fs::write(
+                    container.join("unexpected"),
+                    b"keep"
+                ).unwrap();
             }
             "repository" => {
                 let original = container.join("repository");
-                fs::rename(&original, native.join("retained_repository")).unwrap();
+                fs::rename(
+                    &original,
+                    native.join("retained_repository")
+                ).unwrap();
                 fs::create_dir(&original).unwrap();
                 fs::set_permissions(
                     &original,
@@ -339,7 +364,10 @@ fn reconciles_recorded_staging_without_running_a_worker() {
     let mut state = StateStore::open(&state_path).unwrap();
     create_sealed_stage(&mut state);
     let store = create_store(&native);
-    let binding = get_binding(&store, "run_1");
+    let binding = get_binding(
+        &store,
+        "run_1"
+    );
     let metadata = fs::metadata(&native).unwrap();
     let endpoint = LocalEndpoint::resolve(
         &native,
@@ -388,7 +416,10 @@ fn reconciles_recorded_staging_without_running_a_worker() {
         ResourceClass::BALANCED,
         8
     );
-    let job = pool.admit_job("job", &guard).unwrap();
+    let job = pool.admit_job(
+        "job",
+        &guard
+    ).unwrap();
     let key = Zeroizing::new([7u8; 32]);
     let execution = NativeRunExecution {
         executable: Path::new("/nonexistent-worker"),
@@ -415,7 +446,11 @@ fn reconciles_recorded_staging_without_running_a_worker() {
         job: &job,
         guard: &guard
     };
-    let record = store.reconcile(&mut state, "run_1", &execution).unwrap();
+    let record = store.reconcile(
+        &mut state,
+        "run_1",
+        &execution
+    ).unwrap();
     assert_eq!(record.effect_state, "ready");
     assert_eq!(record.creation_attempts, 0);
     assert!(container.join("repository").is_dir());
@@ -441,7 +476,10 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
     create_sealed_stage(&mut state);
     let store = create_store(&native);
     let other_store = create_store(&native);
-    let binding = get_binding(&store, "run_1");
+    let binding = get_binding(
+        &store,
+        "run_1"
+    );
     store
         .prepare(
             &mut state,
@@ -497,7 +535,10 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
         ResourceClass::BALANCED,
         8
     );
-    let job = pool.admit_job("job", &guard).unwrap();
+    let job = pool.admit_job(
+        "job",
+        &guard
+    ).unwrap();
     let key = Zeroizing::new([7u8; 32]);
     let execution = NativeRunExecution {
         executable: &script,
@@ -524,7 +565,11 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
         job: &job,
         guard: &guard
     };
-    let result = store.execute(&mut state, "run_1", &execution);
+    let result = store.execute(
+        &mut state,
+        "run_1",
+        &execution
+    );
     let control = observer.join().unwrap();
     fs::set_permissions(
         &control,
@@ -573,11 +618,17 @@ fn legacy_unrecorded_running_and_unknown_runs_require_reconciliation() {
         store
             .prepare(
                 &mut state,
-                &get_binding(&store, "run_1"),
+                &get_binding(
+                    &store,
+                    "run_1"
+                ),
                 &StageGuard::default()
             )
             .unwrap();
-        state.start_native_run("run_1", "create").unwrap();
+        state.start_native_run(
+            "run_1",
+            "create"
+        ).unwrap();
         if initial == "unknown" {
             state.mark_native_unknown("run_1").unwrap();
         }
@@ -589,7 +640,10 @@ fn legacy_unrecorded_running_and_unknown_runs_require_reconciliation() {
             ResourceClass::BALANCED,
             8
         );
-        let job = pool.admit_job("job", &guard).unwrap();
+        let job = pool.admit_job(
+            "job",
+            &guard
+        ).unwrap();
         let key = Zeroizing::new([7u8; 32]);
         let execution = NativeRunExecution {
             executable: Path::new("/nonexistent-worker"),
@@ -650,7 +704,10 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
     let store = create_store(&native);
     let guard = StageGuard::default();
     store
-        .prepare(&mut state, &get_binding(&store, "run_1"), &guard)
+        .prepare(&mut state, &get_binding(
+            &store,
+            "run_1"
+        ), &guard)
         .unwrap();
     let executable = fs::canonicalize(env!("CARGO_BIN_EXE_relic-worker")).unwrap();
     let parent = executable.parent().unwrap();
@@ -673,7 +730,10 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
         &guard
     )
     .unwrap();
-    let started = state.start_native_run("run_1", "create").unwrap();
+    let started = state.start_native_run(
+        "run_1",
+        "create"
+    ).unwrap();
     assert_eq!(started.operation_token.as_deref(), Some("create:1"));
     let container = native.join("native_run_1");
     let markers = root.join("markers");
@@ -729,7 +789,10 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
         ResourceClass::BALANCED,
         8
     );
-    let job = pool.admit_job("job", &guard).unwrap();
+    let job = pool.admit_job(
+        "job",
+        &guard
+    ).unwrap();
     let key = Zeroizing::new([7u8; 32]);
     let execution = NativeRunExecution {
         executable: Path::new(env!("CARGO_BIN_EXE_relic-worker")),
@@ -756,7 +819,11 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
         job: &job,
         guard: &guard
     };
-    let result = store.reconcile(&mut state, "run_1", &execution);
+    let result = store.reconcile(
+        &mut state,
+        "run_1",
+        &execution
+    );
     assert!(matches!(result, Err(NativeRunError::OUTCOME_UNKNOWN)));
     let scope = Path::new("/sys/fs/cgroup").join(identity.group_path.trim_start_matches('/'));
     assert!(!scope.exists());

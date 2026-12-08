@@ -36,7 +36,10 @@ fn preparation_seal_and_reopen_are_immutable() {
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
     store.bind_capture(&capture("capture_1")).unwrap();
-    let binding = artifact("one", "capture_1");
+    let binding = artifact(
+        "one",
+        "capture_1"
+    );
     assert_eq!(
         store
             .prepare_manifest_artifact(&binding)
@@ -94,7 +97,10 @@ fn conflicting_freeze_and_abandoned_capture_remain_blocked() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     store.bind_capture(&capture("first")).unwrap();
-    let first = artifact("first", "first");
+    let first = artifact(
+        "first",
+        "first"
+    );
     store.prepare_manifest_artifact(&first).unwrap();
     store
         .freeze_capture_manifest("first", &digest('a'), 1)
@@ -145,7 +151,10 @@ fn validates_filename_and_pages_pending() {
             id
         )).unwrap();
     }
-    let page = store.list_pending_artifacts("", 1).unwrap();
+    let page = store.list_pending_artifacts(
+        "",
+        1
+    ).unwrap();
     assert_eq!(page.len(), 1);
     assert_eq!(
         store
@@ -154,7 +163,10 @@ fn validates_filename_and_pages_pending() {
             .len(),
         1
     );
-    let mut invalid = artifact("three", "one");
+    let mut invalid = artifact(
+        "three",
+        "one"
+    );
     invalid.relative_name = "../secret".into();
     assert!(matches!(
         store.prepare_manifest_artifact(&invalid),
