@@ -27,7 +27,10 @@ fn endpoint(path: &Path) -> LocalEndpoint {
 #[test]
 fn constructors_accept_opaque_colon_and_reject_invalid_endpoint_ids() {
     let directory = tempfile::tempdir().unwrap();
-    fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        directory.path(),
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     assert!(ArtifactStore::new(endpoint(directory.path()), "files:primary").is_ok());
     assert!(RestoreStore::new(endpoint(directory.path()), "files:primary").is_ok());
     for invalid in ["", ":leading", "bad/name", "bad space"] {
@@ -54,7 +57,10 @@ fn constructors_accept_opaque_colon_and_reject_invalid_endpoint_ids() {
 #[test]
 fn bindings_use_colon_endpoints_and_keep_generated_ids_strict() {
     let directory = tempfile::tempdir().unwrap();
-    fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        directory.path(),
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let artifacts = ArtifactStore::new(endpoint(directory.path()), "files:primary").unwrap();
     let restores = RestoreStore::new(endpoint(directory.path()), "files:primary").unwrap();
     let state_root = tempfile::tempdir().unwrap();

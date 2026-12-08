@@ -150,7 +150,10 @@ fn refuses_missing_database_or_sidecars_without_creating_files() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::set_permissions(
+            &state,
+            std::fs::Permissions::from_mode(0o700)
+        ).unwrap();
     }
     assert!(StateStore::open_readonly(&state).is_err());
     assert_eq!(std::fs::read_dir(&state).unwrap().count(), 0);
@@ -189,17 +192,29 @@ fn refuses_shared_directory_and_symlinked_database() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let writer = StateStore::open(&path).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::set_permissions(
+        &path,
+        std::fs::Permissions::from_mode(0o755)
+    ).unwrap();
     assert!(matches!(
         StateStore::open_readonly(&path),
         Err(StateError::InsecureDirectory)
     ));
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
+    std::fs::set_permissions(
+        &path,
+        std::fs::Permissions::from_mode(0o700)
+    ).unwrap();
     drop(writer);
     let database = path.join("state.sqlite3");
     let original = path.join("original.sqlite3");
-    std::fs::rename(&database, &original).unwrap();
-    symlink(&original, &database).unwrap();
+    std::fs::rename(
+        &database,
+        &original
+    ).unwrap();
+    symlink(
+        &original,
+        &database
+    ).unwrap();
     assert!(matches!(
         StateStore::open_readonly(&path),
         Err(StateError::InsecureDirectory)

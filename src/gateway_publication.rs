@@ -93,7 +93,11 @@ impl LocalGatewayStore {
                 return Err(GatewayStoreError::RECONCILIATION_REQUIRED);
             }
         } else {
-            reserve_owned_staging_quota(state, &scratch, &binding).map_err(
+            reserve_owned_staging_quota(
+                state,
+                &scratch,
+                &binding
+            ).map_err(
                 |error| match error {
                     crate::state::StateError::QuotaExceeded => GatewayStoreError::CAPACITY,
                     crate::state::StateError::InventoryRequired
@@ -178,20 +182,32 @@ impl LocalGatewayStore {
         context: &GatewayExecutionContext<'_>
     ) -> Result<Value, GatewayStoreError> {
         if let Some(receipt) =
-            self.get_verified_receipt(state, &binding.admission_id, Some(binding))?
+            self.get_verified_receipt(
+                state,
+                &binding.admission_id,
+                Some(binding)
+            )?
         {
             // Replay acknowledges the recorded effect; it does not claim current repository health.
             return Ok(receipt);
         }
         let id = &binding.resource_id;
-        if !self.reap_pending(id, context.guard)? {
+        if !self.reap_pending(
+            id,
+            context.guard
+        )? {
             return Err(GatewayStoreError::BUSY);
         }
         let resource = state
             .get_gateway_resource(id)
             .map_err(|_| GatewayStoreError::STATE)?
             .ok_or(GatewayStoreError::STATE)?;
-        self.validate_execution(state, &resource, context, false)?;
+        self.validate_execution(
+            state,
+            &resource,
+            context,
+            false
+        )?;
         let coordinator = self.acquire_coordinator(false)?;
         let layout = state
             .get_gateway_layout(id)
@@ -218,10 +234,24 @@ impl LocalGatewayStore {
                 .and_then(|p| p.receipt)
                 .ok_or(GatewayStoreError::STATE);
         }
-        self.check_source(state, binding, source, context)?;
-        self.reserve_scratch(state, &resource, &layout, false)?;
+        self.check_source(
+            state,
+            binding,
+            source,
+            context
+        )?;
+        self.reserve_scratch(
+            state,
+            &resource,
+            &layout,
+            false
+        )?;
         let admission = state
-            .admit_gateway_publication(binding, resource.receiver_epoch, resource.fence_generation)
+            .admit_gateway_publication(
+                binding,
+                resource.receiver_epoch,
+                resource.fence_generation
+            )
             .map_err(|_| GatewayStoreError::STATE)?;
         let previous = state
             .list_gateway_executions(&binding.admission_id)
@@ -251,14 +281,20 @@ impl LocalGatewayStore {
             self.get_growth_binding(&resource, "copy", &binding.admission_id, ordinal, context);
         let execution = {
             let capacity_guard =
-                crate::physical_registry::acquire_capacity_guard(state, context.guard)
+                crate::physical_registry::acquire_capacity_guard(
+                    state,
+                    context.guard
+                )
                     .map_err(|_| GatewayStoreError::BUSY)?;
             let capacity = self
                 .endpoint
                 .capacity()
                 .map_err(|_| GatewayStoreError::CAPACITY)?;
             capacity_guard
-                .check(state, context.guard)
+                .check(
+                    state,
+                    context.guard
+                )
                 .map_err(|_| GatewayStoreError::RECONCILIATION_REQUIRED)?;
             state
                 .start_gateway_execution_with_growth(
@@ -298,7 +334,11 @@ impl LocalGatewayStore {
         admission_id: &str,
         context: &GatewayExecutionContext<'_>
     ) -> Result<Option<Value>, GatewayStoreError> {
-        if let Some(receipt) = self.get_verified_receipt(state, admission_id, None)? {
+        if let Some(receipt) = self.get_verified_receipt(
+            state,
+            admission_id,
+            None
+        )? {
             return Ok(Some(receipt));
         }
         let admission = state
@@ -306,14 +346,22 @@ impl LocalGatewayStore {
             .map_err(|_| GatewayStoreError::STATE)?
             .ok_or(GatewayStoreError::STATE)?;
         let id = &admission.binding.resource_id;
-        if !self.reap_pending(id, context.guard)? {
+        if !self.reap_pending(
+            id,
+            context.guard
+        )? {
             return Err(GatewayStoreError::BUSY);
         }
         let resource = state
             .get_gateway_resource(id)
             .map_err(|_| GatewayStoreError::STATE)?
             .ok_or(GatewayStoreError::STATE)?;
-        self.validate_execution(state, &resource, context, true)?;
+        self.validate_execution(
+            state,
+            &resource,
+            context,
+            true
+        )?;
         let coordinator = self.acquire_coordinator(false)?;
         let layout = state
             .get_gateway_layout(id)
@@ -358,7 +406,10 @@ impl LocalGatewayStore {
         .into_iter()
         .flatten()
         {
-            if !quiesce_recorded_worker(identity, context.guard)
+            if !quiesce_recorded_worker(
+                identity,
+                context.guard
+            )
                 .map_err(|_| GatewayStoreError::RECONCILIATION_REQUIRED)?
             {
                 return Err(GatewayStoreError::BUSY);
@@ -366,7 +417,12 @@ impl LocalGatewayStore {
         }
         let (owner, _scratch) = self.open_bound_layout(&layout)?;
         acquire_file_lock(&owner)?;
-        self.reserve_scratch(state, &resource, &layout, true)?;
+        self.reserve_scratch(
+            state,
+            &resource,
+            &layout,
+            true
+        )?;
         self.check_coordinator(&coordinator)?;
         execution = state
             .start_gateway_verification(
@@ -408,7 +464,10 @@ impl LocalGatewayStore {
             execution.ordinal,
             context
         );
-        self.check_growth_hold(state, &growth)?;
+        self.check_growth_hold(
+            state,
+            &growth
+        )?;
         let outcome = (|| {
             let mut reservation = Some(
                 context
@@ -461,7 +520,10 @@ impl LocalGatewayStore {
                 target_key_ref: context.target_key_ref.into(),
                 repository_max_bytes: context.repository_max_bytes,
                 memory_max_bytes: context.worker_limits.memory_max_bytes,
-                timeout_seconds: context.worker_limits.max_runtime.as_secs().clamp(1, 900)
+                timeout_seconds: context.worker_limits.max_runtime.as_secs().clamp(
+                    1,
+                    900
+                )
             };
             let body = Zeroizing::new(
                 serde_json::to_vec(&request).map_err(|_| GatewayStoreError::INVALID)?
@@ -471,7 +533,10 @@ impl LocalGatewayStore {
             }
             let mut input = Zeroizing::new((body.len() as u32).to_be_bytes().to_vec());
             input.extend_from_slice(&body);
-            let mut reads = crate::worker_state::get_readonly_state_paths(state, context.state_dir)
+            let mut reads = crate::worker_state::get_readonly_state_paths(
+                state,
+                context.state_dir
+            )
                 .map_err(|_| GatewayStoreError::STATE)?;
             reads.push(self.root.clone());
             if let Some(source) = source {
@@ -534,7 +599,10 @@ impl LocalGatewayStore {
                     };
                     match self.pending.lock() {
                         Ok(mut entries) => {
-                            entries.insert(resource.binding.resource_id.clone(), pending);
+                            entries.insert(
+                                resource.binding.resource_id.clone(),
+                                pending
+                            );
                         }
                         Err(_) => drop(pending)
                     }
@@ -588,7 +656,10 @@ impl LocalGatewayStore {
             .into_iter()
             .flatten()
             {
-                if !quiesce_recorded_worker(identity, context.guard)
+                if !quiesce_recorded_worker(
+                    identity,
+                    context.guard
+                )
                     .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?
                 {
                     return Err(GatewayStoreError::OUTCOME_UNKNOWN);
@@ -605,10 +676,16 @@ impl LocalGatewayStore {
                     return Err(GatewayStoreError::OUTCOME_UNKNOWN);
                 }
                 let capacity_guard =
-                    crate::physical_registry::acquire_capacity_guard(state, context.guard)
+                    crate::physical_registry::acquire_capacity_guard(
+                        state,
+                        context.guard
+                    )
                         .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?;
                 capacity_guard
-                    .check(state, context.guard)
+                    .check(
+                        state,
+                        context.guard
+                    )
                     .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?;
                 state
                     .transition_gateway_execution_with_growth(
@@ -674,10 +751,16 @@ impl LocalGatewayStore {
                 "verification":"data_verified","committed_at":chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs,true)
             }).as_object().ok_or(GatewayStoreError::OUTCOME_UNKNOWN)?.clone());
             let capacity_guard =
-                crate::physical_registry::acquire_capacity_guard(state, context.guard)
+                crate::physical_registry::acquire_capacity_guard(
+                    state,
+                    context.guard
+                )
                     .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?;
             capacity_guard
-                .check(state, context.guard)
+                .check(
+                    state,
+                    context.guard
+                )
                 .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?;
             state
                 .record_gateway_receipt_with_growth(

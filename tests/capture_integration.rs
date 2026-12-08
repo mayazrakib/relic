@@ -72,20 +72,32 @@ fn get_binding(endpoint: &LocalEndpoint) -> CaptureBinding {
 fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
     let directory = tempfile::tempdir().unwrap();
     let root = fs::canonicalize(directory.path()).unwrap();
-    fs::set_permissions(&root, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &root,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let source = root.join("source");
     let runs = root.join("runs");
     let state = root.join("state");
     fs::create_dir(&source).unwrap();
     fs::create_dir(&runs).unwrap();
-    fs::set_permissions(&runs, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &runs,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     fs::write(source.join("confidential_name"), b"data").unwrap();
     let artifact_directory = root.join("artifacts");
     fs::create_dir(&artifact_directory).unwrap();
-    fs::set_permissions(&artifact_directory, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &artifact_directory,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let key = Zeroizing::new([7; 32]);
     let guard = StageGuard::default();
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    );
     let job = pool.admit_job("job_1", &guard).unwrap();
     let stage_reservation = job
         .reserve_stage(
@@ -140,10 +152,20 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
     let mut store = StateStore::open(&state).unwrap();
     store.bind_capture(&binding).unwrap();
     let mut stage = artifacts
-        .begin(&mut store, &artifact_binding, get_spool_limits(), &guard)
+        .begin(
+            &mut store,
+            &artifact_binding,
+            get_spool_limits(),
+            &guard
+        )
         .unwrap();
     let payload_stage = artifacts
-        .begin_payload(&mut store, &payload_binding, get_spool_limits(), &guard)
+        .begin_payload(
+            &mut store,
+            &payload_binding,
+            get_spool_limits(),
+            &guard
+        )
         .unwrap();
     let pending = root.join("artifacts/.artifact_artifact_1.pending");
     let pending_payload = root.join("artifacts/.payload_payload_1.pending");
@@ -163,7 +185,12 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             .effect_state,
         "prepared"
     );
-    let sorter = EncryptedManifestSort::create(&runs, &key, get_sort_limits(), &guard).unwrap();
+    let sorter = EncryptedManifestSort::create(
+        &runs,
+        &key,
+        get_sort_limits(),
+        &guard
+    ).unwrap();
     let capture = PayloadCapture::new(
         sorter,
         payload_stage,
@@ -254,7 +281,12 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
     assert_eq!(committed.effect_state, "sealed");
     drop(sorter);
     let mut verifier =
-        EncryptedManifestSort::create(&runs, &key, get_sort_limits(), &guard).unwrap();
+        EncryptedManifestSort::create(
+            &runs,
+            &key,
+            get_sort_limits(),
+            &guard
+        ).unwrap();
     let mut verification = PayloadVerification {
         key_ref: "key_1",
         key: &key,
@@ -262,7 +294,11 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         sorter: &mut verifier
     };
     let committed_payload = artifacts
-        .commit_payload(payload_stage, &mut store, &mut verification)
+        .commit_payload(
+            payload_stage,
+            &mut store,
+            &mut verification
+        )
         .unwrap();
     assert_eq!(committed_payload.effect_state, "sealed");
     assert_eq!(committed_payload.file_count.as_deref(), Some("1"));
@@ -301,7 +337,12 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         .unwrap();
     assert_eq!(reconciled, committed);
     let mut verifier =
-        EncryptedManifestSort::create(&runs, &key, get_sort_limits(), &guard).unwrap();
+        EncryptedManifestSort::create(
+            &runs,
+            &key,
+            get_sort_limits(),
+            &guard
+        ).unwrap();
     let mut verification = PayloadVerification {
         key_ref: "key_1",
         key: &key,

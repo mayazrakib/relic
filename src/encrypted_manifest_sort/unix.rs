@@ -344,7 +344,11 @@ impl EncryptedManifestSort {
                 .checked_add(4 + row.frame.len() as u64)
                 .ok_or(SortError::LIMIT)
         })?;
-        let file = self.create_run(plain_bytes, self.rows.len() as u64, 0)?;
+        let file = self.create_run(
+            plain_bytes,
+            self.rows.len() as u64,
+            0
+        )?;
         let run = self.runs.last().ok_or(SortError::INVALID)?;
         let mut writer = EncryptedSpoolWriter::new(
             file,
@@ -442,7 +446,10 @@ impl EncryptedManifestSort {
                 &self.guard
             )
             .map_err(SortError::ENCRYPTED)?;
-            heads.push(read_row(&mut reader, self.limits.max_frame_bytes)?);
+            heads.push(read_row(
+                &mut reader,
+                self.limits.max_frame_bytes
+            )?);
             readers.push(reader);
         }
 
@@ -485,7 +492,10 @@ impl EncryptedManifestSort {
             visit(&row)?;
             previous = Some(row.key);
             self.guard.check().map_err(SortError::RESOURCE)?;
-            heads[index] = read_row(&mut readers[index], self.limits.max_frame_bytes)?;
+            heads[index] = read_row(
+                &mut readers[index],
+                self.limits.max_frame_bytes
+            )?;
         }
 
         for reader in readers {
@@ -524,7 +534,11 @@ impl EncryptedManifestSort {
             level = level.max(run.level.checked_add(1).ok_or(SortError::LIMIT)?);
         }
 
-        let file = self.create_run(plain_bytes, entries, level)?;
+        let file = self.create_run(
+            plain_bytes,
+            entries,
+            level
+        )?;
         let output = self.runs.last().ok_or(SortError::INVALID)?;
         let mut writer = EncryptedSpoolWriter::new(
             file,
@@ -639,7 +653,11 @@ impl EncryptedManifestSort {
         }
 
         // Only the registered inode's owned name is removed; replacements are preserved.
-        if unsafe { libc::unlinkat(self.directory.as_raw_fd(), run.name.as_ptr(), 0) } != 0 {
+        if unsafe { libc::unlinkat(
+            self.directory.as_raw_fd(),
+            run.name.as_ptr(),
+            0
+        ) } != 0 {
             return Err(get_io_error());
         }
 
@@ -660,7 +678,10 @@ impl EncryptedManifestSort {
     where
         F: FnMut(&ManifestEntry) -> Result<(), SortError>,
     {
-        let result = self.read_sorted(capture_id, visit);
+        let result = self.read_sorted(
+            capture_id,
+            visit
+        );
         self.is_failed |= result.is_err();
 
         result
@@ -708,7 +729,11 @@ impl Drop for EncryptedManifestSort {
             if self.is_registered_run(run) {
                 // The pinned descriptor, generated name, and matching inode belong to this sorter.
                 unsafe {
-                    libc::unlinkat(self.directory.as_raw_fd(), run.name.as_ptr(), 0);
+                    libc::unlinkat(
+                        self.directory.as_raw_fd(),
+                        run.name.as_ptr(),
+                        0
+                    );
                 }
             }
         }

@@ -23,7 +23,10 @@ fn create_script(
 ) -> PathBuf {
     let path = root.join("worker.py");
     fs::write(&path, format!("#!/usr/bin/python3\n{code}\n")).unwrap();
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &path,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     path
 }
 fn get_scope_path(group: &str) -> PathBuf {
@@ -34,7 +37,10 @@ fn get_scope_path(group: &str) -> PathBuf {
 #[ignore = "requires verified delegated Linux cgroup development guard"]
 fn quiescing_recorded_scope_before_fork_prevents_delayed_launch() {
     let directory = tempfile::tempdir().unwrap();
-    fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        directory.path(),
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let marker = directory.path().join("marker");
     let script = create_script(
         directory.path(),
@@ -78,7 +84,10 @@ fn quiescing_recorded_scope_before_fork_prevents_delayed_launch() {
 #[ignore = "requires verified delegated Linux cgroup development guard"]
 fn live_worker_is_killed_only_for_matching_recorded_scope() {
     let directory = tempfile::tempdir().unwrap();
-    fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        directory.path(),
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let marker = directory.path().join("marker");
     let script = create_script(
         directory.path(),

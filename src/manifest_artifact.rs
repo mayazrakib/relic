@@ -96,7 +96,13 @@ impl<W: Write> ManifestArtifactWriter<W> {
         guard: &StageGuard
     ) -> Result<Self, ArtifactError> {
         let context = context(binding)?;
-        let mut writer = EncryptedSpoolWriter::new(destination, key, &context, limits, guard)
+        let mut writer = EncryptedSpoolWriter::new(
+            destination,
+            key,
+            &context,
+            limits,
+            guard
+        )
             .map_err(ArtifactError::ENCRYPTED)?;
         let header = ManifestHeader {
             schema_version: 1,
@@ -105,7 +111,10 @@ impl<W: Write> ManifestArtifactWriter<W> {
         };
         let validator = ManifestValidator::new(&header).map_err(|_| ArtifactError::INVALID)?;
         writer.write_all(DOMAIN).map_err(ArtifactError::IO)?;
-        write_frame(&mut writer, &header).map_err(ArtifactError::IO)?;
+        write_frame(
+            &mut writer,
+            &header
+        ).map_err(ArtifactError::IO)?;
         Ok(Self {
             writer,
             validator,
@@ -135,7 +144,10 @@ impl<W: Write> ManifestArtifactWriter<W> {
             .validator
             .add_entry(entry)
             .map_err(|_| ArtifactError::INVALID)
-            .and_then(|()| write_frame(&mut self.writer, entry).map_err(ArtifactError::IO));
+            .and_then(|()| write_frame(
+                &mut self.writer,
+                entry
+            ).map_err(ArtifactError::IO));
         if result.is_err() {
             self.is_failed = true;
         }
@@ -200,7 +212,14 @@ pub fn seal_sorted_manifest<W: Write>(
     guard: &StageGuard
 ) -> Result<ManifestArtifact, ArtifactError> {
     let mut writer =
-        ManifestArtifactWriter::new(binding, entry_count, destination, key, limits, guard)?;
+        ManifestArtifactWriter::new(
+            binding,
+            entry_count,
+            destination,
+            key,
+            limits,
+            guard
+        )?;
     let digest = sorter
         .visit_sorted(&binding.capture_id, |entry| {
             writer
@@ -365,7 +384,13 @@ pub fn verify_sealed_manifest<R: Read>(
     guard: &StageGuard,
     expected_digest: &str
 ) -> Result<ManifestArtifact, ArtifactError> {
-    let artifact = inspect_sealed_manifest(source, binding, key, limits, guard)?;
+    let artifact = inspect_sealed_manifest(
+        source,
+        binding,
+        key,
+        limits,
+        guard
+    )?;
 
     if artifact.digest != expected_digest {
         return Err(ArtifactError::AUTHENTICATION);
@@ -382,8 +407,18 @@ pub fn inspect_sealed_manifest<R: Read>(
     guard: &StageGuard
 ) -> Result<ManifestArtifact, ArtifactError> {
     let context = context(binding)?;
-    let mut parser = FrameParser::new(binding, guard);
-    encrypted_spool::decrypt_spool(source, &mut parser, key, &context, limits, guard)
+    let mut parser = FrameParser::new(
+        binding,
+        guard
+    );
+    encrypted_spool::decrypt_spool(
+        source,
+        &mut parser,
+        key,
+        &context,
+        limits,
+        guard
+    )
         .map_err(ArtifactError::ENCRYPTED)?;
     parser.finish()
 }

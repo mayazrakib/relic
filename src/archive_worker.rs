@@ -220,7 +220,11 @@ mod linux {
         let component =
             std::ffi::CString::new(name.as_str()).map_err(|_| WorkerProtocolError::INVALID)?;
         // SAFETY: the pinned directory descriptor and NUL-terminated component remain live.
-        if unsafe { libc::mkdirat(endpoint.directory().as_raw_fd(), component.as_ptr(), 0o700) }
+        if unsafe { libc::mkdirat(
+            endpoint.directory().as_raw_fd(),
+            component.as_ptr(),
+            0o700
+        ) }
             != 0
         {
             return Err(WorkerProtocolError::IO);
@@ -357,7 +361,10 @@ mod linux {
                 .as_bytes()
         )
         .map_err(|_| WorkerProtocolError::INVALID)?;
-        let file = open_regular(parent.directory(), &name)?;
+        let file = open_regular(
+            parent.directory(),
+            &name
+        )?;
         let identity = FileIdentity {
             device: request.owner_lock_identity.device,
             inode: request.owner_lock_identity.inode
@@ -473,7 +480,11 @@ mod linux {
                     // SAFETY: the fresh descriptor is transferred exactly once to File.
                     let child = unsafe { fs::File::from_raw_fd(fd) };
                     let metadata = child.metadata().map_err(|_| WorkerProtocolError::IO)?;
-                    check_entry(directory, &name, &metadata)?;
+                    check_entry(
+                        directory,
+                        &name,
+                        &metadata
+                    )?;
                     if metadata.dev() != device {
                         return Err(WorkerProtocolError::IO);
                     }
@@ -486,11 +497,22 @@ mod linux {
                         maximum_bytes,
                         guard
                     )?;
-                    check_entry(directory, &name, &metadata)?;
+                    check_entry(
+                        directory,
+                        &name,
+                        &metadata
+                    )?;
                 } else if kind.is_file() {
-                    let file = open_regular(directory, &name)?;
+                    let file = open_regular(
+                        directory,
+                        &name
+                    )?;
                     let before = file.metadata().map_err(|_| WorkerProtocolError::IO)?;
-                    check_entry(directory, &name, &before)?;
+                    check_entry(
+                        directory,
+                        &name,
+                        &before
+                    )?;
                     if before.dev() != device {
                         return Err(WorkerProtocolError::IO);
                     }
@@ -502,8 +524,15 @@ mod linux {
                     }
                     file.sync_all().map_err(|_| WorkerProtocolError::IO)?;
                     let after = file.metadata().map_err(|_| WorkerProtocolError::IO)?;
-                    check_generation(&before, &after)?;
-                    check_entry(directory, &name, &after)?;
+                    check_generation(
+                        &before,
+                        &after
+                    )?;
+                    check_entry(
+                        directory,
+                        &name,
+                        &after
+                    )?;
                 } else {
                     return Err(WorkerProtocolError::IO);
                 }
@@ -686,10 +715,16 @@ mod linux {
         }
         let pool = ResourcePool::new(
             ResourceClass::BALANCED,
-            std::thread::available_parallelism().map_or(1, usize::from)
+            std::thread::available_parallelism().map_or(
+                1,
+                usize::from
+            )
         );
         let job = pool
-            .admit_job(&capture.binding.job_id, &guard)
+            .admit_job(
+                &capture.binding.job_id,
+                &guard
+            )
             .map_err(|_| WorkerProtocolError::RESOURCE)?;
         let key = Zeroizing::new(request.archive_key);
         let can_create = request.operation == ArchiveWorkerOperation::CREATE;
@@ -708,7 +743,10 @@ mod linux {
             guard.clone()
         )
         .map_err(|_| WorkerProtocolError::RESOURCE)?;
-        let backends = RepositoryBackends::new(Arc::new(budget), None);
+        let backends = RepositoryBackends::new(
+            Arc::new(budget),
+            None
+        );
         let options = RepositoryOptions::default().no_cache(true);
         let credentials = Credentials::password(request.repository_password.as_str());
         let run_tag = format!("relic-run-{}", request.run_id);
@@ -739,7 +777,10 @@ mod linux {
                 &scratch_endpoint
             ])
             .map_err(|_| WorkerProtocolError::INVALID)?;
-            let disk = ArchiveDiskStore::new(archive_endpoint, &stage.binding.storage_endpoint_id)
+            let disk = ArchiveDiskStore::new(
+                archive_endpoint,
+                &stage.binding.storage_endpoint_id
+            )
                 .map_err(|_| WorkerProtocolError::STATE)?;
             let source = disk
                 .reopen_source(
@@ -753,7 +794,10 @@ mod linux {
                     &job
                 )
                 .map_err(|_| WorkerProtocolError::STATE)?;
-            let repository = Repository::new(&options, &backends)
+            let repository = Repository::new(
+                &options,
+                &backends
+            )
                 .map_err(|_| WorkerProtocolError::ENGINE)?
                 .init(
                     &credentials,
@@ -785,7 +829,10 @@ mod linux {
         }
         owner.check()?;
         guard.check().map_err(|_| WorkerProtocolError::RESOURCE)?;
-        let repository = Repository::new(&options, &backends)
+        let repository = Repository::new(
+            &options,
+            &backends
+        )
             .map_err(|_| WorkerProtocolError::ENGINE)?
             .open(&credentials)
             .map_err(|_| WorkerProtocolError::ENGINE)?
@@ -822,7 +869,10 @@ mod linux {
         let mut list_options = LsOptions::default();
         list_options.recursive = false;
         for entry in repository
-            .ls(&root, &list_options)
+            .ls(
+                &root,
+                &list_options
+            )
             .map_err(|_| WorkerProtocolError::VERIFICATION)?
         {
             let (path, node) = entry.map_err(|_| WorkerProtocolError::VERIFICATION)?;
@@ -856,12 +906,19 @@ mod linux {
                 &guard
             )
             .map_err(|_| WorkerProtocolError::RESOURCE)?;
-        let retained_scratch_bytes = sync_repository(&scratch_endpoint, 8 * 1024 * 1024, &guard)?;
+        let retained_scratch_bytes = sync_repository(
+            &scratch_endpoint,
+            8 * 1024 * 1024,
+            &guard
+        )?;
         let available_scratch_bytes = (8 * 1024 * 1024u64)
             .checked_sub(retained_scratch_bytes)
             .filter(|bytes| *bytes > 0)
             .ok_or(WorkerProtocolError::RESOURCE)?;
-        let scratch = create_scratch(&scratch_endpoint, &request.scratch_dir)?;
+        let scratch = create_scratch(
+            &scratch_endpoint,
+            &request.scratch_dir
+        )?;
         let mut sorter_key = Zeroizing::new([0; 32]);
         getrandom::fill(sorter_key.as_mut()).map_err(|_| WorkerProtocolError::RESOURCE)?;
         let mut sorter = EncryptedManifestSort::create(
@@ -909,7 +966,11 @@ mod linux {
         .map_err(|_| WorkerProtocolError::VERIFICATION)?;
         drop(sorter);
         let repository_bytes =
-            sync_repository(&repo_endpoint, request.repository_max_bytes, &guard)?;
+            sync_repository(
+                &repo_endpoint,
+                request.repository_max_bytes,
+                &guard
+            )?;
         owner.check()?;
         if state
             .get_native_run(&request.run_id)

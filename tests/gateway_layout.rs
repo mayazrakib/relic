@@ -171,7 +171,10 @@ fn create_ready_layout(
     inode: u64
 ) {
     store
-        .prepare_gateway_resource(&get_binding(id, inode))
+        .prepare_gateway_resource(&get_binding(
+            id,
+            inode
+        ))
         .unwrap();
     store.prepare_gateway_layout(id).unwrap();
     store

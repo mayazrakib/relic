@@ -47,7 +47,10 @@ fn create_validators() -> Result<ContractValidators, ContractError> {
                 message: "Embedded schema has no ID".to_owned()
             })?
             .to_owned();
-        registry = registry.add(id, schema).map_err(|error| ContractError {
+        registry = registry.add(
+            id,
+            schema
+        ).map_err(|error| ContractError {
             message: format!("Could not register embedded schema: {error}")
         })?;
     }
@@ -92,19 +95,31 @@ fn validate_with(
 }
 
 pub fn validate_job(document: &Value) -> Result<(), ContractError> {
-    validate_with(&get_validators()?.job, document)
+    validate_with(
+        &get_validators()?.job,
+        document
+    )
 }
 
 pub fn validate_request(document: &Value) -> Result<(), ContractError> {
-    validate_with(&get_validators()?.request, document)
+    validate_with(
+        &get_validators()?.request,
+        document
+    )
 }
 
 pub fn validate_response(document: &Value) -> Result<(), ContractError> {
-    validate_with(&get_validators()?.response, document)
+    validate_with(
+        &get_validators()?.response,
+        document
+    )
 }
 
 pub fn validate_record(document: &Value) -> Result<(), ContractError> {
-    validate_with(&get_validators()?.record, document)?;
+    validate_with(
+        &get_validators()?.record,
+        document
+    )?;
     let mut binding = serde_json::Map::new();
 
     for field in [
@@ -119,7 +134,10 @@ pub fn validate_record(document: &Value) -> Result<(), ContractError> {
         let value = document.get(field).ok_or_else(|| ContractError {
             message: format!("Missing publication binding field: {field}")
         })?;
-        binding.insert(field.to_owned(), value.clone());
+        binding.insert(
+            field.to_owned(),
+            value.clone()
+        );
     }
 
     let bytes = serde_jcs::to_vec(&Value::Object(binding)).map_err(|error| ContractError {

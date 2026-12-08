@@ -26,7 +26,10 @@ fn entry() -> ManifestEntry {
 fn sorts_encrypted_runs_and_removes_owned_files() {
     use std::os::unix::fs::PermissionsExt;
     let directory = tempfile::tempdir().unwrap();
-    std::fs::set_permissions(directory.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    std::fs::set_permissions(
+        directory.path(),
+        std::fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let mut sorter = EncryptedManifestSort::create(
         directory.path(),
         &Zeroizing::new([7; 32]),
@@ -63,11 +66,19 @@ fn sorts_encrypted_runs_and_removes_owned_files() {
 fn rejects_limits_duplicates_and_cancellation() {
     use std::os::unix::fs::PermissionsExt;
     let directory = tempfile::tempdir().unwrap();
-    std::fs::set_permissions(directory.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    std::fs::set_permissions(
+        directory.path(),
+        std::fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let key = Zeroizing::new([7; 32]);
     let guard = StageGuard::default();
     let mut sorter =
-        EncryptedManifestSort::create(directory.path(), &key, limits(), &guard).unwrap();
+        EncryptedManifestSort::create(
+            directory.path(),
+            &key,
+            limits(),
+            &guard
+        ).unwrap();
     sorter.add_entry(&entry()).unwrap();
     sorter.add_entry(&entry()).unwrap();
     assert!(sorter.visit_sorted("capture_1", |_| Ok(())).is_err());
@@ -120,7 +131,10 @@ fn get_private_directory() -> tempfile::TempDir {
     use std::os::unix::fs::PermissionsExt;
 
     let directory = tempfile::tempdir().unwrap();
-    std::fs::set_permissions(directory.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    std::fs::set_permissions(
+        directory.path(),
+        std::fs::Permissions::from_mode(0o700)
+    ).unwrap();
     directory
 }
 
@@ -162,14 +176,22 @@ fn sorts_hundreds_of_entries_through_bounded_compactions() {
     let limits = get_large_limits();
     let key = Zeroizing::new([7; 32]);
     let guard = StageGuard::default();
-    let mut sorter = EncryptedManifestSort::create(directory.path(), &key, limits, &guard).unwrap();
+    let mut sorter = EncryptedManifestSort::create(
+        directory.path(),
+        &key,
+        limits,
+        &guard
+    ).unwrap();
     let mut entries = Vec::new();
 
     for number in (0..257).rev() {
         let item = get_numbered_entry(number);
         sorter.add_entry(&item).unwrap();
         entries.push(item);
-        verify_storage_bounds(directory.path(), limits);
+        verify_storage_bounds(
+            directory.path(),
+            limits
+        );
     }
 
     entries.sort_by_key(|item| URL_SAFE_NO_PAD.decode(&item.path[0]).unwrap());
@@ -202,7 +224,10 @@ fn sorts_hundreds_of_entries_through_bounded_compactions() {
         sorter.visit_sorted("capture_1", |_| Ok(())).unwrap(),
         expected
     );
-    verify_storage_bounds(directory.path(), limits);
+    verify_storage_bounds(
+        directory.path(),
+        limits
+    );
     let usage = sorter.get_usage();
     assert_eq!(usage.entry_count, 257);
     assert!(usage.run_count <= limits.max_fan_in);
@@ -273,7 +298,10 @@ fn corruption_and_truncation_poison_provisional_output() {
             };
             bytes[index] ^= 0x80;
         }
-        std::fs::write(&file, bytes).unwrap();
+        std::fs::write(
+            &file,
+            bytes
+        ).unwrap();
         assert!(sorter.visit_sorted("capture_1", |_| Ok(())).is_err());
         assert!(sorter.add_entry(&get_numbered_entry(100)).is_err());
         assert!(sorter.visit_sorted("capture_1", |_| Ok(())).is_err());
@@ -301,14 +329,20 @@ fn merge_quota_and_failed_append_cannot_seal_a_prefix() {
             failed = true;
             break;
         }
-        verify_storage_bounds(directory.path(), limits);
+        verify_storage_bounds(
+            directory.path(),
+            limits
+        );
         peak_files = peak_files.max(get_files(directory.path()).len());
     }
     assert!(failed);
     assert!(peak_files >= 3);
     assert!(sorter.add_entry(&get_numbered_entry(100)).is_err());
     assert!(sorter.visit_sorted("capture_1", |_| Ok(())).is_err());
-    verify_storage_bounds(directory.path(), limits);
+    verify_storage_bounds(
+        directory.path(),
+        limits
+    );
 }
 
 #[test]
@@ -331,7 +365,10 @@ fn preserves_replaced_and_unrelated_files_on_cleanup() {
         .find(|path| path != &unrelated)
         .unwrap();
     let moved = directory.path().join("moved_original");
-    std::fs::rename(&run, &moved).unwrap();
+    std::fs::rename(
+        &run,
+        &moved
+    ).unwrap();
     std::fs::write(&run, b"replacement").unwrap();
     drop(sorter);
     assert_eq!(std::fs::read(&run).unwrap(), b"replacement");
@@ -373,7 +410,12 @@ fn rejects_invalid_bounds_and_cancellation_poisoning() {
     }
     let guard = StageGuard::default();
     let mut sorter =
-        EncryptedManifestSort::create(directory.path(), &key, get_large_limits(), &guard).unwrap();
+        EncryptedManifestSort::create(
+            directory.path(),
+            &key,
+            get_large_limits(),
+            &guard
+        ).unwrap();
     sorter.add_entry(&get_numbered_entry(0)).unwrap();
     guard.cancellation.cancel();
     assert!(sorter.add_entry(&get_numbered_entry(1)).is_err());

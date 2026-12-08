@@ -79,9 +79,16 @@ pub fn reserve_owned_staging_quota(
         .map_err(|_| StateError::EffectConflict)?;
     #[cfg(target_os = "linux")]
     capacity_guard
-        .check(state, &crate::resources::StageGuard::default())
+        .check(
+            state,
+            &crate::resources::StageGuard::default()
+        )
         .map_err(|_| StateError::EffectConflict)?;
-    state.reserve_staging_quota(binding, capacity.capacity_bytes, capacity.available_bytes)
+    state.reserve_staging_quota(
+        binding,
+        capacity.capacity_bytes,
+        capacity.available_bytes
+    )
 }
 
 #[cfg(unix)]
@@ -114,7 +121,11 @@ fn is_empty(
         return Err(StateError::Io(std::io::Error::last_os_error()));
     }
     // SAFETY: opened is live and this duplicates it with close-on-exec.
-    let fd = unsafe { libc::fcntl(opened, libc::F_DUPFD_CLOEXEC, 3) };
+    let fd = unsafe { libc::fcntl(
+        opened,
+        libc::F_DUPFD_CLOEXEC,
+        3
+    ) };
     let duplicate_error = if fd < 0 {
         Some(std::io::Error::last_os_error())
     } else {

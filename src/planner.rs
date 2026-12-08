@@ -293,8 +293,17 @@ pub fn plan_job(
         "throughput" => return Err(PlanError::UNSUPPORTED_CAPABILITY),
         _ => return Err(PlanError::INVALID_INPUT)
     };
-    let class_caps = ResourceCaps::for_class(class, evidence.available_parallelism);
-    if !fits_budget(budget, class_caps.global) || !fits_budget(budget, class_caps.job) {
+    let class_caps = ResourceCaps::for_class(
+        class,
+        evidence.available_parallelism
+    );
+    if !fits_budget(
+        budget,
+        class_caps.global
+    ) || !fits_budget(
+        budget,
+        class_caps.job
+    ) {
         return Err(PlanError::RESOURCE_EXHAUSTED);
     }
     for endpoint in evidence
@@ -347,7 +356,10 @@ pub fn plan_job(
     {
         return Err(PlanError::RESOURCE_EXHAUSTED);
     }
-    if !fits_budget(evidence.requested_budget, evidence.hard_budget)
+    if !fits_budget(
+        evidence.requested_budget,
+        evidence.hard_budget
+    )
         || evidence.spool_available_bytes > evidence.spool_capacity_bytes
         || evidence
             .requested_budget
@@ -459,13 +471,19 @@ pub fn plan_job(
         if evidence
             .sources
             .iter()
-            .any(|source| does_overlap(&source.endpoint.scope, &selected.endpoint.scope))
+            .any(|source| does_overlap(
+                &source.endpoint.scope,
+                &selected.endpoint.scope
+            ))
         {
             return Err(PlanError::OVERLAP);
         }
         if evidence.destinations.iter().any(|other| {
             other.destination_id.0 != id
-                && does_overlap(&other.endpoint.scope, &selected.endpoint.scope)
+                && does_overlap(
+                    &other.endpoint.scope,
+                    &selected.endpoint.scope
+                )
         }) {
             return Err(PlanError::OVERLAP);
         }

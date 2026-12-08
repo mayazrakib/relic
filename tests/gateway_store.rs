@@ -29,10 +29,16 @@ fn get_endpoint(path: &Path) -> LocalEndpoint {
 }
 fn create_fixture() -> Fixture {
     let directory = tempfile::tempdir().unwrap();
-    fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        directory.path(),
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let root = directory.path().join("target");
     fs::create_dir(&root).unwrap();
-    fs::set_permissions(&root, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &root,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let state = StateStore::open(&directory.path().join("state")).unwrap();
     let endpoint = get_endpoint(&root);
     let store = LocalGatewayStore::new(endpoint, &root, "endpoint").unwrap();
@@ -66,7 +72,11 @@ fn creates_private_layout_and_replays_immutable_identities() {
     let guard = StageGuard::default();
     let layout = fixture
         .store
-        .prepare(&mut fixture.state, &fixture.binding, &guard)
+        .prepare(
+            &mut fixture.state,
+            &fixture.binding,
+            &guard
+        )
         .unwrap();
     assert_eq!(layout.effect_state, "ready");
     let root = fixture.directory.path().join("target");
@@ -105,7 +115,11 @@ fn gateway_preparation_respects_registered_physical_roots() {
     let guard = StageGuard::default();
     let layout = fixture
         .store
-        .prepare(&mut fixture.state, &fixture.binding, &guard)
+        .prepare(
+            &mut fixture.state,
+            &fixture.binding,
+            &guard
+        )
         .unwrap();
     assert_eq!(
         fixture
@@ -117,7 +131,10 @@ fn gateway_preparation_respects_registered_physical_roots() {
 
     let staging = fixture.directory.path().join("staging");
     fs::create_dir(&staging).unwrap();
-    fs::set_permissions(&staging, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &staging,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let staging_endpoint = get_endpoint(&staging);
     register_roots(
         &mut fixture.state,
@@ -134,7 +151,10 @@ fn gateway_preparation_respects_registered_physical_roots() {
     let staging_nested = staging.join("nested");
     for path in [&nested, &staging_nested] {
         fs::create_dir(path).unwrap();
-        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::set_permissions(
+            path,
+            fs::Permissions::from_mode(0o700)
+        ).unwrap();
     }
     let state_path = fixture.directory.path().join("state");
     for (id, path) in [
@@ -158,7 +178,10 @@ fn gateway_preparation_respects_registered_physical_roots() {
 
     let sibling = fixture.directory.path().join("sibling");
     fs::create_dir(&sibling).unwrap();
-    fs::set_permissions(&sibling, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &sibling,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let store = LocalGatewayStore::new(get_endpoint(&sibling), &sibling, "endpoint").unwrap();
     let binding = GatewayResourceBinding {
         resource_id: "sibling".into(),
@@ -193,12 +216,19 @@ fn foreign_files_and_replaced_layout_are_preserved_and_rejected() {
     fs::remove_file(&foreign).unwrap();
     fixture
         .store
-        .prepare(&mut fixture.state, &fixture.binding, &guard)
+        .prepare(
+            &mut fixture.state,
+            &fixture.binding,
+            &guard
+        )
         .unwrap();
     let owner = root.join(".relic-owner.lock");
     fs::rename(&owner, root.join("old_owner")).unwrap();
     fs::write(&owner, b"").unwrap();
-    fs::set_permissions(&owner, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::set_permissions(
+        &owner,
+        fs::Permissions::from_mode(0o600)
+    ).unwrap();
     assert!(
         fixture
             .store
@@ -211,7 +241,10 @@ fn foreign_files_and_replaced_layout_are_preserved_and_rejected() {
     let scratch = root.join(".relic-scratch");
     fs::rename(&scratch, root.join("old_scratch")).unwrap();
     fs::create_dir(&scratch).unwrap();
-    fs::set_permissions(&scratch, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &scratch,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     assert!(
         fixture
             .store
@@ -227,9 +260,16 @@ fn wrong_key_and_cancellation_do_not_record_initialization_attempts() {
     let guard = StageGuard::default();
     fixture
         .store
-        .prepare(&mut fixture.state, &fixture.binding, &guard)
+        .prepare(
+            &mut fixture.state,
+            &fixture.binding,
+            &guard
+        )
         .unwrap();
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    );
     let job = pool.admit_job("job", &guard).unwrap();
     let state_dir = fixture.directory.path().join("state");
     let context = GatewayExecutionContext {
@@ -276,8 +316,15 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
         binding
     } = create_fixture();
     let guard = StageGuard::default();
-    store.prepare(&mut state, &binding, &guard).unwrap();
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+    store.prepare(
+        &mut state,
+        &binding,
+        &guard
+    ).unwrap();
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    );
     let job = pool.admit_job("job", &guard).unwrap();
     let state_dir = directory.path().join("state");
     let executable = Path::new(env!("CARGO_BIN_EXE_relic-gateway-worker"));
@@ -353,7 +400,11 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         binding
     } = create_fixture();
     let guard = StageGuard::default();
-    store.prepare(&mut state, &binding, &guard).unwrap();
+    store.prepare(
+        &mut state,
+        &binding,
+        &guard
+    ).unwrap();
     let executable = fs::canonicalize(env!("CARGO_BIN_EXE_relic-gateway-worker")).unwrap();
     let executable_endpoint = get_endpoint(executable.parent().unwrap());
     register_roots(
@@ -413,11 +464,17 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
     let state_dir = directory.path().join("state");
     let markers = directory.path().join("markers");
     fs::create_dir(&markers).unwrap();
-    fs::set_permissions(&markers, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &markers,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let marker = markers.join("locked");
     let script = directory.path().join("orphan.py");
     fs::write(&script, format!("#!/usr/bin/python3\nimport fcntl,time\nf=open({:?},'r')\nfcntl.flock(f,fcntl.LOCK_EX)\nopen({:?},'w').write('locked')\ntime.sleep(30)\n", target.join(".relic-owner.lock").to_str().unwrap(), marker.to_str().unwrap())).unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &script,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let (bound_tx, bound_rx) = mpsc::channel();
     let child_state = state_dir.clone();
     let child_target = target.clone();
@@ -454,7 +511,10 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         std::thread::sleep(Duration::from_millis(10));
     }
     assert!(marker.exists());
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    );
     let job = pool.admit_job("job", &guard).unwrap();
     let context = GatewayExecutionContext {
         executable: Path::new(env!("CARGO_BIN_EXE_relic-gateway-worker")),

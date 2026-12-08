@@ -15,10 +15,19 @@ use zeroize::Zeroizing;
 #[test]
 fn authenticated_manifest_precedes_durable_publication_binding() {
     let temporary = tempfile::tempdir().unwrap();
-    std::fs::set_permissions(temporary.path(), Permissions::from_mode(0o700)).unwrap();
-    let pool = ResourcePool::new(ResourceClass::LOW, 2);
+    std::fs::set_permissions(
+        temporary.path(),
+        Permissions::from_mode(0o700)
+    ).unwrap();
+    let pool = ResourcePool::new(
+        ResourceClass::LOW,
+        2
+    );
     let guard = StageGuard::default();
-    let control = pool.reserve_control(8 * 1024 * 1024, &guard).unwrap();
+    let control = pool.reserve_control(
+        8 * 1024 * 1024,
+        &guard
+    ).unwrap();
     let job = pool.admit_job("job_1", &guard).unwrap();
     let stage = job
         .reserve_stage(
@@ -91,7 +100,14 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         plaintext_bytes: 1024 * 1024,
         ciphertext_bytes: 2 * 1024 * 1024
     };
-    let sealed = seal_manifest(&spool, &binding, &mut artifact_file, &key, limits, &guard).unwrap();
+    let sealed = seal_manifest(
+        &spool,
+        &binding,
+        &mut artifact_file,
+        &key,
+        limits,
+        &guard
+    ).unwrap();
     artifact_file.sync_all().unwrap();
     File::open(temporary.path()).unwrap().sync_all().unwrap();
     drop(artifact_file);
@@ -107,7 +123,11 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
     assert_eq!(verified, sealed);
     assert_eq!(verified.digest, publication["manifest_digest"]);
     store
-        .freeze_capture_manifest(&binding.capture_id, &verified.digest, verified.entry_count)
+        .freeze_capture_manifest(
+            &binding.capture_id,
+            &verified.digest,
+            verified.entry_count
+        )
         .unwrap();
     let intent = store.bind_publication(&publication).unwrap();
     assert_eq!(intent.effect_state, "prepared");

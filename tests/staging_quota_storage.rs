@@ -7,7 +7,10 @@ use std::os::unix::fs::{MetadataExt, PermissionsExt};
 
 fn create_endpoint(path: &std::path::Path) -> LocalEndpoint {
     fs::create_dir(path).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        path,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let canonical = fs::canonicalize(path).unwrap();
     let metadata = fs::metadata(&canonical).unwrap();
     LocalEndpoint::resolve(
@@ -60,7 +63,10 @@ fn rejects_unregistered_nonempty_root_and_preserves_orphan() {
     let temp = tempfile::tempdir().unwrap();
     let endpoint = create_endpoint(&temp.path().join("storage"));
     let mut state = StateStore::open(&temp.path().join("state")).unwrap();
-    let binding = create_binding(&mut state, &endpoint);
+    let binding = create_binding(
+        &mut state,
+        &endpoint
+    );
     let orphan = temp.path().join("storage/orphan");
     fs::write(&orphan, b"retained").unwrap();
     assert!(matches!(
@@ -105,14 +111,21 @@ fn empty_root_admits_and_reopened_registered_storage_keeps_charge() {
     let endpoint = create_endpoint(&temp.path().join("storage"));
     let path = temp.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
-    let binding = create_binding(&mut state, &endpoint);
+    let binding = create_binding(
+        &mut state,
+        &endpoint
+    );
     let mut wrong = binding.clone();
     wrong.volume_identity = "unix:999999999".into();
     assert!(matches!(
         reserve_owned_staging_quota(&mut state, &endpoint, &wrong),
         Err(StateError::InvalidInput)
     ));
-    let record = reserve_owned_staging_quota(&mut state, &endpoint, &binding).unwrap();
+    let record = reserve_owned_staging_quota(
+        &mut state,
+        &endpoint,
+        &binding
+    ).unwrap();
     fs::write(temp.path().join("storage/retained"), b"retained").unwrap();
     drop(state);
     let mut state = StateStore::open(&path).unwrap();

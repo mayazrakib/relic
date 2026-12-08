@@ -201,8 +201,15 @@ fn get_census(
         if total_bytes > limits.max_ciphertext_bytes {
             return Err(SnapshotError::LIMIT);
         }
-        check_slot(&directory, &component, &metadata)?;
-        if files.insert(name, get_stamp(&metadata)).is_some() {
+        check_slot(
+            &directory,
+            &component,
+            &metadata
+        )?;
+        if files.insert(
+            name,
+            get_stamp(&metadata)
+        ).is_some() {
             return Err(SnapshotError::STORAGE);
         }
     }
@@ -253,7 +260,10 @@ fn count_metadata<T: serde::Serialize>(
     value: &T,
     counter: &mut MetadataCounter<'_>
 ) -> Result<(), SnapshotError> {
-    if serde_json::to_writer(&mut *counter, value).is_err() {
+    if serde_json::to_writer(
+        &mut *counter,
+        value
+    ).is_err() {
         return Err(counter.failure.take().unwrap_or(SnapshotError::ENGINE));
     }
     Ok(())
@@ -267,7 +277,11 @@ pub fn get_snapshots_checked<S: Open>(
     limits: SnapshotLimits,
     guard: &StageGuard
 ) -> Result<Vec<SnapshotFile>, SnapshotError> {
-    let before = get_census(endpoint, limits, guard)?;
+    let before = get_census(
+        endpoint,
+        limits,
+        guard
+    )?;
     let mut snapshots = Vec::with_capacity(before.files.len());
     // Counting serialized metadata bounds retained logical content, not transient
     // SDK decoding allocations or the in-memory representation's allocator overhead.
@@ -285,10 +299,17 @@ pub fn get_snapshots_checked<S: Open>(
         if snapshot.id.to_hex().as_str() != id {
             return Err(SnapshotError::ENGINE);
         }
-        count_metadata(&snapshot, &mut metadata)?;
+        count_metadata(
+            &snapshot,
+            &mut metadata
+        )?;
         snapshots.push(snapshot);
     }
-    let after = get_census(endpoint, limits, guard)?;
+    let after = get_census(
+        endpoint,
+        limits,
+        guard
+    )?;
     if before.files != after.files
         || before.directory_stamp != after.directory_stamp
         || get_stamp(
@@ -343,7 +364,11 @@ mod tests {
         endpoint: &LocalEndpoint,
         guard: &StageGuard
     ) -> Option<SnapshotError> {
-        get_census(endpoint, get_limits(), guard).err()
+        get_census(
+            endpoint,
+            get_limits(),
+            guard
+        ).err()
     }
 
     #[test]
@@ -385,10 +410,16 @@ mod tests {
         let external = root.path().join("other");
         fs::write(&external, b"x").unwrap();
         let path = root.path().join("snapshots").join(get_name('a'));
-        fs::hard_link(&external, &path).unwrap();
+        fs::hard_link(
+            &external,
+            &path
+        ).unwrap();
         assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::STORAGE));
         fs::remove_file(&path).unwrap();
-        symlink(&external, &path).unwrap();
+        symlink(
+            &external,
+            &path
+        ).unwrap();
         assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::STORAGE));
         fs::remove_file(&path).unwrap();
         let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
@@ -450,7 +481,10 @@ mod tests {
             guard: &guard,
             failure: None
         };
-        count_metadata(&snapshot, &mut counter).unwrap();
+        count_metadata(
+            &snapshot,
+            &mut counter
+        ).unwrap();
         assert_eq!(counter.used, size);
         assert_eq!(
             count_metadata(&snapshot, &mut counter),

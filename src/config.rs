@@ -132,7 +132,10 @@ impl<'de> Visitor<'de> for JsonVisitor {
                 return Err(A::Error::custom(format!("duplicate key: {key}")));
             }
 
-            values.insert(key, mapping.next_value_seed(JsonSeed(self.0 + 1))?);
+            values.insert(
+                key,
+                mapping.next_value_seed(JsonSeed(self.0 + 1))?
+            );
         }
 
         Ok(Value::Object(values))
@@ -150,12 +153,18 @@ fn check_depth(
     match value {
         Value::Array(values) => {
             for value in values {
-                check_depth(value, depth + 1)?;
+                check_depth(
+                    value,
+                    depth + 1
+                )?;
             }
         }
         Value::Object(values) => {
             for value in values.values() {
-                check_depth(value, depth + 1)?;
+                check_depth(
+                    value,
+                    depth + 1
+                )?;
             }
         }
         _ => {}
@@ -183,7 +192,10 @@ pub fn load_job(path: &Path) -> Result<Value, ConfigError> {
             toml::from_str(text).map_err(|error| ConfigError(format!("invalid TOML: {error}")))?;
         let value =
             serde_json::to_value(document).map_err(|error| ConfigError(error.to_string()))?;
-        check_depth(&value, 0)?;
+        check_depth(
+            &value,
+            0
+        )?;
         value
     };
     normalize_job(&value)
@@ -221,13 +233,20 @@ fn expand_object(
 
     if let (Some(target), Some(source)) = (value.as_object_mut(), defaults.as_object()) {
         for (name, default) in source {
-            insert_default(target, name, default.clone());
+            insert_default(
+                target,
+                name,
+                default.clone()
+            );
         }
     }
 }
 
 pub fn normalize_job(document: &Value) -> Result<Value, ConfigError> {
-    check_depth(document, 0)?;
+    check_depth(
+        document,
+        0
+    )?;
     let mut normalized = document.clone();
     let object = normalized
         .as_object_mut()
@@ -329,7 +348,10 @@ fn validate_cron(expression: &str) -> bool {
 }
 
 pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
-    check_depth(document, 0)?;
+    check_depth(
+        document,
+        0
+    )?;
     crate::contracts::validate_job(document).map_err(|error| ConfigError(error.to_string()))?;
 
     for (collection, id) in [("sources", "source_id"), ("destinations", "destination_id")] {

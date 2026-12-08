@@ -144,7 +144,10 @@ async fn execute(arguments: Arguments) -> Result<Value, (&'static str, i32)> {
             }
         }
     };
-    relic::service::request(&directory, request)
+    relic::service::request(
+        &directory,
+        request
+    )
         .await
         .map_err(|_| ("DAEMON_UNAVAILABLE", 4))
 }

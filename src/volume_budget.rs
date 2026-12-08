@@ -182,7 +182,12 @@ impl StateStore {
         id: &str,
         ordinal: u32
     ) -> Result<Option<GrowthRecord>, StateError> {
-        read_growth(&self.connection, kind, id, ordinal)
+        read_growth(
+            &self.connection,
+            kind,
+            id,
+            ordinal
+        )
     }
     pub fn is_destination_growth_inventory_complete(&self) -> Result<bool, StateError> {
         Ok(self.connection.query_row(
@@ -227,7 +232,11 @@ impl StateStore {
         if ready {
             return Err(StateError::EffectConflict);
         }
-        check_journal(&tx, binding, JournalCheck::INVENTORY)?;
+        check_journal(
+            &tx,
+            binding,
+            JournalCheck::INVENTORY
+        )?;
         if let Some(saved) = read_growth(
             &tx,
             &binding.operation_kind,
@@ -279,7 +288,12 @@ impl StateStore {
                 let kind: String = row.get(0)?;
                 let id: String = row.get(1)?;
                 let ordinal: u32 = row.get(2)?;
-                read_growth(&tx, &kind, &id, ordinal)?.ok_or(StateError::EffectConflict)?;
+                read_growth(
+                    &tx,
+                    &kind,
+                    &id,
+                    ordinal
+                )?.ok_or(StateError::EffectConflict)?;
             }
         }
         let missing_init: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM gateway_layouts l JOIN gateway_resources r USING(resource_id) WHERE l.effect_state IN ('initializing','unknown') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='initialization' AND g.operation_id=l.resource_id AND g.ordinal=0 AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=l.initialization_epoch AND g.fence_generation=l.initialization_fence AND g.effect_state='held'))", [], |r| r.get(0))?;
@@ -321,7 +335,11 @@ pub(crate) fn reserve_growth_in_transaction(
     if !ready || !staging_ready {
         return Err(StateError::InventoryRequired);
     }
-    check_journal(tx, binding, JournalCheck::START)?;
+    check_journal(
+        tx,
+        binding,
+        JournalCheck::START
+    )?;
     let previous = read_growth(
         tx,
         &binding.operation_kind,
@@ -369,7 +387,11 @@ pub(crate) fn release_growth_in_transaction(
     binding: &GrowthBinding
 ) -> Result<(), StateError> {
     validate_binding(binding)?;
-    check_journal(tx, binding, JournalCheck::RELEASE)?;
+    check_journal(
+        tx,
+        binding,
+        JournalCheck::RELEASE
+    )?;
     let record = read_growth(
         tx,
         &binding.operation_kind,

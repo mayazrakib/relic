@@ -172,16 +172,31 @@ fn create_filter() -> Vec<libc::sock_filter> {
         libc::SYS_chroot,
         libc::SYS_pivot_root
     ] {
-        filter.push(jump(syscall as u32, 0, 1));
+        filter.push(jump(
+            syscall as u32,
+            0,
+            1
+        ));
         filter.push(statement(ret, libc::SECCOMP_RET_ERRNO | libc::EPERM as u32));
     }
-    filter.push(jump(libc::SYS_clone3 as u32, 0, 1));
+    filter.push(jump(
+        libc::SYS_clone3 as u32,
+        0,
+        1
+    ));
     filter.push(statement(
         ret,
         libc::SECCOMP_RET_ERRNO | libc::ENOSYS as u32
     ));
-    filter.push(jump(libc::SYS_clone as u32, 0, 3));
-    filter.push(statement(load, 16));
+    filter.push(jump(
+        libc::SYS_clone as u32,
+        0,
+        3
+    ));
+    filter.push(statement(
+        load,
+        16
+    ));
     let namespace_flags = libc::CLONE_NEWNS
         | libc::CLONE_NEWCGROUP
         | libc::CLONE_NEWUTS
@@ -197,7 +212,10 @@ fn create_filter() -> Vec<libc::sock_filter> {
         k: namespace_flags as u32
     });
     filter.push(statement(ret, libc::SECCOMP_RET_ERRNO | libc::EPERM as u32));
-    filter.push(statement(ret, libc::SECCOMP_RET_ALLOW));
+    filter.push(statement(
+        ret,
+        libc::SECCOMP_RET_ALLOW
+    ));
     filter
 }
 
@@ -254,10 +272,18 @@ impl WorkerSandbox {
             "/sys/fs/cgroup"
         ] {
             if fs::symlink_metadata(path).is_ok() {
-                add_rule(&ruleset, &open_path(Path::new(path))?, READ_ACCESS)?;
+                add_rule(
+                    &ruleset,
+                    &open_path(Path::new(path))?,
+                    READ_ACCESS
+                )?;
             }
         }
-        add_rule(&ruleset, &open_path(executable)?, READ_ACCESS)?;
+        add_rule(
+            &ruleset,
+            &open_path(executable)?,
+            READ_ACCESS
+        )?;
         for (path, access) in read_paths.iter().map(|path| (path, READ_ACCESS)).chain(
             write_paths
                 .iter()
@@ -280,7 +306,10 @@ impl WorkerSandbox {
             }
             let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
             // SAFETY: file is live and info is writable statfs storage.
-            if unsafe { libc::fstatfs(file.as_raw_fd(), info.as_mut_ptr()) } != 0 {
+            if unsafe { libc::fstatfs(
+                file.as_raw_fd(),
+                info.as_mut_ptr()
+            ) } != 0 {
                 return Err(get_error());
             }
             // SAFETY: successful fstatfs initialized info.
@@ -289,7 +318,11 @@ impl WorkerSandbox {
             {
                 return Err(get_error());
             }
-            add_rule(&ruleset, &file, access)?;
+            add_rule(
+                &ruleset,
+                &file,
+                access
+            )?;
         }
         Ok(Self {
             ruleset,
@@ -341,7 +374,11 @@ impl WorkerSandbox {
             filter: self.filter.as_ptr().cast_mut()
         };
         // SAFETY: the kernel copies this complete filter while all storage is live.
-        if unsafe { libc::prctl(libc::PR_SET_SECCOMP, libc::SECCOMP_MODE_FILTER, &program) } != 0 {
+        if unsafe { libc::prctl(
+            libc::PR_SET_SECCOMP,
+            libc::SECCOMP_MODE_FILTER,
+            &program
+        ) } != 0 {
             return Err(io::Error::last_os_error());
         }
         Ok(())

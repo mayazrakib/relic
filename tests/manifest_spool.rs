@@ -6,7 +6,10 @@ fn private_directory() -> tempfile::TempDir {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(directory.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::set_permissions(
+            directory.path(),
+            std::fs::Permissions::from_mode(0o700)
+        ).unwrap();
     }
 
     directory
@@ -88,7 +91,10 @@ fn rejects_invalid_bounds_and_existing_files() {
         ),
         Err(SpoolError::INVALID_LIMITS)
     ));
-    let _spool = ManifestSpool::create(&path, limits()).unwrap();
+    let _spool = ManifestSpool::create(
+        &path,
+        limits()
+    ).unwrap();
     assert!(ManifestSpool::create(&path, limits()).is_err());
 }
 
@@ -157,12 +163,21 @@ fn accepts_private_parent_alias_and_rejects_shared_parent() {
     let directory = private_directory();
     let private = directory.path().join("private");
     std::fs::create_dir(&private).unwrap();
-    std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0o700)).unwrap();
+    std::fs::set_permissions(
+        &private,
+        std::fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let alias = directory.path().join("alias");
-    symlink(&private, &alias).unwrap();
+    symlink(
+        &private,
+        &alias
+    ).unwrap();
     let spool = ManifestSpool::create(&alias.join("manifest.sqlite"), limits()).unwrap();
     assert_eq!(spool.get_entry_count(), 0);
-    std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::set_permissions(
+        &private,
+        std::fs::Permissions::from_mode(0o755)
+    ).unwrap();
     assert!(matches!(
         ManifestSpool::create(&alias.join("second.sqlite"), limits()),
         Err(SpoolError::INSECURE_DIRECTORY)

@@ -26,7 +26,10 @@ fn create_registry() -> Registry<'static> {
     for input in [JOB, REQUEST, RESPONSE, RECORDS] {
         let schema = parse_json(input);
         let id = schema["$id"].as_str().expect("schema ID").to_owned();
-        registry = registry.add(id, schema).expect("register schema");
+        registry = registry.add(
+            id,
+            schema
+        ).expect("register schema");
     }
 
     registry.prepare().expect("prepare offline registry")
@@ -94,7 +97,10 @@ fn has_matching_binding(record: &Value) -> bool {
         let Some(value) = record.get(field) else {
             return false;
         };
-        binding.insert(field.to_owned(), value.clone());
+        binding.insert(
+            field.to_owned(),
+            value.clone()
+        );
     }
 
     record["payload_hash"]

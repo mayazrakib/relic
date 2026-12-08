@@ -69,7 +69,10 @@ fn reports_are_length_prefixed_and_enforce_the_limit() {
         repository_bytes: 1024
     };
     let mut bytes = Vec::new();
-    write_report(&mut bytes, &report).unwrap();
+    write_report(
+        &mut bytes,
+        &report
+    ).unwrap();
     let length = u32::from_be_bytes(bytes[..4].try_into().unwrap()) as usize;
     assert_eq!(length, bytes.len() - 4);
     let decoded: Value = serde_json::from_slice(&bytes[4..]).unwrap();

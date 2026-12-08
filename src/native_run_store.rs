@@ -163,7 +163,10 @@ fn open_directory(
     }
     // SAFETY: the fresh descriptor is transferred exactly once to File.
     let file = unsafe { File::from_raw_fd(fd) };
-    check_private(&file, true)?;
+    check_private(
+        &file,
+        true
+    )?;
     Ok(file)
 }
 
@@ -205,7 +208,10 @@ fn open_lock(
         if fd >= 0 {
             // SAFETY: the fresh descriptor is transferred exactly once to File.
             let file = unsafe { File::from_raw_fd(fd) };
-            check_private(&file, false)?;
+            check_private(
+                &file,
+                false
+            )?;
             file.sync_all().map_err(|_| NativeRunError::STORAGE)?;
             parent.sync_all().map_err(|_| NativeRunError::STORAGE)?;
             return Ok(file);
@@ -227,7 +233,10 @@ fn open_lock(
     }
     // SAFETY: the new descriptor is transferred exactly once to File.
     let pinned = unsafe { File::from_raw_fd(fd) };
-    check_private(&pinned, false)?;
+    check_private(
+        &pinned,
+        false
+    )?;
     let file = File::open(format!("/proc/self/fd/{}", pinned.as_raw_fd()))
         .map_err(|_| NativeRunError::STORAGE)?;
     if get_identity(&file)? != get_identity(&pinned)? {
@@ -251,9 +260,16 @@ fn check_slot(
     is_directory: bool
 ) -> Result<(), NativeRunError> {
     let file = if is_directory {
-        open_directory(parent, name)?
+        open_directory(
+            parent,
+            name
+        )?
     } else {
-        open_lock(parent, name, false)?
+        open_lock(
+            parent,
+            name,
+            false
+        )?
     };
     if get_identity(&file)? != expected {
         return Err(NativeRunError::STORAGE);
@@ -266,10 +282,17 @@ fn create_directory(
     name: &CStr
 ) -> Result<File, NativeRunError> {
     // SAFETY: the pinned directory and single NUL-terminated component are live.
-    if unsafe { libc::mkdirat(parent.as_raw_fd(), name.as_ptr(), 0o700) } != 0 {
+    if unsafe { libc::mkdirat(
+        parent.as_raw_fd(),
+        name.as_ptr(),
+        0o700
+    ) } != 0 {
         return Err(NativeRunError::RECONCILIATION_REQUIRED);
     }
-    let file = open_directory(parent, name)?;
+    let file = open_directory(
+        parent,
+        name
+    )?;
     file.sync_all().map_err(|_| NativeRunError::STORAGE)?;
     parent.sync_all().map_err(|_| NativeRunError::STORAGE)?;
     Ok(file)
@@ -326,7 +349,10 @@ impl NativeRunStore {
             return Err(NativeRunError::INVALID);
         }
         let root = fs::canonicalize(root).map_err(|_| NativeRunError::STORAGE)?;
-        check_private(endpoint.directory(), true)?;
+        check_private(
+            endpoint.directory(),
+            true
+        )?;
         let identity = get_identity(endpoint.directory())?;
         let store = Self {
             endpoint,
@@ -363,7 +389,10 @@ impl NativeRunStore {
         self.endpoint
             .revalidate()
             .map_err(|_| NativeRunError::STORAGE)?;
-        check_private(self.endpoint.directory(), true)?;
+        check_private(
+            self.endpoint.directory(),
+            true
+        )?;
         let mut filesystem = std::mem::MaybeUninit::<libc::statfs>::uninit();
         // SAFETY: the directory is pinned and statfs output storage is writable.
         if unsafe {
@@ -413,7 +442,11 @@ impl NativeRunStore {
     ) -> Result<File, NativeRunError> {
         self.validate_record(record)?;
         let name = get_name(&format!(".native_{}.lock", record.binding.run_id))?;
-        let file = open_lock(self.endpoint.directory(), &name, true)?;
+        let file = open_lock(
+            self.endpoint.directory(),
+            &name,
+            true
+        )?;
         acquire_file_lock(&file)?;
         check_slot(
             self.endpoint.directory(),
@@ -565,7 +598,11 @@ impl NativeRunStore {
             .prepare_native_run(binding)
             .map_err(|_| NativeRunError::STATE)?;
         self.validate_record(&record)?;
-        self.reserve_quota(state, &record, false)?;
+        self.reserve_quota(
+            state,
+            &record,
+            false
+        )?;
         let lock = self.acquire_parent_lock(&record)?;
         let record = state
             .get_native_run(&binding.run_id)
@@ -577,15 +614,32 @@ impl NativeRunStore {
             return Ok(record);
         }
         let name = get_name(&binding.relative_name)?;
-        if is_present(self.endpoint.directory(), &name)? {
+        if is_present(
+            self.endpoint.directory(),
+            &name
+        )? {
             return Err(NativeRunError::RECONCILIATION_REQUIRED);
         }
-        let container = create_directory(self.endpoint.directory(), &name)?;
-        self.check_parent_lock(&record, &lock)?;
+        let container = create_directory(
+            self.endpoint.directory(),
+            &name
+        )?;
+        self.check_parent_lock(
+            &record,
+            &lock
+        )?;
         let record = state
-            .mark_native_staging(&binding.run_id, &get_identity(&container)?)
+            .mark_native_staging(
+                &binding.run_id,
+                &get_identity(&container)?
+            )
             .map_err(|_| NativeRunError::OUTCOME_UNKNOWN)?;
-        self.finish_layout(state, &record, &container, guard)
+        self.finish_layout(
+            state,
+            &record,
+            &container,
+            guard
+        )
     }
 
     fn finish_layout(
@@ -640,7 +694,10 @@ impl NativeRunStore {
         run_id: &str,
         execution: &NativeRunExecution<'_>
     ) -> Result<NativeRunRecord, NativeRunError> {
-        if !self.reap_pending(run_id, execution.guard)? {
+        if !self.reap_pending(
+            run_id,
+            execution.guard
+        )? {
             return Err(NativeRunError::BUSY);
         }
         let record = state
@@ -679,14 +736,21 @@ impl NativeRunStore {
             .guard
             .check()
             .map_err(|_| NativeRunError::RESOURCE)?;
-        if !self.reap_pending(run_id, execution.guard)? {
+        if !self.reap_pending(
+            run_id,
+            execution.guard
+        )? {
             return Err(NativeRunError::BUSY);
         }
         let mut record = state
             .get_native_run(run_id)
             .map_err(|_| NativeRunError::STATE)?
             .ok_or(NativeRunError::STATE)?;
-        self.reserve_quota(state, &record, true)?;
+        self.reserve_quota(
+            state,
+            &record,
+            true
+        )?;
         let lock = self.acquire_parent_lock(&record)?;
         record = state
             .get_native_run(run_id)
@@ -701,7 +765,12 @@ impl NativeRunStore {
             if record.container_identity.as_deref() != Some(get_identity(&container)?.as_str()) {
                 return Err(NativeRunError::STORAGE);
             }
-            return self.finish_layout(state, &record, &container, execution.guard);
+            return self.finish_layout(
+                state,
+                &record,
+                &container,
+                execution.guard
+            );
         }
         if !matches!(
             record.effect_state.as_str(),
@@ -724,11 +793,18 @@ impl NativeRunStore {
                 .as_deref()
                 .ok_or(NativeRunError::STATE)?;
             record = state
-                .mark_native_unknown_for_operation(run_id, operation, token)
+                .mark_native_unknown_for_operation(
+                    run_id,
+                    operation,
+                    token
+                )
                 .map_err(|_| NativeRunError::STATE)?;
         }
         if let Some(identity) = &record.worker_identity
-            && !quiesce_recorded_worker(identity, execution.guard)
+            && !quiesce_recorded_worker(
+                identity,
+                execution.guard
+            )
                 .map_err(|_| NativeRunError::RECONCILIATION_REQUIRED)?
         {
             return Err(NativeRunError::BUSY);
@@ -757,7 +833,10 @@ impl NativeRunStore {
             .guard
             .check()
             .map_err(|_| NativeRunError::RESOURCE)?;
-        self.check_parent_lock(record, lock)?;
+        self.check_parent_lock(
+            record,
+            lock
+        )?;
         let database = state.connection.path().ok_or(NativeRunError::STATE)?;
         let database = fs::canonicalize(database).map_err(|_| NativeRunError::STATE)?;
         let state_path =
@@ -846,7 +925,11 @@ impl NativeRunStore {
         }
         let layout = self.open_layout(record)?;
         let repository_max_bytes = get_repository_budget(record)?;
-        self.reserve_quota(state, record, operation == ArchiveWorkerOperation::VERIFY)?;
+        self.reserve_quota(
+            state,
+            record,
+            operation == ArchiveWorkerOperation::VERIFY
+        )?;
         let spool_bytes = repository_max_bytes
             .checked_add(SCRATCH_BYTES)
             .ok_or(NativeRunError::CAPACITY)?;
@@ -881,11 +964,17 @@ impl NativeRunStore {
         let container_path = self.root.join(&record.binding.relative_name);
         let repository_dir = container_path.join("repository");
         let scratch_dir = container_path.join("scratch");
-        self.check_parent_lock(record, lock)?;
+        self.check_parent_lock(
+            record,
+            lock
+        )?;
         drop(layout);
         let mut pending_lock = Some(lock.try_clone().map_err(|_| NativeRunError::STORAGE)?);
         let started = state
-            .start_native_run(&record.binding.run_id, operation.get_name())
+            .start_native_run(
+                &record.binding.run_id,
+                operation.get_name()
+            )
             .map_err(|_| NativeRunError::STATE)?;
         let record = &started;
         let token = record
@@ -931,7 +1020,10 @@ impl NativeRunStore {
                 repository_password: execution.repository_password.to_owned(),
                 repository_max_bytes,
                 memory_max_bytes: execution.worker_limits.memory_max_bytes,
-                timeout_seconds: execution.worker_limits.max_runtime.as_secs().clamp(1, 900)
+                timeout_seconds: execution.worker_limits.max_runtime.as_secs().clamp(
+                    1,
+                    900
+                )
             };
             let body =
                 Zeroizing::new(serde_json::to_vec(&request).map_err(|_| NativeRunError::INVALID)?);
@@ -941,7 +1033,10 @@ impl NativeRunStore {
             let mut input = Zeroizing::new((body.len() as u32).to_be_bytes().to_vec());
             input.extend_from_slice(&body);
             let mut read_paths =
-                crate::worker_state::get_readonly_state_paths(state, execution.state_dir)
+                crate::worker_state::get_readonly_state_paths(
+                    state,
+                    execution.state_dir
+                )
                     .map_err(|_| NativeRunError::STATE)?;
             read_paths.push(container_path);
             let mut write_paths = vec![scratch_dir];
@@ -949,7 +1044,10 @@ impl NativeRunStore {
                 read_paths.push(execution.archive_dir.to_path_buf());
                 write_paths.push(repository_dir);
             }
-            self.check_parent_lock(record, lock)?;
+            self.check_parent_lock(
+                record,
+                lock
+            )?;
             let output = execute_worker_recorded(
                 execution.executable,
                 &input,
@@ -980,7 +1078,10 @@ impl NativeRunStore {
                     };
                     match self.pending.lock() {
                         Ok(mut entries) => {
-                            entries.insert(record.binding.run_id.clone(), pending);
+                            entries.insert(
+                                record.binding.run_id.clone(),
+                                pending
+                            );
                         }
                         Err(_) => {
                             drop(pending);
@@ -1014,7 +1115,10 @@ impl NativeRunStore {
             {
                 return Err(NativeRunError::OUTCOME_UNKNOWN);
             }
-            self.check_parent_lock(record, lock)?;
+            self.check_parent_lock(
+                record,
+                lock
+            )?;
             let layout = self.open_layout(record)?;
             acquire_file_lock(&layout.owner)?;
             execution

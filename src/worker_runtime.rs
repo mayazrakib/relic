@@ -172,7 +172,10 @@ mod linux {
         let directory = File::open(&path).map_err(|_| WorkerError::UNSUPPORTED)?;
         let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
         // SAFETY: directory is live and info points to writable statfs storage.
-        if unsafe { libc::fstatfs(directory.as_raw_fd(), info.as_mut_ptr()) } != 0 {
+        if unsafe { libc::fstatfs(
+            directory.as_raw_fd(),
+            info.as_mut_ptr()
+        ) } != 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: successful fstatfs initialized info.
@@ -301,7 +304,10 @@ mod linux {
         }
         let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
         // SAFETY: directory is live and info is writable.
-        if unsafe { libc::fstatfs(directory.as_raw_fd(), info.as_mut_ptr()) } != 0 {
+        if unsafe { libc::fstatfs(
+            directory.as_raw_fd(),
+            info.as_mut_ptr()
+        ) } != 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: successful fstatfs initialized info.
@@ -336,7 +342,10 @@ mod linux {
         let parent = path.parent().ok_or(WorkerError::UNSUPPORTED)?;
         let group_path = get_cgroup_relative(path)?;
         let parent_path = get_cgroup_relative(parent)?;
-        validate_worker_path(&group_path, &parent_path)?;
+        validate_worker_path(
+            &group_path,
+            &parent_path
+        )?;
         let membership = get_membership()?;
         if membership != path
             && !(membership
@@ -384,7 +393,10 @@ mod linux {
     ) -> Result<bool, WorkerError> {
         let is_offline = if let Some(events) = events {
             let mut probe = [0u8; 1];
-            match events.read_at(&mut probe, 0) {
+            match events.read_at(
+                &mut probe,
+                0
+            ) {
                 Err(error) if error.raw_os_error() == Some(libc::ENODEV) => true,
                 Ok(_) => false,
                 Err(_) => return Err(WorkerError::UNSUPPORTED)
@@ -429,7 +441,10 @@ mod linux {
         guard: &StageGuard
     ) -> Result<bool, WorkerError> {
         use std::os::fd::FromRawFd;
-        validate_worker_path(&identity.group_path, &identity.parent_path)?;
+        validate_worker_path(
+            &identity.group_path,
+            &identity.parent_path
+        )?;
         if identity.group_inode == 0
             || identity.parent_inode == 0
             || identity.cgroup_namespace_inode == 0
@@ -504,7 +519,12 @@ mod linux {
         };
         if events_fd < 0 {
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::NotFound {
-                return prove_removed_original(&parent, &name, &group, None);
+                return prove_removed_original(
+                    &parent,
+                    &name,
+                    &group,
+                    None
+                );
             }
             return Err(WorkerError::UNSUPPORTED);
         }
@@ -523,7 +543,12 @@ mod linux {
             if error.kind() == std::io::ErrorKind::NotFound
                 || error.raw_os_error() == Some(libc::ENODEV)
             {
-                return prove_removed_original(&parent, &name, &group, Some(&events));
+                return prove_removed_original(
+                    &parent,
+                    &name,
+                    &group,
+                    Some(&events)
+                );
             }
             return Ok(false);
         }
@@ -533,7 +558,12 @@ mod linux {
             if error.kind() == std::io::ErrorKind::NotFound
                 || error.raw_os_error() == Some(libc::ENODEV)
             {
-                return prove_removed_original(&parent, &name, &group, Some(&events));
+                return prove_removed_original(
+                    &parent,
+                    &name,
+                    &group,
+                    Some(&events)
+                );
             }
             return Ok(false);
         }
@@ -541,10 +571,18 @@ mod linux {
         loop {
             guard.check().map_err(|_| WorkerError::CANCELED)?;
             let mut bytes = [0u8; 512];
-            let count = match events.read_at(&mut bytes, 0) {
+            let count = match events.read_at(
+                &mut bytes,
+                0
+            ) {
                 Ok(count) => count,
                 Err(error) if error.raw_os_error() == Some(libc::ENODEV) => {
-                    return prove_removed_original(&parent, &name, &group, Some(&events));
+                    return prove_removed_original(
+                        &parent,
+                        &name,
+                        &group,
+                        Some(&events)
+                    );
                 }
                 Err(_) => return Err(WorkerError::UNSUPPORTED)
             };
@@ -572,7 +610,12 @@ mod linux {
         } != 0
         {
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::NotFound {
-                return prove_removed_original(&parent, &name, &group, Some(&events));
+                return prove_removed_original(
+                    &parent,
+                    &name,
+                    &group,
+                    Some(&events)
+                );
             }
             return Ok(false);
         }
@@ -585,9 +628,18 @@ mod linux {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: parent and fixed generated component are live.
-        if unsafe { libc::unlinkat(parent.as_raw_fd(), name.as_ptr(), libc::AT_REMOVEDIR) } != 0 {
+        if unsafe { libc::unlinkat(
+            parent.as_raw_fd(),
+            name.as_ptr(),
+            libc::AT_REMOVEDIR
+        ) } != 0 {
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::NotFound {
-                return prove_removed_original(&parent, &name, &group, Some(&events));
+                return prove_removed_original(
+                    &parent,
+                    &name,
+                    &group,
+                    Some(&events)
+                );
             }
             return Ok(false);
         }
@@ -648,14 +700,23 @@ mod linux {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: these scalar queries do not retain pointers or mutate process state.
-        if unsafe { libc::prctl(libc::PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) } != 1
+        if unsafe { libc::prctl(
+            libc::PR_GET_NO_NEW_PRIVS,
+            0,
+            0,
+            0,
+            0
+        ) } != 1
             || unsafe { libc::prctl(libc::PR_GET_SECCOMP) } != 2
         {
             return Err(WorkerError::UNSUPPORTED);
         }
         let mut core = std::mem::MaybeUninit::<libc::rlimit>::uninit();
         // SAFETY: core is writable rlimit storage for this synchronous query.
-        if unsafe { libc::getrlimit(libc::RLIMIT_CORE, core.as_mut_ptr()) } != 0 {
+        if unsafe { libc::getrlimit(
+            libc::RLIMIT_CORE,
+            core.as_mut_ptr()
+        ) } != 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: successful getrlimit initialized core.
@@ -670,7 +731,13 @@ mod linux {
         let membership = get_membership()?;
         verify_worker_envelope(read_counter(&membership.join("memory.max"))?)?;
         // SAFETY: this scalar-only prctl disables external same-user process inspection.
-        if unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) } != 0 {
+        if unsafe { libc::prctl(
+            libc::PR_SET_DUMPABLE,
+            0,
+            0,
+            0,
+            0
+        ) } != 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
         Ok(())
@@ -728,7 +795,10 @@ mod linux {
                 ("memory.oom.group", 1),
                 ("pids.max", limits.max_tasks)
             ] {
-                fs::write(group.path.join(name), value.to_string())
+                fs::write(
+                    group.path.join(name),
+                    value.to_string()
+                )
                     .map_err(|_| WorkerError::UNSUPPORTED)?;
                 if read_counter(&group.path.join(name))? != value {
                     return Err(WorkerError::UNSUPPORTED);
@@ -741,7 +811,10 @@ mod linux {
 
         fn is_populated(&self) -> Result<bool, WorkerError> {
             let mut bytes = [0u8; 256];
-            let count = match self.events.read_at(&mut bytes, 0) {
+            let count = match self.events.read_at(
+                &mut bytes,
+                0
+            ) {
                 Ok(count) => count,
                 Err(error) if error.raw_os_error() == Some(libc::ENODEV) => return Ok(false),
                 Err(_) => return Err(WorkerError::UNSUPPORTED)
@@ -830,7 +903,10 @@ mod linux {
 
     fn set_nonblocking(fd: RawFd) -> io::Result<()> {
         // SAFETY: fd is a live pipe descriptor; fcntl does not retain pointers.
-        let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
+        let flags = unsafe { libc::fcntl(
+            fd,
+            libc::F_GETFL
+        ) };
         if flags < 0 {
             return Err(io::Error::last_os_error());
         }
@@ -848,7 +924,11 @@ mod linux {
         read_paths: &[PathBuf],
         write_paths: &[PathBuf]
     ) -> Result<Child, WorkerError> {
-        let sandbox = WorkerSandbox::prepare(executable, read_paths, write_paths)
+        let sandbox = WorkerSandbox::prepare(
+            executable,
+            read_paths,
+            write_paths
+        )
             .map_err(|_| WorkerError::UNSUPPORTED)?;
         let procs = OpenOptions::new()
             .write(true)
@@ -883,12 +963,19 @@ mod linux {
                     }
                 }
                 let length = bytes.len() - position;
-                if libc::write(procs_fd, bytes[position..].as_ptr().cast(), length)
+                if libc::write(
+                    procs_fd,
+                    bytes[position..].as_ptr().cast(),
+                    length
+                )
                     != length as isize
                 {
                     return Err(io::Error::from_raw_os_error(libc::EIO));
                 }
-                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0
+                if libc::prctl(
+                    libc::PR_SET_PDEATHSIG,
+                    libc::SIGKILL
+                ) != 0
                     || libc::getppid() != parent_pid
                 {
                     return Err(io::Error::from_raw_os_error(libc::ECHILD));
@@ -897,15 +984,27 @@ mod linux {
                     rlim_cur: limits.max_open_files,
                     rlim_max: limits.max_open_files
                 };
-                if libc::setrlimit(libc::RLIMIT_NOFILE, &descriptor_limit) != 0 {
+                if libc::setrlimit(
+                    libc::RLIMIT_NOFILE,
+                    &descriptor_limit
+                ) != 0 {
                     return Err(io::Error::last_os_error());
                 }
                 let core_limit = libc::rlimit {
                     rlim_cur: 0,
                     rlim_max: 0
                 };
-                if libc::setrlimit(libc::RLIMIT_CORE, &core_limit) != 0
-                    || libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0
+                if libc::setrlimit(
+                    libc::RLIMIT_CORE,
+                    &core_limit
+                ) != 0
+                    || libc::prctl(
+                        libc::PR_SET_NO_NEW_PRIVS,
+                        1,
+                        0,
+                        0,
+                        0
+                    ) != 0
                 {
                     return Err(io::Error::last_os_error());
                 }
@@ -925,7 +1024,11 @@ mod linux {
                         inheritable: 0
                     }
                 ];
-                if libc::syscall(libc::SYS_capset, &header, data.as_ptr()) != 0
+                if libc::syscall(
+                    libc::SYS_capset,
+                    &header,
+                    data.as_ptr()
+                ) != 0
                     || libc::prctl(
                         libc::PR_CAP_AMBIENT,
                         libc::PR_CAP_AMBIENT_CLEAR_ALL,
@@ -1130,7 +1233,11 @@ mod linux {
     where
         F: FnOnce(&WorkerIdentity) -> Result<(), WorkerError>,
     {
-        validate_limits(executable, input, limits)?;
+        validate_limits(
+            executable,
+            input,
+            limits
+        )?;
         guard.check().map_err(|error| {
             if error == ResourceError::DEADLINE_EXCEEDED {
                 WorkerError::DEADLINE
@@ -1148,22 +1255,44 @@ mod linux {
                 WorkerError::CANCELED
             }
         })?;
-        let mut child = spawn_worker(executable, &group, limits, read_paths, write_paths)?;
+        let mut child = spawn_worker(
+            executable,
+            &group,
+            limits,
+            read_paths,
+            write_paths
+        )?;
         let started = Instant::now();
         let Some(stdin) = child.stdin.take() else {
-            return Err(stop_worker(child, group, WorkerStopReason::PIPE_FAILURE));
+            return Err(stop_worker(
+                child,
+                group,
+                WorkerStopReason::PIPE_FAILURE
+            ));
         };
         let Some(mut stdout) = child.stdout.take() else {
-            return Err(stop_worker(child, group, WorkerStopReason::PIPE_FAILURE));
+            return Err(stop_worker(
+                child,
+                group,
+                WorkerStopReason::PIPE_FAILURE
+            ));
         };
         let Some(mut stderr) = child.stderr.take() else {
-            return Err(stop_worker(child, group, WorkerStopReason::PIPE_FAILURE));
+            return Err(stop_worker(
+                child,
+                group,
+                WorkerStopReason::PIPE_FAILURE
+            ));
         };
         if [stdin.as_raw_fd(), stdout.as_raw_fd(), stderr.as_raw_fd()]
             .into_iter()
             .any(|fd| set_nonblocking(fd).is_err())
         {
-            return Err(stop_worker(child, group, WorkerStopReason::PIPE_FAILURE));
+            return Err(stop_worker(
+                child,
+                group,
+                WorkerStopReason::PIPE_FAILURE
+            ));
         }
         let mut stdin = Some(stdin);
         let mut input_position = 0;
@@ -1180,13 +1309,29 @@ mod linux {
                 } else {
                     WorkerStopReason::CANCELED
                 };
-                return Err(stop_worker(child, group, reason));
+                return Err(stop_worker(
+                    child,
+                    group,
+                    reason
+                ));
             }
             if started.elapsed() >= limits.max_runtime {
-                return Err(stop_worker(child, group, WorkerStopReason::DEADLINE));
+                return Err(stop_worker(
+                    child,
+                    group,
+                    WorkerStopReason::DEADLINE
+                ));
             }
-            if let Err(reason) = write_input(&mut stdin, input, &mut input_position) {
-                return Err(stop_worker(child, group, reason));
+            if let Err(reason) = write_input(
+                &mut stdin,
+                input,
+                &mut input_position
+            ) {
+                return Err(stop_worker(
+                    child,
+                    group,
+                    reason
+                ));
             }
             if !is_stdout_closed {
                 match read_pipe(
@@ -1197,7 +1342,11 @@ mod linux {
                     true
                 ) {
                     Ok(value) => is_stdout_closed = value,
-                    Err(reason) => return Err(stop_worker(child, group, reason))
+                    Err(reason) => return Err(stop_worker(
+                        child,
+                        group,
+                        reason
+                    ))
                 }
             }
             if !is_stderr_closed {
@@ -1209,16 +1358,28 @@ mod linux {
                     false
                 ) {
                     Ok(value) => is_stderr_closed = value,
-                    Err(reason) => return Err(stop_worker(child, group, reason))
+                    Err(reason) => return Err(stop_worker(
+                        child,
+                        group,
+                        reason
+                    ))
                 }
             }
             match child.try_wait() {
                 Ok(Some(status)) => {
                     if !status.success() {
-                        return Err(stop_worker(child, group, WorkerStopReason::PROCESS_FAILURE));
+                        return Err(stop_worker(
+                            child,
+                            group,
+                            WorkerStopReason::PROCESS_FAILURE
+                        ));
                     }
                     if !matches!(group.is_populated(), Ok(false)) {
-                        return Err(stop_worker(child, group, WorkerStopReason::PROCESS_FAILURE));
+                        return Err(stop_worker(
+                            child,
+                            group,
+                            WorkerStopReason::PROCESS_FAILURE
+                        ));
                     }
                     if is_stdout_closed && is_stderr_closed && stdin.is_none() {
                         let (Ok(peak), Ok(events)) =
@@ -1238,7 +1399,11 @@ mod linux {
                 }
                 Ok(None) => {}
                 Err(_) => {
-                    return Err(stop_worker(child, group, WorkerStopReason::PROCESS_FAILURE));
+                    return Err(stop_worker(
+                        child,
+                        group,
+                        WorkerStopReason::PROCESS_FAILURE
+                    ));
                 }
             }
             thread::sleep(POLL_INTERVAL);

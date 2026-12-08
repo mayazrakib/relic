@@ -365,8 +365,16 @@ fn legacy_inventory_requires_every_obligation_and_preserves_charges() {
     let first = create_ready_layout(&mut state, "old_one", 1, 10);
     let second = create_ready_layout(&mut state, "old_two", 2, 20);
     for id in ["old_one", "old_two"] {
-        state.start_gateway_initialization(id, 1, 1).unwrap();
-        state.mark_gateway_initialization_unknown(id, 1, 1).unwrap();
+        state.start_gateway_initialization(
+            id,
+            1,
+            1
+        ).unwrap();
+        state.mark_gateway_initialization_unknown(
+            id,
+            1,
+            1
+        ).unwrap();
     }
     drop(state);
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();

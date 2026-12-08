@@ -173,8 +173,14 @@ fn pinned_handle_is_not_redirected_by_path_replacement() {
     let moved = temporary.path().join("moved");
     fs::create_dir(&original).unwrap();
     let directory = File::open(&original).unwrap();
-    fs::rename(&original, &moved).unwrap();
-    symlink(outside.path(), &original).unwrap();
+    fs::rename(
+        &original,
+        &moved
+    ).unwrap();
+    symlink(
+        outside.path(),
+        &original
+    ).unwrap();
     let name = RestoreName::new(b"item").unwrap();
     restore_file(
         &directory,

@@ -141,8 +141,14 @@ impl CalendarOccurrence {
     pub fn digest(&self) -> Result<OccurrenceId, IdentityError> {
         if !is_positive_decimal(&self.schedule_revision)
             || self.fold_ordinal > 1
-            || !has_timestamp_shape(&self.intended_local_time, false)
-            || !has_timestamp_shape(&self.intended_utc_instant, true)
+            || !has_timestamp_shape(
+                &self.intended_local_time,
+                false
+            )
+            || !has_timestamp_shape(
+                &self.intended_utc_instant,
+                true
+            )
         {
             return Err(IdentityError::InvalidInput("invalid calendar tuple"));
         }

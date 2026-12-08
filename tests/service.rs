@@ -52,7 +52,10 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
         "create_job",
         json!({"correlation_id":"correlation_1", "idempotency_key":"key_1", "job":job})
     );
-    let first = request(&path, create.clone()).await.unwrap();
+    let first = request(
+        &path,
+        create.clone()
+    ).await.unwrap();
     assert_eq!(first["result"]["job_id"], "job_1");
     relic::contracts::validate_response(&first).unwrap();
     assert_eq!(request(&path, create).await.unwrap(), first);

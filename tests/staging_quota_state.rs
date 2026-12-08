@@ -62,7 +62,11 @@ fn reserves_once_and_preserves_abandoned_charge_after_restart() {
     create_manifest(&mut store, "a", "alias_a", 11);
     let binding = get_binding("a", "alias_a", 11, 100);
     let record = store
-        .reserve_staging_quota(&binding, 4 * MAX_STAGING_BYTES, 4 * MAX_STAGING_BYTES)
+        .reserve_staging_quota(
+            &binding,
+            4 * MAX_STAGING_BYTES,
+            4 * MAX_STAGING_BYTES
+        )
         .unwrap();
     assert_eq!(
         store
@@ -164,7 +168,12 @@ fn separate_connections_cannot_admit_more_than_global_cap() {
             barrier.wait();
             connection
                 .reserve_staging_quota(
-                    &get_binding(suffix, alias, inode, 700 * 1024 * 1024),
+                    &get_binding(
+                        suffix,
+                        alias,
+                        inode,
+                        700 * 1024 * 1024
+                    ),
                     8 * MAX_STAGING_BYTES,
                     8 * MAX_STAGING_BYTES
                 )
@@ -207,7 +216,11 @@ fn migration_blocks_until_trusted_inventory_is_complete() {
         Err(StateError::InventoryRequired)
     ));
     store
-        .record_staging_quota_inventory(&legacy, 4 * MAX_STAGING_BYTES, 4 * MAX_STAGING_BYTES)
+        .record_staging_quota_inventory(
+            &legacy,
+            4 * MAX_STAGING_BYTES,
+            4 * MAX_STAGING_BYTES
+        )
         .unwrap();
     assert!(matches!(
         store.reserve_staging_quota(&legacy, 4 * MAX_STAGING_BYTES, 4 * MAX_STAGING_BYTES),
@@ -254,7 +267,11 @@ fn validates_owner_and_pages_without_unbounded_results() {
         get_binding("b", "alias_b", 22, 2)
     ] {
         store
-            .reserve_staging_quota(&binding, MAX_STAGING_BYTES * 2, MAX_STAGING_BYTES * 2)
+            .reserve_staging_quota(
+                &binding,
+                MAX_STAGING_BYTES * 2,
+                MAX_STAGING_BYTES * 2
+            )
             .unwrap();
     }
     let first = store.list_staging_quota("", "", 1).unwrap();
@@ -316,7 +333,11 @@ fn staging_admission_counts_destination_growth_on_a_different_observed_device() 
     ));
     assert_eq!(store.get_staging_quota_usage().unwrap(), 0);
     store
-        .reserve_staging_quota(&binding, 4 * MAX_STAGING_BYTES, MIN_FREE_BYTES + 228)
+        .reserve_staging_quota(
+            &binding,
+            4 * MAX_STAGING_BYTES,
+            MIN_FREE_BYTES + 228
+        )
         .unwrap();
     assert_eq!(store.get_staging_quota_usage().unwrap(), 100);
     assert_eq!(store.get_total_held_destination_growth().unwrap(), 128);

@@ -202,8 +202,14 @@ pub(crate) fn validate_entry(
                 .iter()
                 .fold(0_usize, |total, value| total.saturating_add(value.len()))
         )
-        .saturating_add(entry.size_bytes.as_ref().map_or(0, String::len))
-        .saturating_add(entry.content_digest.as_ref().map_or(0, String::len));
+        .saturating_add(entry.size_bytes.as_ref().map_or(
+            0,
+            String::len
+        ))
+        .saturating_add(entry.content_digest.as_ref().map_or(
+            0,
+            String::len
+        ));
 
     if size > MAX_METADATA_BYTES {
         return Err(ArchiveSourceError::LIMIT);
@@ -270,7 +276,10 @@ pub(crate) fn get_file_details(
     let mut digest = [0_u8; 32];
 
     for (index, value) in digest.iter_mut().enumerate() {
-        *value = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16)
+        *value = u8::from_str_radix(
+            &hex[index * 2..index * 2 + 2],
+            16
+        )
             .map_err(|_| ArchiveSourceError::INVALID)?;
     }
 
@@ -312,7 +321,10 @@ pub fn encrypt_archive_file<R: Read>(
     limits: SpoolLimits,
     guard: &StageGuard
 ) -> Result<Arc<[u8]>, ArchiveSourceError> {
-    validate_entry(entry, binding)?;
+    validate_entry(
+        entry,
+        binding
+    )?;
 
     if entry.kind != "file"
         || limits.ciphertext_bytes > MAX_CIPHERTEXT_BYTES
@@ -327,7 +339,10 @@ pub fn encrypt_archive_file<R: Read>(
         return Err(ArchiveSourceError::LIMIT);
     }
 
-    let context = get_context(entry, binding)?;
+    let context = get_context(
+        entry,
+        binding
+    )?;
     let mut input = CountingReader {
         source,
         read_bytes: 0,
@@ -353,7 +368,13 @@ pub fn encrypt_archive_file<R: Read>(
     output
         .try_reserve_exact(reserved_bytes as usize)
         .map_err(|_| ArchiveSourceError::LIMIT)?;
-    let mut writer = EncryptedSpoolWriter::new(output, key, &context, limits, guard)
+    let mut writer = EncryptedSpoolWriter::new(
+        output,
+        key,
+        &context,
+        limits,
+        guard
+    )
         .map_err(|_| ArchiveSourceError::CONTENT)?;
     let mut buffer = Zeroizing::new([0; BUFFER_BYTES]);
 
@@ -413,7 +434,10 @@ impl FrozenArchiveSource {
 
         for frozen in entries {
             guard.check().map_err(|_| ArchiveSourceError::RESOURCE)?;
-            let (path, entry_bytes) = validate_entry(&frozen.entry, binding)?;
+            let (path, entry_bytes) = validate_entry(
+                &frozen.entry,
+                binding
+            )?;
             metadata_bytes = metadata_bytes
                 .checked_add(entry_bytes)
                 .ok_or(ArchiveSourceError::LIMIT)?;
@@ -481,7 +505,10 @@ impl FrozenArchiveSource {
 
                 Some(FileData {
                     ciphertext,
-                    context: get_context(&frozen.entry, binding)?,
+                    context: get_context(
+                        &frozen.entry,
+                        binding
+                    )?,
                     expected_bytes,
                     expected_digest
                 })

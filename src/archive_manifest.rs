@@ -191,7 +191,10 @@ fn validate_request(
         }
     }
 
-    if get_components(projection.virtual_prefix, MAX_PREFIX_DEPTH)?.is_empty() {
+    if get_components(
+        projection.virtual_prefix,
+        MAX_PREFIX_DEPTH
+    )?.is_empty() {
         return Err(ArchiveManifestError::INVALID);
     }
 
@@ -208,9 +211,15 @@ pub fn verify_snapshot<S: IndexedFull>(
     limits: ArchiveManifestLimits,
     guard: &StageGuard
 ) -> Result<ArchiveManifestReport, ArchiveManifestError> {
-    validate_request(&projection, limits)?;
+    validate_request(
+        &projection,
+        limits
+    )?;
     guard.check().map_err(|_| ArchiveManifestError::RESOURCE)?;
-    let prefix = get_components(projection.virtual_prefix, MAX_PREFIX_DEPTH)?;
+    let prefix = get_components(
+        projection.virtual_prefix,
+        MAX_PREFIX_DEPTH
+    )?;
     let root = repository
         .node_from_snapshot_and_path(snapshot, "")
         .map_err(|_| ArchiveManifestError::ENGINE)?;
@@ -221,7 +230,10 @@ pub fn verify_snapshot<S: IndexedFull>(
 
     let options = LsOptions::default();
     let listing = repository
-        .ls(&root, &options)
+        .ls(
+            &root,
+            &options
+        )
         .map_err(|_| ArchiveManifestError::ENGINE)?;
     let mut physical_count = 0_u64;
     let mut logical_count = 0_u64;
@@ -245,7 +257,10 @@ pub fn verify_snapshot<S: IndexedFull>(
             return Err(ArchiveManifestError::LIMIT);
         }
 
-        let components = get_components(&path, prefix.len() + 1 + limits.max_depth)?;
+        let components = get_components(
+            &path,
+            prefix.len() + 1 + limits.max_depth
+        )?;
 
         if components.is_empty() {
             if !node.is_dir() || !synthetic.insert(path.clone()) {
@@ -256,7 +271,10 @@ pub fn verify_snapshot<S: IndexedFull>(
         }
 
         let name = node.name();
-        let name_components = get_components(Path::new(&name), 1)?;
+        let name_components = get_components(
+            Path::new(&name),
+            1
+        )?;
 
         if name_components.len() != 1 || components.last().copied() != Some(name.as_ref()) {
             return Err(ArchiveManifestError::INVALID);
@@ -297,7 +315,10 @@ pub fn verify_snapshot<S: IndexedFull>(
         let mut path_bytes = 0_usize;
 
         for component in native_path {
-            let encoded = encode_component(component, encoding)?;
+            let encoded = encode_component(
+                component,
+                encoding
+            )?;
             path_bytes = path_bytes
                 .checked_add(encoded.len())
                 .ok_or(ArchiveManifestError::LIMIT)?;
@@ -353,7 +374,11 @@ pub fn verify_snapshot<S: IndexedFull>(
                 let length = (node.meta.size - offset).min(READ_BYTES as u64) as usize;
                 let position = usize::try_from(offset).map_err(|_| ArchiveManifestError::LIMIT)?;
                 let bytes = repository
-                    .read_file_at(&opened, position, length)
+                    .read_file_at(
+                        &opened,
+                        position,
+                        length
+                    )
                     .map_err(|_| ArchiveManifestError::ENGINE)?;
 
                 if bytes.is_empty() || bytes.len() > length {
@@ -370,7 +395,11 @@ pub fn verify_snapshot<S: IndexedFull>(
             let position = usize::try_from(offset).map_err(|_| ArchiveManifestError::LIMIT)?;
 
             if !repository
-                .read_file_at(&opened, position, 1)
+                .read_file_at(
+                    &opened,
+                    position,
+                    1
+                )
                 .map_err(|_| ArchiveManifestError::ENGINE)?
                 .is_empty()
             {

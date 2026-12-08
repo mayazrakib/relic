@@ -141,7 +141,10 @@ fn create_sorter(
 ) -> EncryptedManifestSort {
     let runs = root.join("runs");
     fs::create_dir_all(&runs).unwrap();
-    fs::set_permissions(&runs, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &runs,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
 
     EncryptedManifestSort::create(
         &runs,
@@ -221,7 +224,10 @@ fn create_snapshot(
         .unwrap();
     let options = RepositoryOptions::default().no_cache(true);
     let credentials = Credentials::password("test-only-password");
-    let repository = Repository::new(&options, &backends)
+    let repository = Repository::new(
+        &options,
+        &backends
+    )
         .unwrap()
         .init(
             &credentials,
@@ -243,7 +249,10 @@ fn create_snapshot(
         .unwrap();
     drop(source);
     drop(repository);
-    let repository = Repository::new(&options, &backends)
+    let repository = Repository::new(
+        &options,
+        &backends
+    )
         .unwrap()
         .open(&credentials)
         .unwrap()
@@ -271,7 +280,10 @@ fn verify_capture(
             virtual_prefix: Path::new("sources"),
             source_encodings: &sources
         },
-        &mut create_sorter(root, &guard),
+        &mut create_sorter(
+            root,
+            &guard
+        ),
         get_limits(),
         &guard
     )
@@ -284,8 +296,17 @@ fn verifies_complete_frozen_archive_and_multirecord_file_content() {
     let medium: Vec<u8> = (0..131_089).map(|index| (index % 251) as u8).collect();
     inputs.push(create_input(&["medium"], Some(&medium)));
     let expected = get_expected(&inputs);
-    let (repository, snapshot) = create_snapshot(directory.path(), inputs, false);
-    let report = verify_capture(directory.path(), &repository, &snapshot, &expected).unwrap();
+    let (repository, snapshot) = create_snapshot(
+        directory.path(),
+        inputs,
+        false
+    );
+    let report = verify_capture(
+        directory.path(),
+        &repository,
+        &snapshot,
+        &expected
+    ).unwrap();
     assert_eq!(report.manifest, expected);
     assert_eq!(report.file_count, 3);
     assert_eq!(
@@ -299,7 +320,11 @@ fn rejects_sdk_success_after_corrupt_source_file_is_skipped() {
     let directory = tempfile::tempdir().unwrap();
     let inputs = get_inputs();
     let expected = get_expected(&inputs);
-    let (repository, snapshot) = create_snapshot(directory.path(), inputs, true);
+    let (repository, snapshot) = create_snapshot(
+        directory.path(),
+        inputs,
+        true
+    );
     repository
         .check(CheckOptions::default().read_data(true))
         .unwrap()
@@ -335,7 +360,11 @@ fn rejects_missing_extra_renamed_and_changed_archive_entries() {
             _ => unreachable!()
         }
 
-        let (repository, snapshot) = create_snapshot(directory.path(), inputs, false);
+        let (repository, snapshot) = create_snapshot(
+            directory.path(),
+            inputs,
+            false
+        );
         assert!(
             verify_capture(directory.path(), &repository, &snapshot, &expected).is_err(),
             "{fault}"
@@ -348,7 +377,11 @@ fn rejects_wrong_mapping_metadata_expectation_limits_and_cancellation() {
     let directory = tempfile::tempdir().unwrap();
     let inputs = get_inputs();
     let expected = get_expected(&inputs);
-    let (repository, snapshot) = create_snapshot(directory.path(), inputs.clone(), false);
+    let (repository, snapshot) = create_snapshot(
+        directory.path(),
+        inputs.clone(),
+        false
+    );
     let binding = get_binding();
     let guard = StageGuard::default();
     for wrong_sources in [
@@ -411,7 +444,10 @@ fn rejects_wrong_mapping_metadata_expectation_limits_and_cancellation() {
         )
         .is_err()
     );
-    let mut sorter = create_sorter(directory.path(), &guard);
+    let mut sorter = create_sorter(
+        directory.path(),
+        &guard
+    );
     guard.cancellation.cancel();
     assert!(matches!(
         verify_snapshot(
@@ -438,12 +474,24 @@ fn independently_recovers_standard_archive_from_encrypted_frozen_source() {
     let directory = tempfile::tempdir().unwrap();
     let inputs = get_inputs();
     let expected = get_expected(&inputs);
-    let (repository, snapshot) = create_snapshot(directory.path(), inputs, false);
-    verify_capture(directory.path(), &repository, &snapshot, &expected).unwrap();
+    let (repository, snapshot) = create_snapshot(
+        directory.path(),
+        inputs,
+        false
+    );
+    verify_capture(
+        directory.path(),
+        &repository,
+        &snapshot,
+        &expected
+    ).unwrap();
     drop(repository);
     let password = directory.path().join("password");
     fs::write(&password, b"test-only-password\n").unwrap();
-    fs::set_permissions(&password, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::set_permissions(
+        &password,
+        fs::Permissions::from_mode(0o600)
+    ).unwrap();
     let archive = Archive {
         executable: executable.into(),
         repository: directory.path().join("repository"),
@@ -453,7 +501,10 @@ fn independently_recovers_standard_archive_from_encrypted_frozen_source() {
     archive.check().unwrap();
     let restored = directory.path().join("independent_restore");
     archive
-        .restore(snapshot.id.to_hex().as_str(), &restored)
+        .restore(
+            snapshot.id.to_hex().as_str(),
+            &restored
+        )
         .unwrap();
     assert_eq!(
         fs::read(restored.join("sources/documents/folder/data.txt")).unwrap(),
@@ -529,7 +580,10 @@ fn create_malformed_snapshot(
         .unwrap();
     let options = RepositoryOptions::default().no_cache(true);
     let credentials = Credentials::password("test-only-password");
-    let repository = Repository::new(&options, &backends)
+    let repository = Repository::new(
+        &options,
+        &backends
+    )
         .unwrap()
         .init(
             &credentials,
@@ -550,7 +604,10 @@ fn create_malformed_snapshot(
         )
         .unwrap();
     drop(repository);
-    let repository = Repository::new(&options, &backends)
+    let repository = Repository::new(
+        &options,
+        &backends
+    )
         .unwrap()
         .open(&credentials)
         .unwrap()
@@ -569,7 +626,10 @@ fn rejects_native_nodes_with_inconsistent_declared_and_stored_sizes() {
             content: content.to_vec(),
             has_extra_source: false
         };
-        let (repository, snapshot) = create_malformed_snapshot(directory.path(), &source);
+        let (repository, snapshot) = create_malformed_snapshot(
+            directory.path(),
+            &source
+        );
         let node = repository
             .node_from_snapshot_and_path(&snapshot, "sources/documents/data.txt")
             .unwrap();
@@ -582,7 +642,10 @@ fn rejects_native_nodes_with_inconsistent_declared_and_stored_sizes() {
         let mut expected_bytes = content.to_vec();
         expected_bytes.resize(declared_bytes as usize, b'_');
         let expected = get_expected(&[
-            create_input(&[], None),
+            create_input(
+                &[],
+                None
+            ),
             create_input(&["data.txt"], Some(&expected_bytes))
         ]);
         assert!(
@@ -601,7 +664,10 @@ fn rejects_unexpected_native_source_namespace() {
         content: content.to_vec(),
         has_extra_source: true
     };
-    let (repository, snapshot) = create_malformed_snapshot(directory.path(), &source);
+    let (repository, snapshot) = create_malformed_snapshot(
+        directory.path(),
+        &source
+    );
     assert!(
         repository
             .node_from_snapshot_and_path(&snapshot, "sources/intruder")
@@ -609,7 +675,10 @@ fn rejects_unexpected_native_source_namespace() {
             .is_dir()
     );
     let expected = get_expected(&[
-        create_input(&[], None),
+        create_input(
+            &[],
+            None
+        ),
         create_input(&["data.txt"], Some(content))
     ]);
     assert!(verify_capture(directory.path(), &repository, &snapshot, &expected).is_err());

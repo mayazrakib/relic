@@ -73,7 +73,10 @@ fn resolve_endpoint(path: &Path) -> LocalEndpoint {
 
 fn create_private_directory(path: &Path) {
     fs::create_dir(path).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        path,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
 }
 
 fn run_with_verifier<T>(
@@ -82,7 +85,12 @@ fn run_with_verifier<T>(
     guard: &StageGuard,
     operation: impl FnOnce(&mut PayloadVerification<'_>) -> T
 ) -> T {
-    let mut sorter = EncryptedManifestSort::create(runs, key, get_sort_limits(), guard).unwrap();
+    let mut sorter = EncryptedManifestSort::create(
+        runs,
+        key,
+        get_sort_limits(),
+        guard
+    ).unwrap();
     let mut verification = PayloadVerification {
         key_ref: "key_1",
         key,
@@ -113,7 +121,10 @@ impl Fixture {
     fn create_with_content(content: &[u8]) -> Self {
         let directory = tempfile::tempdir().unwrap();
         let root = fs::canonicalize(directory.path()).unwrap();
-        fs::set_permissions(&root, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::set_permissions(
+            &root,
+            fs::Permissions::from_mode(0o700)
+        ).unwrap();
         let runs = root.join("runs");
         let source = root.join("source");
         let storage = root.join("storage");
@@ -125,7 +136,10 @@ impl Fixture {
         fs::write(source.join("nested/data"), content).unwrap();
         fs::write(source.join("empty"), b"").unwrap();
         let guard = StageGuard::default();
-        let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+        let pool = ResourcePool::new(
+            ResourceClass::BALANCED,
+            8
+        );
         let job = pool.admit_job("job_1", &guard).unwrap();
         let permit = job
             .reserve_stage(
@@ -172,12 +186,27 @@ impl Fixture {
             key_ref: "key_1".into()
         };
         let mut manifest_stage = artifacts
-            .begin(&mut state, &manifest, get_spool_limits(), &guard)
+            .begin(
+                &mut state,
+                &manifest,
+                get_spool_limits(),
+                &guard
+            )
             .unwrap();
         let payload_stage = artifacts
-            .begin_payload(&mut state, &payload, get_spool_limits(), &guard)
+            .begin_payload(
+                &mut state,
+                &payload,
+                get_spool_limits(),
+                &guard
+            )
             .unwrap();
-        let sorter = EncryptedManifestSort::create(&runs, &key, get_sort_limits(), &guard).unwrap();
+        let sorter = EncryptedManifestSort::create(
+            &runs,
+            &key,
+            get_sort_limits(),
+            &guard
+        ).unwrap();
         let sink = PayloadCapture::new(
             sorter,
             payload_stage,
@@ -220,7 +249,11 @@ impl Fixture {
             .unwrap();
         drop(sorter);
         run_with_verifier(&runs, &key, &guard, |verification| {
-            artifacts.commit_payload(captured.destination, &mut state, verification)
+            artifacts.commit_payload(
+                captured.destination,
+                &mut state,
+                verification
+            )
         })
         .unwrap();
         drop(source_endpoint);
@@ -403,7 +436,12 @@ fn restores_multirecord_payload_without_whole_file_buffers() {
         |verification| {
             fixture
                 .restore
-                .publish(stage, &mut fixture.state, &fixture.artifacts, verification)
+                .publish(
+                    stage,
+                    &mut fixture.state,
+                    &fixture.artifacts,
+                    verification
+                )
         }
     )
     .unwrap();
@@ -686,7 +724,12 @@ fn reconciles_absent_prepared_intent_and_rejects_replaced_final_tree() {
         |verification| {
             fixture
                 .restore
-                .publish(stage, &mut fixture.state, &fixture.artifacts, verification)
+                .publish(
+                    stage,
+                    &mut fixture.state,
+                    &fixture.artifacts,
+                    verification
+                )
         }
     )
     .unwrap();

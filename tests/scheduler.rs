@@ -13,9 +13,17 @@ fn date(
     hour: u32,
     minute: u32
 ) -> chrono::NaiveDateTime {
-    NaiveDate::from_ymd_opt(year, month, day)
+    NaiveDate::from_ymd_opt(
+        year,
+        month,
+        day
+    )
         .unwrap()
-        .and_hms_opt(hour, minute, 0)
+        .and_hms_opt(
+            hour,
+            minute,
+            0
+        )
         .unwrap()
 }
 
@@ -34,9 +42,27 @@ fn projector() -> CalendarProjection {
 #[test]
 fn sydney_gap_retains_distinct_nominal_identities() {
     let schedule = CronSchedule::parse("0,30 2 * * *").unwrap();
-    let start = date(2026, 10, 4, 2, 0);
-    let end = date(2026, 10, 4, 3, 0);
-    let projection = projector().project(&schedule, start, end, 60, 10).unwrap();
+    let start = date(
+        2026,
+        10,
+        4,
+        2,
+        0
+    );
+    let end = date(
+        2026,
+        10,
+        4,
+        3,
+        0
+    );
+    let projection = projector().project(
+        &schedule,
+        start,
+        end,
+        60,
+        10
+    ).unwrap();
     assert_eq!(projection.len(), 2);
     assert_eq!(
         projection[0].intended_utc_instant,
@@ -65,8 +91,20 @@ fn sydney_fold_and_catch_up() {
     let results = projector
         .project(
             &schedule,
-            date(2026, 4, 5, 2, 0),
-            date(2026, 4, 5, 3, 0),
+            date(
+                2026,
+                4,
+                5,
+                2,
+                0
+            ),
+            date(
+                2026,
+                4,
+                5,
+                3,
+                0
+            ),
             60,
             10
         )
@@ -113,8 +151,20 @@ fn cron_day_union_leap_day_and_bounds() {
 #[test]
 fn limits_and_fold_choices_are_explicit() {
     let cron = CronSchedule::parse("* * * * *").unwrap();
-    let start = date(2026, 1, 1, 0, 0);
-    let end = date(2026, 1, 1, 0, 2);
+    let start = date(
+        2026,
+        1,
+        1,
+        0,
+        0
+    );
+    let end = date(
+        2026,
+        1,
+        1,
+        0,
+        2
+    );
     assert!(matches!(
         projector().project(&cron, start, end, 2, 1),
         Err(ScheduleError::ResultLimitExceeded)
@@ -123,7 +173,25 @@ fn limits_and_fold_choices_are_explicit() {
     let mut second = projector();
     second.fold_policy = FoldPolicy::SECOND;
     let results = second
-        .project(&fold, date(2026, 4, 5, 2, 0), date(2026, 4, 5, 3, 0), 60, 1)
+        .project(
+            &fold,
+            date(
+                2026,
+                4,
+                5,
+                2,
+                0
+            ),
+            date(
+                2026,
+                4,
+                5,
+                3,
+                0
+            ),
+            60,
+            1
+        )
         .unwrap();
     assert_eq!(results[0].fold_ordinal, 1);
     let selected = select_catch_up(

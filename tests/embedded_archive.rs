@@ -16,7 +16,10 @@ fn find_file(
         let path = entry.path();
 
         if path.is_dir() {
-            if let Some(found) = find_file(&path, name) {
+            if let Some(found) = find_file(
+                &path,
+                name
+            ) {
                 return Some(found);
             }
         } else if entry.file_name() == name {
@@ -43,7 +46,10 @@ fn restores_embedded_archive_content_and_mode() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&password, fs::Permissions::from_mode(0o600)).unwrap();
+        fs::set_permissions(
+            &password,
+            fs::Permissions::from_mode(0o600)
+        ).unwrap();
         fs::set_permissions(source.join("tiny"), fs::Permissions::from_mode(0o640)).unwrap();
     }
     let snapshot = run_local_proof(
@@ -90,7 +96,10 @@ fn independently_recovers_embedded_archive_without_source() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&password, fs::Permissions::from_mode(0o600)).unwrap();
+        fs::set_permissions(
+            &password,
+            fs::Permissions::from_mode(0o600)
+        ).unwrap();
         fs::set_permissions(
             source.join("recoverable"),
             fs::Permissions::from_mode(0o640)
@@ -98,7 +107,12 @@ fn independently_recovers_embedded_archive_without_source() {
         .unwrap();
     }
 
-    let snapshot = run_local_proof(&repository, &source, &engine_restore, &password).unwrap();
+    let snapshot = run_local_proof(
+        &repository,
+        &source,
+        &engine_restore,
+        &password
+    ).unwrap();
     fs::remove_dir_all(&source).unwrap();
     fs::remove_dir_all(&engine_restore).unwrap();
     let archive = Archive {
@@ -109,7 +123,10 @@ fn independently_recovers_embedded_archive_without_source() {
     };
     archive.check().unwrap();
     let independent = temporary.path().join("independent");
-    archive.restore(&snapshot, &independent).unwrap();
+    archive.restore(
+        &snapshot,
+        &independent
+    ).unwrap();
     let recovered =
         find_file(&independent, "recoverable").expect("independent restore missing file");
     assert_eq!(

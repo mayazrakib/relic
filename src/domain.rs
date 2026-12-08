@@ -377,7 +377,10 @@ impl Occurrence {
                 return Err(DomainError::IdempotencyConflict);
             }
         } else {
-            self.bindings.insert(destination.clone(), binding);
+            self.bindings.insert(
+                destination.clone(),
+                binding
+            );
         }
 
         Ok(())

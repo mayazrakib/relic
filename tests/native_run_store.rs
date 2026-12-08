@@ -132,7 +132,10 @@ fn get_binding(
 
 fn get_private_directory() -> tempfile::TempDir {
     let directory = tempfile::tempdir().unwrap();
-    fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        directory.path(),
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     directory
 }
 
@@ -147,13 +150,20 @@ fn prepares_private_layout_and_replays_without_replacing_it() {
     let root = fs::canonicalize(directory.path()).unwrap();
     let native = root.join("native");
     fs::create_dir(&native).unwrap();
-    fs::set_permissions(&native, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &native,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let mut state = StateStore::open(&root.join("state")).unwrap();
     create_sealed_stage(&mut state);
     let store = create_store(&native);
     let binding = get_binding(&store, "run_1");
     let result = store
-        .prepare(&mut state, &binding, &StageGuard::default())
+        .prepare(
+            &mut state,
+            &binding,
+            &StageGuard::default()
+        )
         .unwrap();
     assert_eq!(result.effect_state, "ready");
     let container = native.join("native_run_1");
@@ -207,7 +217,10 @@ fn preserves_unknown_preexisting_container_and_rejects_unsealed_source() {
     let root = fs::canonicalize(directory.path()).unwrap();
     let native = root.join("native");
     fs::create_dir(&native).unwrap();
-    fs::set_permissions(&native, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &native,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let mut state = StateStore::open(&root.join("state")).unwrap();
     create_sealed_capture(&mut state);
     state.prepare_archive_stage(&get_stage("stage_1")).unwrap();
@@ -254,13 +267,20 @@ fn rejects_replaced_owner_and_extra_layout_entries() {
         let root = fs::canonicalize(directory.path()).unwrap();
         let native = root.join("native");
         fs::create_dir(&native).unwrap();
-        fs::set_permissions(&native, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::set_permissions(
+            &native,
+            fs::Permissions::from_mode(0o700)
+        ).unwrap();
         let mut state = StateStore::open(&root.join("state")).unwrap();
         create_sealed_stage(&mut state);
         let store = create_store(&native);
         let binding = get_binding(&store, "run_1");
         store
-            .prepare(&mut state, &binding, &StageGuard::default())
+            .prepare(
+                &mut state,
+                &binding,
+                &StageGuard::default()
+            )
             .unwrap();
         let container = native.join("native_run_1");
         match scenario {
@@ -281,7 +301,10 @@ fn rejects_replaced_owner_and_extra_layout_entries() {
                 let original = container.join("repository");
                 fs::rename(&original, native.join("retained_repository")).unwrap();
                 fs::create_dir(&original).unwrap();
-                fs::set_permissions(&original, fs::Permissions::from_mode(0o700)).unwrap();
+                fs::set_permissions(
+                    &original,
+                    fs::Permissions::from_mode(0o700)
+                ).unwrap();
             }
             _ => unreachable!()
         }
@@ -308,7 +331,10 @@ fn reconciles_recorded_staging_without_running_a_worker() {
     let root = fs::canonicalize(directory.path()).unwrap();
     let native = root.join("native");
     fs::create_dir(&native).unwrap();
-    fs::set_permissions(&native, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &native,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let state_path = root.join("state");
     let mut state = StateStore::open(&state_path).unwrap();
     create_sealed_stage(&mut state);
@@ -350,12 +376,18 @@ fn reconciles_recorded_staging_without_running_a_worker() {
         .unwrap();
     let container = native.join("native_run_1");
     fs::create_dir(&container).unwrap();
-    fs::set_permissions(&container, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &container,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     state
         .mark_native_staging("run_1", &get_identity(&container))
         .unwrap();
     let guard = StageGuard::default();
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    );
     let job = pool.admit_job("job", &guard).unwrap();
     let key = Zeroizing::new([7u8; 32]);
     let execution = NativeRunExecution {
@@ -400,7 +432,10 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
     let root = fs::canonicalize(directory.path()).unwrap();
     let native = root.join("native");
     fs::create_dir(&native).unwrap();
-    fs::set_permissions(&native, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &native,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let state_path = root.join("state");
     let mut state = StateStore::open(&state_path).unwrap();
     create_sealed_stage(&mut state);
@@ -408,14 +443,24 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
     let other_store = create_store(&native);
     let binding = get_binding(&store, "run_1");
     store
-        .prepare(&mut state, &binding, &StageGuard::default())
+        .prepare(
+            &mut state,
+            &binding,
+            &StageGuard::default()
+        )
         .unwrap();
     let scripts = root.join("worker_scripts");
     fs::create_dir(&scripts).unwrap();
-    fs::set_permissions(&scripts, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &scripts,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let script = scripts.join("worker.py");
     fs::write(&script, "#!/usr/bin/python3\nimport json,sys,time\nfrom pathlib import Path\nraw=sys.stdin.buffer.read()\nassert len(raw)>=4 and int.from_bytes(raw[:4],'big')==len(raw)-4\nrequest=json.loads(raw[4:])\nmember=next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))\n(Path(request['scratch_dir'])/'membership').write_text(member)\ntime.sleep(15)\n").unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &script,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let marker = native.join("native_run_1/scratch/membership");
     let observer = std::thread::spawn(move || {
         let deadline = Instant::now() + Duration::from_secs(3);
@@ -434,7 +479,10 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
                         .unwrap()
                         .starts_with("worker_")
                 );
-                fs::set_permissions(&control, fs::Permissions::from_mode(0o000)).unwrap();
+                fs::set_permissions(
+                    &control,
+                    fs::Permissions::from_mode(0o000)
+                ).unwrap();
                 return control;
             }
             assert!(
@@ -445,7 +493,10 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
         }
     });
     let guard = StageGuard::default();
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    );
     let job = pool.admit_job("job", &guard).unwrap();
     let key = Zeroizing::new([7u8; 32]);
     let execution = NativeRunExecution {
@@ -475,7 +526,10 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
     };
     let result = store.execute(&mut state, "run_1", &execution);
     let control = observer.join().unwrap();
-    fs::set_permissions(&control, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::set_permissions(
+        &control,
+        fs::Permissions::from_mode(0o600)
+    ).unwrap();
     assert!(matches!(result, Err(NativeRunError::OUTCOME_UNKNOWN)));
     assert_eq!(
         state.get_native_run("run_1").unwrap().unwrap().effect_state,
@@ -508,7 +562,10 @@ fn legacy_unrecorded_running_and_unknown_runs_require_reconciliation() {
         let root = fs::canonicalize(directory.path()).unwrap();
         let native = root.join("native");
         fs::create_dir(&native).unwrap();
-        fs::set_permissions(&native, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::set_permissions(
+            &native,
+            fs::Permissions::from_mode(0o700)
+        ).unwrap();
         let state_path = root.join("state");
         let mut state = StateStore::open(&state_path).unwrap();
         create_sealed_stage(&mut state);
@@ -528,7 +585,10 @@ fn legacy_unrecorded_running_and_unknown_runs_require_reconciliation() {
         db.execute("UPDATE native_runs SET scope_protocol=0,operation_token=NULL,worker_identity=NULL WHERE run_id='run_1'", []).unwrap();
         drop(db);
         let guard = StageGuard::default();
-        let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+        let pool = ResourcePool::new(
+            ResourceClass::BALANCED,
+            8
+        );
         let job = pool.admit_job("job", &guard).unwrap();
         let key = Zeroizing::new([7u8; 32]);
         let execution = NativeRunExecution {
@@ -580,7 +640,10 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
     let root = fs::canonicalize(directory.path()).unwrap();
     let native = root.join("native");
     fs::create_dir(&native).unwrap();
-    fs::set_permissions(&native, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &native,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let state_path = root.join("state");
     let mut state = StateStore::open(&state_path).unwrap();
     create_sealed_stage(&mut state);
@@ -615,11 +678,17 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
     let container = native.join("native_run_1");
     let markers = root.join("markers");
     fs::create_dir(&markers).unwrap();
-    fs::set_permissions(&markers, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &markers,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let marker = markers.join("locked");
     let script = root.join("orphan.py");
     fs::write(&script, format!("#!/usr/bin/python3\nimport fcntl,time\nf=open({:?},'r')\nfcntl.flock(f,fcntl.LOCK_EX)\nopen({:?},'w').write('locked')\ntime.sleep(30)\n", container.join("owner.lock").to_str().unwrap(), marker.to_str().unwrap())).unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &script,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let (bound_tx, bound_rx) = mpsc::channel();
     let worker_state = state_path.clone();
     let worker_container = container.clone();
@@ -656,7 +725,10 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
         std::thread::sleep(Duration::from_millis(10));
     }
     assert!(marker.exists());
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    );
     let job = pool.admit_job("job", &guard).unwrap();
     let key = Zeroizing::new([7u8; 32]);
     let execution = NativeRunExecution {

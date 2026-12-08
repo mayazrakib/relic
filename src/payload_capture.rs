@@ -321,7 +321,13 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
     ) -> Result<Self, PayloadError> {
         check_limits(limits)?;
         let context = get_context(binding)?;
-        let mut writer = EncryptedSpoolWriter::new(destination, key, &context, limits.spool, guard)
+        let mut writer = EncryptedSpoolWriter::new(
+            destination,
+            key,
+            &context,
+            limits.spool,
+            guard
+        )
             .map_err(PayloadError::ENCRYPTED)?;
         writer.write_all(DOMAIN)?;
 
@@ -373,7 +379,11 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
             path: path.to_vec(),
             size_bytes: size_bytes.to_string()
         };
-        check_file(&header, &self.capture_id, self.limits)?;
+        check_file(
+            &header,
+            &self.capture_id,
+            self.limits
+        )?;
         let total = self
             .summary
             .payload_bytes
@@ -384,7 +394,11 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
             return Err(PayloadError::LIMIT);
         }
 
-        write_frame(&mut self.writer, FILE, &header)?;
+        write_frame(
+            &mut self.writer,
+            FILE,
+            &header
+        )?;
         self.active = Some(ActiveFile {
             header,
             size_bytes,
@@ -422,7 +436,11 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
         entry: &ManifestEntry
     ) -> Result<(), PayloadError> {
         self.check_live()?;
-        check_entry(entry, &self.capture_id, self.limits.max_depth)?;
+        check_entry(
+            entry,
+            &self.capture_id,
+            self.limits.max_depth
+        )?;
 
         if entry.kind == "file" {
             let file = self.active.take().ok_or(PayloadError::INVALID)?;
@@ -434,7 +452,11 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
                 return Err(PayloadError::INVALID);
             }
 
-            write_frame(&mut self.writer, FILE_END, entry)?;
+            write_frame(
+                &mut self.writer,
+                FILE_END,
+                entry
+            )?;
             self.summary.file_count = self
                 .summary
                 .file_count
@@ -450,10 +472,17 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
                 return Err(PayloadError::INVALID);
             }
 
-            write_frame(&mut self.writer, DIRECTORY, entry)?;
+            write_frame(
+                &mut self.writer,
+                DIRECTORY,
+                entry
+            )?;
         }
 
-        count_entry(&mut self.summary, self.limits)?;
+        count_entry(
+            &mut self.summary,
+            self.limits
+        )?;
 
         Ok(())
     }
@@ -465,7 +494,11 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
             return Err(PayloadError::INVALID);
         }
 
-        write_frame(&mut self.writer, END, &SummaryFrame::from(&self.summary))?;
+        write_frame(
+            &mut self.writer,
+            END,
+            &SummaryFrame::from(&self.summary)
+        )?;
         let destination = self.writer.finish().map_err(PayloadError::ENCRYPTED)?;
 
         Ok(CapturedPayload {
@@ -483,7 +516,11 @@ impl<S: ManifestSink, W: Write> ManifestSink for PayloadCapture<S, W> {
         path: &[String],
         size_bytes: u64
     ) -> Result<(), ScanError> {
-        let result = self.start_file(source_id, path, size_bytes);
+        let result = self.start_file(
+            source_id,
+            path,
+            size_bytes
+        );
         self.is_failed |= result.is_err();
 
         result.map_err(ScanError::PAYLOAD)
@@ -523,7 +560,13 @@ pub fn visit_payload<R: Read, V: PayloadVisitor>(
 ) -> Result<PayloadSummary, PayloadError> {
     check_limits(limits)?;
     let context = get_context(binding)?;
-    let mut reader = EncryptedSpoolReader::new(source, key, &context, limits.spool, guard)
+    let mut reader = EncryptedSpoolReader::new(
+        source,
+        key,
+        &context,
+        limits.spool,
+        guard
+    )
         .map_err(PayloadError::ENCRYPTED)?;
     let mut domain = [0; DOMAIN.len()];
     reader.read_exact(&mut domain)?;
@@ -559,9 +602,16 @@ pub fn visit_payload<R: Read, V: PayloadVisitor>(
                 return Ok(summary);
             }
             DIRECTORY => {
-                count_entry(&mut summary, limits)?;
+                count_entry(
+                    &mut summary,
+                    limits
+                )?;
                 let entry: ManifestEntry = read_frame(&mut reader)?;
-                check_entry(&entry, &binding.capture_id, limits.max_depth)?;
+                check_entry(
+                    &entry,
+                    &binding.capture_id,
+                    limits.max_depth
+                )?;
 
                 if entry.kind != "directory" {
                     return Err(PayloadError::INVALID);
@@ -570,9 +620,16 @@ pub fn visit_payload<R: Read, V: PayloadVisitor>(
                 visitor.finish_entry(&entry)?;
             }
             FILE => {
-                count_entry(&mut summary, limits)?;
+                count_entry(
+                    &mut summary,
+                    limits
+                )?;
                 let header: PayloadFile = read_frame(&mut reader)?;
-                let size_bytes = check_file(&header, &binding.capture_id, limits)?;
+                let size_bytes = check_file(
+                    &header,
+                    &binding.capture_id,
+                    limits
+                )?;
                 let total = summary
                     .payload_bytes
                     .checked_add(size_bytes)
@@ -602,7 +659,11 @@ pub fn visit_payload<R: Read, V: PayloadVisitor>(
                 }
 
                 let entry: ManifestEntry = read_frame(&mut reader)?;
-                check_entry(&entry, &binding.capture_id, limits.max_depth)?;
+                check_entry(
+                    &entry,
+                    &binding.capture_id,
+                    limits.max_depth
+                )?;
 
                 if entry.kind != "file"
                     || header != get_header(&entry)?

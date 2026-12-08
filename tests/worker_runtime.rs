@@ -27,7 +27,10 @@ fn create_script(
 ) -> PathBuf {
     let path = root.join("worker.py");
     fs::write(&path, format!("#!/usr/bin/python3\n{code}\n")).unwrap();
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &path,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     path
 }
 
@@ -174,7 +177,10 @@ fn denies_cgroup_escape_network_namespace_and_ungranted_file_access() {
         "from pathlib import Path\nimport ctypes,os,socket\nlibc=ctypes.CDLL(None,use_errno=True)\nmember=next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))\nroot=Path('/sys/fs/cgroup')/member.lstrip('/')\nfor target,value in [(root.parent/'supervisor'/'cgroup.procs',str(os.getpid())),(root/'memory.max','max')]:\n    try:\n        target.write_text(value)\n        raise RuntimeError('cgroup escape permitted')\n    except PermissionError:\n        pass\nfor family in [socket.AF_UNIX,socket.AF_INET]:\n    try:\n        socket.socket(family,socket.SOCK_STREAM)\n        raise RuntimeError('socket permitted')\n    except PermissionError:\n        pass\nassert libc.syscall(272,0x10000000)==-1 and ctypes.get_errno()==1\ntry:\n    Path({:?}).read_bytes()\n    raise RuntimeError('ungranted read permitted')\nexcept PermissionError:\n    pass\ntry:\n    os.chmod(root/'cgroup.kill',0)\n    raise RuntimeError('cgroup metadata change permitted')\nexcept PermissionError:\n    pass\nprint('restrictions verified')",
         secret.to_str().unwrap()
     );
-    let script = create_script(directory.path(), &code);
+    let script = create_script(
+        directory.path(),
+        &code
+    );
     let output =
         execute_worker(&script, b"", &[], &[], get_limits(), &StageGuard::default()).unwrap();
     assert_eq!(output.stdout, b"restrictions verified\n");
@@ -188,7 +194,10 @@ fn grants_repository_writes_while_preserving_readonly_sources() {
     let repository = directory.path().join("repository");
     for path in [&source, &repository] {
         fs::create_dir(path).unwrap();
-        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::set_permissions(
+            path,
+            fs::Permissions::from_mode(0o700)
+        ).unwrap();
     }
     fs::write(source.join("selected"), b"selected bytes").unwrap();
     let code = format!(
@@ -196,7 +205,10 @@ fn grants_repository_writes_while_preserving_readonly_sources() {
         source.to_str().unwrap(),
         repository.to_str().unwrap()
     );
-    let script = create_script(directory.path(), &code);
+    let script = create_script(
+        directory.path(),
+        &code
+    );
     let output = execute_worker(
         &script,
         b"",
@@ -219,13 +231,19 @@ fn grants_repository_writes_while_preserving_readonly_sources() {
 #[ignore = "requires verified delegated Linux cgroup development guard"]
 fn retains_recovery_handle_until_worker_termination_is_proved() {
     let directory = tempfile::tempdir().unwrap();
-    fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        directory.path(),
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let marker = directory.path().join("membership");
     let code = format!(
         "from pathlib import Path\nimport time\nmember=next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))\nPath({:?}).write_text(member)\ntime.sleep(15)",
         marker.to_str().unwrap()
     );
-    let script = create_script(directory.path(), &code);
+    let script = create_script(
+        directory.path(),
+        &code
+    );
     let observer = std::thread::spawn(move || {
         let deadline = Instant::now() + Duration::from_secs(3);
         loop {
@@ -243,7 +261,10 @@ fn retains_recovery_handle_until_worker_termination_is_proved() {
                         .unwrap()
                         .starts_with("worker_")
                 );
-                fs::set_permissions(&control, fs::Permissions::from_mode(0o000)).unwrap();
+                fs::set_permissions(
+                    &control,
+                    fs::Permissions::from_mode(0o000)
+                ).unwrap();
                 return control;
             }
             assert!(
@@ -266,7 +287,10 @@ fn retains_recovery_handle_until_worker_termination_is_proved() {
     );
     let control = observer.join().unwrap();
     // Restore the kill control before any assertions, including a failing result assertion.
-    fs::set_permissions(control, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::set_permissions(
+        control,
+        fs::Permissions::from_mode(0o600)
+    ).unwrap();
     let Err(WorkerError::OUTCOME_UNKNOWN(mut stop)) = result else {
         panic!("expected uncertain termination");
     };

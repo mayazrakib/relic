@@ -93,7 +93,10 @@ impl Fixture {
 
         for directory in [&root, &artifacts, &runs] {
             fs::create_dir_all(directory).unwrap();
-            fs::set_permissions(directory, fs::Permissions::from_mode(0o700)).unwrap();
+            fs::set_permissions(
+                directory,
+                fs::Permissions::from_mode(0o700)
+            ).unwrap();
         }
 
         let store = open_store(&artifacts);
@@ -200,7 +203,12 @@ impl Fixture {
         };
         let mut stage = self
             .store
-            .begin(state, &binding, spool_limits(), &self.guard)
+            .begin(
+                state,
+                &binding,
+                spool_limits(),
+                &self.guard
+            )
             .unwrap();
         let manifest = seal_sorted_manifest(
             sorter,
@@ -222,7 +230,10 @@ impl Fixture {
         state: &mut StateStore
     ) -> PayloadStage<'a> {
         let mut result = self.write_payload(state);
-        self.publish_manifest(state, &mut result.metadata);
+        self.publish_manifest(
+            state,
+            &mut result.metadata
+        );
 
         result.destination
     }
@@ -275,7 +286,10 @@ fn commits_and_reopens_payload_bound_to_sealed_manifest() {
             .effect_state,
         "prepared"
     );
-    let sealed = fixture.commit(stage, &mut state).unwrap();
+    let sealed = fixture.commit(
+        stage,
+        &mut state
+    ).unwrap();
     assert_eq!(sealed.effect_state, "sealed");
     assert_eq!(
         sealed.payload_bytes.as_deref(),
@@ -320,7 +334,10 @@ fn reconciles_pending_linked_and_final_process_boundaries() {
         let final_path = fixture.artifacts.join("payload_one.sealed");
 
         if boundary != "pending" {
-            fs::hard_link(&pending, &final_path).unwrap();
+            fs::hard_link(
+                &pending,
+                &final_path
+            ).unwrap();
         }
 
         if boundary == "final" {
@@ -348,7 +365,10 @@ fn withholds_payload_until_manifest_is_sealed_and_then_recovers() {
     ));
     assert!(!fixture.artifacts.join("payload_one.sealed").exists());
     assert!(fixture.artifacts.join(".payload_one.pending").exists());
-    fixture.publish_manifest(&mut state, &mut result.metadata);
+    fixture.publish_manifest(
+        &mut state,
+        &mut result.metadata
+    );
     assert_eq!(
         fixture.reconcile(&mut state).unwrap().effect_state,
         "sealed"
@@ -433,7 +453,10 @@ fn refuses_wrong_key_reference_key_and_storage_identity_without_mutation() {
 
     let other_root = fixture.root.join("different");
     fs::create_dir(&other_root).unwrap();
-    fs::set_permissions(&other_root, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        &other_root,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     assert!(matches!(
         open_store(&other_root).reconcile_payload(
             &mut state,
@@ -471,14 +494,23 @@ fn preserves_incomplete_or_corrupt_payload_and_conflicting_native_files() {
         match fault {
             "truncate" => {
                 bytes.pop();
-                fs::write(&pending, &bytes).unwrap();
+                fs::write(
+                    &pending,
+                    &bytes
+                ).unwrap();
             }
             "corrupt" => {
                 bytes[35] ^= 1;
-                fs::write(&pending, &bytes).unwrap();
+                fs::write(
+                    &pending,
+                    &bytes
+                ).unwrap();
             }
             "different_inode" => {
-                fs::copy(&pending, &final_path).unwrap();
+                fs::copy(
+                    &pending,
+                    &final_path
+                ).unwrap();
             }
             _ => unreachable!()
         }
@@ -518,10 +550,16 @@ fn refuses_changed_sealed_ciphertext_before_republication() {
     let fixture = Fixture::new();
     let mut state = fixture.open_state();
     let stage = fixture.write_pair(&mut state);
-    let sealed = fixture.commit(stage, &mut state).unwrap();
+    let sealed = fixture.commit(
+        stage,
+        &mut state
+    ).unwrap();
     let pending = fixture.artifacts.join(".payload_one.pending");
     let final_path = fixture.artifacts.join("payload_one.sealed");
-    fs::rename(&final_path, &pending).unwrap();
+    fs::rename(
+        &final_path,
+        &pending
+    ).unwrap();
     let mut replacement = PayloadCapture::new(
         Discard,
         Vec::new(),
@@ -538,7 +576,10 @@ fn refuses_changed_sealed_ciphertext_before_republication() {
     replacement.write_file_chunk(CONTENT).unwrap();
     replacement.append_entry(&entry).unwrap();
     let ciphertext = replacement.finish().unwrap().destination;
-    fs::write(&pending, &ciphertext).unwrap();
+    fs::write(
+        &pending,
+        &ciphertext
+    ).unwrap();
     assert!(matches!(
         fixture.reconcile(&mut state),
         Err(ArtifactStoreError::RECONCILIATION_REQUIRED)

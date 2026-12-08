@@ -116,7 +116,10 @@ fn validates_inputs_and_abandonment() {
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     for id in ["one", "two"] {
         store.bind_capture(&capture(id)).unwrap();
-        store.prepare_payload_artifact(&payload(id, id)).unwrap();
+        store.prepare_payload_artifact(&payload(
+            id,
+            id
+        )).unwrap();
     }
     let page = store.list_pending_payloads("", 1).unwrap();
     assert_eq!(page.len(), 1);
@@ -176,7 +179,10 @@ fn migrates_version_three_capture() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::set_permissions(
+            &path,
+            std::fs::Permissions::from_mode(0o700)
+        ).unwrap();
     }
     let database = path.join("state.sqlite3");
     let connection = rusqlite::Connection::open(&database).unwrap();
@@ -196,7 +202,10 @@ fn migrates_version_three_capture() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&database, std::fs::Permissions::from_mode(0o600)).unwrap();
+        std::fs::set_permissions(
+            &database,
+            std::fs::Permissions::from_mode(0o600)
+        ).unwrap();
     }
     let store = StateStore::open(&path).unwrap();
     assert!(

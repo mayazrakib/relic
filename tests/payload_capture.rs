@@ -163,7 +163,11 @@ fn raw_file(
         })
     );
     output.extend_from_slice(bytes);
-    frame(&mut output, 3, entry);
+    frame(
+        &mut output,
+        3,
+        entry
+    );
     frame(
         &mut output,
         0,
@@ -273,7 +277,11 @@ fn rejects_authenticated_semantic_corruption_and_invalid_counts() {
     wrong_trailer.extend_from_slice(b"good");
     let mut other_entry = entry.clone();
     other_entry.path = vec![URL_SAFE_NO_PAD.encode("other_file")];
-    frame(&mut wrong_trailer, 3, &other_entry);
+    frame(
+        &mut wrong_trailer,
+        3,
+        &other_entry
+    );
     let mut wrong_summary = raw_file(b"good", &entry);
     let position = wrong_summary
         .windows(17)
@@ -497,7 +505,14 @@ fn does_not_finalize_a_failed_destination_or_metadata_sink() {
         .is_err()
     );
     let mut capture =
-        PayloadCapture::new(FailedSink, Vec::new(), &binding(), &key, limits(), &guard).unwrap();
+        PayloadCapture::new(
+            FailedSink,
+            Vec::new(),
+            &binding(),
+            &key,
+            limits(),
+            &guard
+        ).unwrap();
     let entry = file_entry("empty", b"");
     capture.begin_file("documents", &entry.path, 0).unwrap();
     assert!(capture.append_entry(&entry).is_err());
@@ -643,7 +658,10 @@ mod unix {
 
         for path in [&root, &source, &runs, &restored] {
             fs::create_dir_all(path).unwrap();
-            fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+            fs::set_permissions(
+                path,
+                fs::Permissions::from_mode(0o700)
+            ).unwrap();
         }
 
         fs::create_dir(source.join("docs")).unwrap();
@@ -651,7 +669,10 @@ mod unix {
         fs::write(source.join("docs/private_data"), &original).unwrap();
         fs::write(source.join("empty"), b"").unwrap();
         let guard = StageGuard::default();
-        let pool = ResourcePool::new(ResourceClass::BALANCED, 2);
+        let pool = ResourcePool::new(
+            ResourceClass::BALANCED,
+            2
+        );
         let job = pool.admit_job("job_1", &guard).unwrap();
         let reservation = job
             .reserve_stage(
@@ -687,7 +708,10 @@ mod unix {
             .open(&artifact_path)
             .unwrap();
         let capture = PayloadCapture::new(
-            create_sorter(&runs, &guard),
+            create_sorter(
+                &runs,
+                &guard
+            ),
             destination,
             &binding,
             &Zeroizing::new([7; 32]),
@@ -726,7 +750,10 @@ mod unix {
         drop(endpoint);
         fs::remove_dir_all(&source).unwrap();
         assert!(!source.exists());
-        let mut verified_sorter = create_sorter(&runs, &guard);
+        let mut verified_sorter = create_sorter(
+            &runs,
+            &guard
+        );
         let verified = verify_payload(
             File::open(&artifact_path).unwrap(),
             &binding,
@@ -804,7 +831,10 @@ mod unix {
     #[test]
     fn rejects_duplicate_entries_and_wrong_expected_manifest() {
         let directory = tempfile::tempdir().unwrap();
-        fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o700)).unwrap();
+        fs::set_permissions(
+            directory.path(),
+            fs::Permissions::from_mode(0o700)
+        ).unwrap();
         let guard = StageGuard::default();
         let key = Zeroizing::new([7; 32]);
         let entry = file_entry("private_file", b"");
@@ -871,7 +901,11 @@ mod unix {
                 path: &[String],
                 size_bytes: u64
             ) -> Result<(), ScanError> {
-                self.sink.begin_file(source_id, path, size_bytes)
+                self.sink.begin_file(
+                    source_id,
+                    path,
+                    size_bytes
+                )
             }
 
             fn write_file_chunk(
@@ -904,7 +938,10 @@ mod unix {
         let directory = tempfile::tempdir().unwrap();
         let source = fs::canonicalize(directory.path()).unwrap();
         let file_path = source.join("data");
-        fs::write(&file_path, vec![42; 128 * 1024]).unwrap();
+        fs::write(
+            &file_path,
+            vec![42; 128 * 1024]
+        ).unwrap();
         let metadata = fs::metadata(&source).unwrap();
         let endpoint = LocalEndpoint::resolve(
             &source,

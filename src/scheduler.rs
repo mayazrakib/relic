@@ -117,11 +117,31 @@ impl CronSchedule {
         }
 
         Ok(Self {
-            minute: Field::parse(fields[0], 0, 59)?,
-            hour: Field::parse(fields[1], 0, 23)?,
-            day: Field::parse(fields[2], 1, 31)?,
-            month: Field::parse(fields[3], 1, 12)?,
-            weekday: Field::parse(fields[4], 0, 6)?
+            minute: Field::parse(
+                fields[0],
+                0,
+                59
+            )?,
+            hour: Field::parse(
+                fields[1],
+                0,
+                23
+            )?,
+            day: Field::parse(
+                fields[2],
+                1,
+                31
+            )?,
+            month: Field::parse(
+                fields[3],
+                1,
+                12
+            )?,
+            weekday: Field::parse(
+                fields[4],
+                0,
+                6
+            )?
         })
     }
 

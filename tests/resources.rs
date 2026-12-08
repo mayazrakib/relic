@@ -11,7 +11,10 @@ fn guard() -> StageGuard {
 
 #[test]
 fn admission_is_atomic_and_releases_every_counter() {
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    );
     let demand = Demand {
         data_bytes: 1024,
         spool_bytes: 2048,
@@ -40,7 +43,10 @@ fn admission_is_atomic_and_releases_every_counter() {
 
 #[test]
 fn endpoint_limits_preserve_other_endpoint_and_control_capacity() {
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    );
     let endpoint_limit = pool.caps().endpoint;
     let slow = pool
         .reserve(
@@ -79,7 +85,10 @@ fn endpoint_limits_preserve_other_endpoint_and_control_capacity() {
         )
         .unwrap();
     let control = pool
-        .reserve_control(pool.caps().control_bytes, &guard())
+        .reserve_control(
+            pool.caps().control_bytes,
+            &guard()
+        )
         .unwrap();
     assert!(matches!(
         pool.reserve_control(1, &guard()),
@@ -91,8 +100,14 @@ fn endpoint_limits_preserve_other_endpoint_and_control_capacity() {
 
 #[test]
 fn low_profile_and_caps_only_reduce_limits() {
-    let balanced = ResourcePool::new(ResourceClass::BALANCED, 8).caps();
-    let low = ResourcePool::new(ResourceClass::LOW, 8).caps();
+    let balanced = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    ).caps();
+    let low = ResourcePool::new(
+        ResourceClass::LOW,
+        8
+    ).caps();
     assert_eq!(low.global.data_bytes * 2, balanced.global.data_bytes);
     assert_eq!(low.global.cache_bytes * 2, balanced.global.cache_bytes);
     assert_eq!(low.global.jobs, 1);
@@ -100,14 +115,21 @@ fn low_profile_and_caps_only_reduce_limits() {
     let mut requested = balanced;
     requested.global.data_bytes = u64::MAX;
     requested.endpoint.streams = 2;
-    let capped = ResourcePool::with_caps(ResourceClass::BALANCED, 8, requested).caps();
+    let capped = ResourcePool::with_caps(
+        ResourceClass::BALANCED,
+        8,
+        requested
+    ).caps();
     assert_eq!(capped.global.data_bytes, balanced.global.data_bytes);
     assert_eq!(capped.endpoint.streams, 2);
 }
 
 #[test]
 fn shared_buffer_is_charged_until_last_owner_drops() {
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    );
     let buffer = SharedBuffer::new(&pool, "job", Some("endpoint"), 1024, &guard()).unwrap();
     let copy = buffer.clone();
     assert_eq!(buffer.as_slice().len(), 1024);
@@ -123,7 +145,10 @@ fn shared_buffer_is_charged_until_last_owner_drops() {
 
 #[test]
 fn cancellation_deadline_and_overflow_fail_without_charging() {
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 8);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        8
+    );
     let canceled = guard();
     canceled.cancellation.cancel();
     assert!(matches!(
@@ -175,7 +200,10 @@ fn cancellation_deadline_and_overflow_fail_without_charging() {
 
 #[test]
 fn concurrent_admission_never_oversubscribes() {
-    let pool = ResourcePool::new(ResourceClass::LOW, 2);
+    let pool = ResourcePool::new(
+        ResourceClass::LOW,
+        2
+    );
     let start = Arc::new(Barrier::new(3));
     let finish = Arc::new(Barrier::new(3));
     let mut threads = Vec::new();
@@ -211,7 +239,10 @@ fn concurrent_admission_never_oversubscribes() {
 
 #[test]
 fn releases_interleaved_reservations_without_losing_shared_identity() {
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 4);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        4
+    );
     let first = pool
         .reserve(
             "job",
@@ -255,7 +286,10 @@ fn releases_interleaved_reservations_without_losing_shared_identity() {
 
 #[test]
 fn active_job_remains_admitted_until_all_stages_are_dropped() {
-    let pool = ResourcePool::new(ResourceClass::LOW, 4);
+    let pool = ResourcePool::new(
+        ResourceClass::LOW,
+        4
+    );
     let job = pool.admit_job("job_1", &guard()).unwrap();
     let stage = job
         .reserve_stage(
@@ -304,7 +338,10 @@ fn active_job_remains_admitted_until_all_stages_are_dropped() {
 
 #[test]
 fn failed_or_canceled_stage_does_not_change_job_lease() {
-    let pool = ResourcePool::new(ResourceClass::LOW, 4);
+    let pool = ResourcePool::new(
+        ResourceClass::LOW,
+        4
+    );
     let canceled = guard();
     canceled.cancellation.cancel();
     assert!(matches!(

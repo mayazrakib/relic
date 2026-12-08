@@ -100,7 +100,10 @@ impl ResourceCaps {
         class: ResourceClass,
         available_parallelism: usize
     ) -> Self {
-        let workers = available_parallelism.saturating_sub(1).clamp(1, 4) as u64;
+        let workers = available_parallelism.saturating_sub(1).clamp(
+            1,
+            4
+        ) as u64;
         let low = class == ResourceClass::LOW;
         let global = Demand {
             data_bytes: if low { 128 * MIB } else { 256 * MIB },
@@ -179,7 +182,10 @@ pub struct CancellationToken(Arc<AtomicBool>);
 
 impl CancellationToken {
     pub fn cancel(&self) {
-        self.0.store(true, Ordering::Release);
+        self.0.store(
+            true,
+            Ordering::Release
+        );
     }
 
     pub fn is_canceled(&self) -> bool {
@@ -231,7 +237,10 @@ impl ResourcePool {
         class: ResourceClass,
         available_parallelism: usize
     ) -> Self {
-        Self::from_caps(ResourceCaps::for_class(class, available_parallelism))
+        Self::from_caps(ResourceCaps::for_class(
+            class,
+            available_parallelism
+        ))
     }
 
     pub fn with_caps(
@@ -239,7 +248,10 @@ impl ResourcePool {
         available_parallelism: usize,
         caps: ResourceCaps
     ) -> Self {
-        Self::from_caps(ResourceCaps::for_class(class, available_parallelism).intersect(caps))
+        Self::from_caps(ResourceCaps::for_class(
+            class,
+            available_parallelism
+        ).intersect(caps))
     }
 
     fn from_caps(caps: ResourceCaps) -> Self {
@@ -325,9 +337,15 @@ impl ResourcePool {
             return Err(ResourceError::EXHAUSTED);
         }
         state.global = global;
-        state.jobs.insert(job_id.to_owned(), job);
+        state.jobs.insert(
+            job_id.to_owned(),
+            job
+        );
         if let (Some(id), Some(value)) = (endpoint_id, endpoint) {
-            state.endpoints.insert(id.to_owned(), value);
+            state.endpoints.insert(
+                id.to_owned(),
+                value
+            );
         }
 
         Ok(Reservation {
@@ -466,7 +484,12 @@ impl ActiveJob {
         let reservation =
             self.lease
                 .pool
-                .reserve(&self.lease.job_id, endpoint_id, demand, guard)?;
+                .reserve(
+                    &self.lease.job_id,
+                    endpoint_id,
+                    demand,
+                    guard
+                )?;
 
         Ok(StageReservation {
             _reservation: reservation,
@@ -531,7 +554,10 @@ impl SharedBuffer {
         let mut data = Vec::new();
         data.try_reserve_exact(size_usize)
             .map_err(|_| ResourceError::ALLOCATION_FAILED)?;
-        data.resize(size_usize, 0);
+        data.resize(
+            size_usize,
+            0
+        );
         guard.check()?;
         Ok(Self(Arc::new(BufferInner {
             data,

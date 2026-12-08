@@ -19,7 +19,10 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&password, fs::Permissions::from_mode(0o600)).unwrap();
+        fs::set_permissions(
+            &password,
+            fs::Permissions::from_mode(0o600)
+        ).unwrap();
         fs::set_permissions(source.join("message"), fs::Permissions::from_mode(0o640)).unwrap();
     }
     let archive = Archive {
@@ -41,7 +44,10 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
     assert_eq!(archive.backup(&source, "ab12", "cd34").unwrap(), snapshot);
     archive.check().unwrap();
     let restored = directory.path().join("restored");
-    archive.restore(&snapshot, &restored).unwrap();
+    archive.restore(
+        &snapshot,
+        &restored
+    ).unwrap();
     let recovered = restored
         .join(source.strip_prefix("/").unwrap())
         .join("message");

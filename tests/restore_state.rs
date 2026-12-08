@@ -175,7 +175,10 @@ fn migrates_version_four_database() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::set_permissions(
+            &path,
+            std::fs::Permissions::from_mode(0o700)
+        ).unwrap();
     }
     let db = path.join("state.sqlite3");
     let connection = rusqlite::Connection::open(&db).unwrap();
@@ -205,7 +208,10 @@ fn migrates_version_four_database() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o600)).unwrap();
+        std::fs::set_permissions(
+            &db,
+            std::fs::Permissions::from_mode(0o600)
+        ).unwrap();
     }
     let store = StateStore::open(&path).unwrap();
     assert!(store.get_job("legacy").unwrap().is_some());

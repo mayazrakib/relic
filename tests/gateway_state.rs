@@ -163,7 +163,11 @@ fn authority_and_execution_history_are_bound() {
         store.admit_gateway_publication(&bad_preimage, 1, 1),
         Err(StateError::IdempotencyConflict)
     ));
-    let admitted = store.admit_gateway_publication(&binding, 1, 1).unwrap();
+    let admitted = store.admit_gateway_publication(
+        &binding,
+        1,
+        1
+    ).unwrap();
     assert_eq!(
         store.admit_gateway_publication(&binding, 1, 1).unwrap(),
         admitted
@@ -278,7 +282,11 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         owner: "owner".into(),
         effective_policy: policy.clone()
     };
-    store.admit_gateway_publication(&binding, 1, 1).unwrap();
+    store.admit_gateway_publication(
+        &binding,
+        1,
+        1
+    ).unwrap();
     store.start_gateway_execution("admission", 1, 1).unwrap();
     store
         .transition_gateway_execution(
@@ -411,9 +419,17 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
             let mut connection = StateStore::open(&path).unwrap();
             barrier.wait();
             let accepted = connection
-                .admit_gateway_publication(&candidate, 1, 1)
+                .admit_gateway_publication(
+                    &candidate,
+                    1,
+                    1
+                )
                 .is_ok();
-            let started = accepted && connection.start_gateway_execution(id, 1, 1).is_ok();
+            let started = accepted && connection.start_gateway_execution(
+                id,
+                1,
+                1
+            ).is_ok();
             (accepted, started)
         }));
     }

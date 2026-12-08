@@ -49,7 +49,10 @@ mod unix {
     }
 
     fn invalid(message: &'static str) -> io::Error {
-        io::Error::new(io::ErrorKind::InvalidData, message)
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            message
+        )
     }
 
     async fn read_frame(stream: &mut UnixStream) -> io::Result<Value> {
@@ -113,7 +116,10 @@ mod unix {
         }
         let daemon_nonce = get_nonce();
         let challenge = json!({"protocol": 1, "client_nonce": hello["client_nonce"], "daemon_nonce": daemon_nonce});
-        write_frame(stream, &challenge).await?;
+        write_frame(
+            stream,
+            &challenge
+        ).await?;
         let response = read_frame(stream).await?;
         if response != challenge {
             return Err(invalid("invalid session challenge"));
@@ -145,7 +151,10 @@ mod unix {
         {
             return Err(invalid("invalid daemon challenge"));
         }
-        write_frame(stream, &challenge).await?;
+        write_frame(
+            stream,
+            &challenge
+        ).await?;
         if read_frame(stream).await? != json!({"protocol": 1, "accepted": true}) {
             return Err(invalid("session rejected"));
         }
@@ -183,7 +192,12 @@ mod unix {
         let id = request["id"].clone();
         let params = &request["params"];
         let correlation = params["correlation_id"].as_str().unwrap();
-        let failure = |code, message| error(id.clone(), Some(correlation), code, message);
+        let failure = |code, message| error(
+            id.clone(),
+            Some(correlation),
+            code,
+            message
+        );
         let method = request["method"].as_str().unwrap();
         if method == "get_status" {
             return success(
@@ -257,7 +271,13 @@ mod unix {
                 Ok(None) => failure("NOT_FOUND", "Job was not found."),
                 Err(_) => failure("INTERNAL", "State is unavailable.")
             },
-            "list_jobs" => list_jobs(context, &store, &id, correlation, params),
+            "list_jobs" => list_jobs(
+                context,
+                &store,
+                &id,
+                correlation,
+                params
+            ),
             _ => failure("UNSUPPORTED_CAPABILITY", "Operation is unavailable.")
         }
     }
@@ -293,7 +313,10 @@ mod unix {
         let mut encoded_bytes = 1024usize;
 
         for _ in 0..page_size {
-            let mut jobs = match store.list_jobs(&last_id, 1) {
+            let mut jobs = match store.list_jobs(
+                &last_id,
+                1
+            ) {
                 Ok(jobs) => jobs,
                 Err(_) => {
                     return error(
@@ -329,7 +352,10 @@ mod unix {
         }
 
         if !more && items.len() == page_size as usize {
-            more = match store.list_jobs(&last_id, 1) {
+            more = match store.list_jobs(
+                &last_id,
+                1
+            ) {
                 Ok(jobs) => !jobs.is_empty(),
                 Err(_) => {
                     return error(
@@ -373,12 +399,21 @@ mod unix {
         mut stream: UnixStream,
         context: Arc<Context>
     ) -> io::Result<()> {
-        establish_server(&mut stream, context.owner).await?;
+        establish_server(
+            &mut stream,
+            context.owner
+        ).await?;
         let request = read_frame(&mut stream).await?;
-        let response = tokio::task::spawn_blocking(move || dispatch(&context, request))
+        let response = tokio::task::spawn_blocking(move || dispatch(
+            &context,
+            request
+        ))
             .await
             .map_err(|_| io::Error::other("request worker failed"))?;
-        write_frame(&mut stream, &response).await
+        write_frame(
+            &mut stream,
+            &response
+        ).await
     }
 
     pub async fn serve<F>(
@@ -423,7 +458,10 @@ mod unix {
             fs::remove_file(&socket_path)?;
         }
         let listener = UnixListener::bind(&socket_path)?;
-        fs::set_permissions(&socket_path, fs::Permissions::from_mode(0o600))?;
+        fs::set_permissions(
+            &socket_path,
+            fs::Permissions::from_mode(0o600)
+        )?;
         let context = Arc::new(Context {
             directory: directory.to_owned(),
             node_id,
@@ -472,11 +510,20 @@ mod unix {
                 "insecure daemon endpoint"
             ));
         }
-        let mut stream = timeout(IO_TIMEOUT, UnixStream::connect(socket_path))
+        let mut stream = timeout(
+            IO_TIMEOUT,
+            UnixStream::connect(socket_path)
+        )
             .await
             .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "connection timed out"))??;
-        establish_client(&mut stream, metadata.uid()).await?;
-        write_frame(&mut stream, &request).await?;
+        establish_client(
+            &mut stream,
+            metadata.uid()
+        ).await?;
+        write_frame(
+            &mut stream,
+            &request
+        ).await?;
         read_frame(&mut stream).await
     }
 }

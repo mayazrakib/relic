@@ -31,7 +31,10 @@ fn private_directory() -> tempfile::TempDir {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(directory.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::set_permissions(
+            directory.path(),
+            std::fs::Permissions::from_mode(0o700)
+        ).unwrap();
     }
     directory
 }
@@ -144,7 +147,11 @@ fn rejects_noncanonical_and_oversized_frames_even_when_authenticated() {
     let binding = binding();
     let mut malformed = b"relic/logical-manifest/v1\0".to_vec();
     malformed.extend_from_slice(&(1024_u32 * 1024 + 1).to_be_bytes());
-    let ciphertext = encrypt_raw(&malformed, &binding, &key);
+    let ciphertext = encrypt_raw(
+        &malformed,
+        &binding,
+        &key
+    );
     assert!(
         verify_sealed_manifest(
             &mut &ciphertext[..],
@@ -160,7 +167,11 @@ fn rejects_noncanonical_and_oversized_frames_even_when_authenticated() {
     let header = br#"{ "schema_version":1,"capture_id":"capture_1","entry_count":"0"}"#;
     noncanonical.extend_from_slice(&(header.len() as u32).to_be_bytes());
     noncanonical.extend_from_slice(header);
-    let ciphertext = encrypt_raw(&noncanonical, &binding, &key);
+    let ciphertext = encrypt_raw(
+        &noncanonical,
+        &binding,
+        &key
+    );
     assert!(
         verify_sealed_manifest(
             &mut &ciphertext[..],

@@ -107,7 +107,10 @@ fn writes_length_framed_bounded_report() {
         payload_bytes: 4
     };
     let mut bytes = Vec::new();
-    write_report(&mut bytes, &report).unwrap();
+    write_report(
+        &mut bytes,
+        &report
+    ).unwrap();
     let length = u32::from_be_bytes(bytes[..4].try_into().unwrap()) as usize;
     assert_eq!(length, bytes.len() - 4);
     let decoded: ArchiveWorkerReport = serde_json::from_slice(&bytes[4..]).unwrap();

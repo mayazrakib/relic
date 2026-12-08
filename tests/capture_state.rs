@@ -28,7 +28,11 @@ fn capture_binding_and_manifest_are_immutable_across_reopen() {
     ));
     let digest = format!("sha256:{}", "b".repeat(64));
     store
-        .freeze_capture_manifest(&binding.capture_id, &digest, 8)
+        .freeze_capture_manifest(
+            &binding.capture_id,
+            &digest,
+            8
+        )
         .unwrap();
     assert!(store.list_pending_captures("", 1).unwrap().is_empty());
     assert!(matches!(
@@ -66,7 +70,11 @@ fn publication_requires_matching_frozen_capture() {
     ));
     let wrong = format!("sha256:{}", "b".repeat(64));
     store
-        .freeze_capture_manifest(&binding.capture_id, &wrong, 1)
+        .freeze_capture_manifest(
+            &binding.capture_id,
+            &wrong,
+            1
+        )
         .unwrap();
     assert!(matches!(
         store.bind_publication(&publication),
@@ -82,7 +90,10 @@ fn migrates_version_one_database_without_losing_jobs() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::set_permissions(
+            &path,
+            std::fs::Permissions::from_mode(0o700)
+        ).unwrap();
     }
     let database = path.join("state.sqlite3");
     let connection = rusqlite::Connection::open(&database).unwrap();
@@ -94,7 +105,10 @@ fn migrates_version_one_database_without_losing_jobs() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&database, std::fs::Permissions::from_mode(0o600)).unwrap();
+        std::fs::set_permissions(
+            &database,
+            std::fs::Permissions::from_mode(0o600)
+        ).unwrap();
     }
     let store = StateStore::open(&path).unwrap();
     assert_eq!(store.get_job("legacy").unwrap().unwrap().revision, 1);

@@ -65,7 +65,10 @@ impl ArchiveBudgetBackend {
     }
 
     fn fail_mutations(&self) -> Box<RusticError> {
-        self.is_failed.store(true, Ordering::Release);
+        self.is_failed.store(
+            true,
+            Ordering::Release
+        );
         get_backend_error()
     }
 }
@@ -100,7 +103,10 @@ impl ReadBackend for ArchiveBudgetBackend {
     ) -> RusticResult<Bytes> {
         self.check_read()?;
         self.inner
-            .read_full(tpe, id)
+            .read_full(
+                tpe,
+                id
+            )
             .map_err(|_| get_backend_error())
     }
 
@@ -114,7 +120,13 @@ impl ReadBackend for ArchiveBudgetBackend {
     ) -> RusticResult<Bytes> {
         self.check_read()?;
         self.inner
-            .read_partial(tpe, id, cacheable, offset, length)
+            .read_partial(
+                tpe,
+                id,
+                cacheable,
+                offset,
+                length
+            )
             .map_err(|_| get_backend_error())
     }
 
@@ -126,7 +138,10 @@ impl ReadBackend for ArchiveBudgetBackend {
         if self.check_read().is_err() {
             return String::new();
         }
-        self.inner.warmup_path(tpe, id)
+        self.inner.warmup_path(
+            tpe,
+            id
+        )
     }
 
     fn needs_warm_up(&self) -> bool {
@@ -187,7 +202,12 @@ impl WriteBackend for ArchiveBudgetBackend {
             .map_err(|_| self.fail_mutations())?;
         self.guard.check().map_err(|_| self.fail_mutations())?;
         self.inner
-            .write_bytes(tpe, id, cacheable, content)
+            .write_bytes(
+                tpe,
+                id,
+                cacheable,
+                content
+            )
             .map_err(|_| self.fail_mutations())
     }
 

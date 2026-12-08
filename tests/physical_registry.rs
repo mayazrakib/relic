@@ -14,7 +14,10 @@ use std::sync::{Arc, Barrier};
 
 fn create_directory(path: &Path) {
     fs::create_dir(path).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        path,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
 }
 fn get_endpoint(path: &Path) -> LocalEndpoint {
     let metadata = fs::metadata(path).unwrap();
@@ -29,7 +32,10 @@ fn get_endpoint(path: &Path) -> LocalEndpoint {
 }
 fn create_fixture() -> (tempfile::TempDir, PathBuf, StateStore) {
     let root = tempfile::tempdir().unwrap();
-    fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        root.path(),
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let path = root.path().join("state");
     let state = StateStore::open(&path).unwrap();
     (root, path, state)
@@ -165,7 +171,11 @@ fn read_only_checks_require_registration_and_preserve_registry() {
     };
     assert!(check_registered_roots(&state, &[claim()], &guard).is_err());
     assert!(!path.join(".physical-registry.lock").exists());
-    register_roots(&mut state, &[claim()], &guard).unwrap();
+    register_roots(
+        &mut state,
+        &[claim()],
+        &guard
+    ).unwrap();
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     let before: (i64, i64) = db
         .query_row(
@@ -175,7 +185,11 @@ fn read_only_checks_require_registration_and_preserve_registry() {
         )
         .unwrap();
     let readonly = StateStore::open_readonly(&path).unwrap();
-    check_registered_roots(&readonly, &[claim()], &guard).unwrap();
+    check_registered_roots(
+        &readonly,
+        &[claim()],
+        &guard
+    ).unwrap();
     let missing = PhysicalRootClaim {
         kind: PhysicalRootKind::GATEWAY,
         owner_id: "other",
@@ -580,7 +594,10 @@ fn legacy_inventory_requires_coverage_of_all_existing_owned_roots() {
         &guard
     )
     .unwrap();
-    complete_inventory(&mut state, &guard).unwrap();
+    complete_inventory(
+        &mut state,
+        &guard
+    ).unwrap();
     assert!(
         register_roots(
             &mut state,

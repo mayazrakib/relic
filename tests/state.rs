@@ -33,7 +33,10 @@ fn accepts_a_trusted_ancestor_alias_but_rejects_final_directory_symlink() {
     let actual_parent = directory.path().join("actual");
     std::fs::create_dir(&actual_parent).unwrap();
     let alias = directory.path().join("alias");
-    symlink(&actual_parent, &alias).unwrap();
+    symlink(
+        &actual_parent,
+        &alias
+    ).unwrap();
     let store = StateStore::open(&alias.join("state")).unwrap();
     assert!(store.check_integrity().unwrap());
     drop(store);
@@ -75,7 +78,10 @@ fn binds_intent_once_and_retains_uncertainty_across_reopen() {
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     let binding: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/publication.json")).unwrap();
-    prepare_capture(&mut store, &binding);
+    prepare_capture(
+        &mut store,
+        &binding
+    );
     let record = store.bind_publication(&binding).unwrap();
     assert_eq!(record.effect_state, "prepared");
     assert_eq!(
@@ -123,7 +129,10 @@ fn binds_intent_once_and_retains_uncertainty_across_reopen() {
 fn refuses_shared_state_directory() {
     use std::os::unix::fs::PermissionsExt;
     let directory = tempfile::tempdir().unwrap();
-    std::fs::set_permissions(directory.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::set_permissions(
+        directory.path(),
+        std::fs::Permissions::from_mode(0o755)
+    ).unwrap();
     assert!(matches!(
         StateStore::open(directory.path()),
         Err(StateError::InsecureDirectory)
@@ -138,7 +147,10 @@ fn persists_one_receipt_and_never_overwrites_it_on_retry() {
         serde_json::from_str(include_str!("../fixtures/contracts/publication.json")).unwrap();
     let receipt: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/receipt.json")).unwrap();
-    prepare_capture(&mut store, &binding);
+    prepare_capture(
+        &mut store,
+        &binding
+    );
     store.bind_publication(&binding).unwrap();
     assert!(matches!(
         store.record_receipt(&receipt),
@@ -213,7 +225,10 @@ fn rejects_invalid_publication_and_lists_recovery_in_pages() {
         store.bind_publication(&invalid),
         Err(StateError::InvalidInput)
     ));
-    prepare_capture(&mut store, &binding);
+    prepare_capture(
+        &mut store,
+        &binding
+    );
     let mut other = binding.clone();
     other["commit_key"]["destination_id"] = json!("second");
     for value in [&binding, &other] {
@@ -225,7 +240,10 @@ fn rejects_invalid_publication_and_lists_recovery_in_pages() {
     let first = store.list_recoverable("", 1).unwrap();
     assert_eq!(first.len(), 1);
     let cursor = serde_jcs::to_string(&first[0].commit_key).unwrap();
-    let second = store.list_recoverable(&cursor, 1).unwrap();
+    let second = store.list_recoverable(
+        &cursor,
+        1
+    ).unwrap();
     assert_eq!(second.len(), 1);
     assert_ne!(first[0].commit_key, second[0].commit_key);
     assert!(store.list_recoverable("", 0).is_err());
@@ -259,22 +277,37 @@ fn rejects_shared_symlink_and_hardlinked_database() {
     let directory = tempfile::tempdir().unwrap();
     let state = directory.path().join("state");
     std::fs::create_dir(&state).unwrap();
-    std::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700)).unwrap();
+    std::fs::set_permissions(
+        &state,
+        std::fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let target = directory.path().join("target");
     std::fs::write(&target, b"").unwrap();
-    std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600)).unwrap();
+    std::fs::set_permissions(
+        &target,
+        std::fs::Permissions::from_mode(0o600)
+    ).unwrap();
     let database = state.join("state.sqlite3");
-    symlink(&target, &database).unwrap();
+    symlink(
+        &target,
+        &database
+    ).unwrap();
     assert!(StateStore::open(&state).is_err());
     std::fs::remove_file(&database).unwrap();
-    std::fs::hard_link(&target, &database).unwrap();
+    std::fs::hard_link(
+        &target,
+        &database
+    ).unwrap();
     assert!(matches!(
         StateStore::open(&state),
         Err(StateError::InsecureDirectory)
     ));
     std::fs::remove_file(&database).unwrap();
     std::fs::write(&database, b"").unwrap();
-    std::fs::set_permissions(&database, std::fs::Permissions::from_mode(0o644)).unwrap();
+    std::fs::set_permissions(
+        &database,
+        std::fs::Permissions::from_mode(0o644)
+    ).unwrap();
     assert!(matches!(
         StateStore::open(&state),
         Err(StateError::InsecureDirectory)

@@ -9,11 +9,17 @@ use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 #[test]
 fn grants_only_private_state_files_and_metadata_endpoint_has_no_read_access() {
     let root = tempfile::tempdir().unwrap();
-    std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    std::fs::set_permissions(
+        root.path(),
+        std::fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let path = root.path().join("state");
     let state = StateStore::open(&path).unwrap();
     std::fs::write(path.join("auth_token"), b"private").unwrap();
-    let paths = get_readonly_state_paths(&state, &path).unwrap();
+    let paths = get_readonly_state_paths(
+        &state,
+        &path
+    ).unwrap();
     assert!(paths.iter().any(|entry| entry.ends_with("state.sqlite3")));
     assert!(paths.iter().all(|entry| matches!(
         entry.file_name().unwrap().to_str().unwrap(),
@@ -29,7 +35,10 @@ fn grants_only_private_state_files_and_metadata_endpoint_has_no_read_access() {
     )
     .unwrap();
     // SAFETY: F_GETFL does not mutate the live descriptor.
-    let flags = unsafe { libc::fcntl(endpoint.directory().as_raw_fd(), libc::F_GETFL) };
+    let flags = unsafe { libc::fcntl(
+        endpoint.directory().as_raw_fd(),
+        libc::F_GETFL
+    ) };
     assert!(flags >= 0 && flags & libc::O_PATH != 0);
     get_physical_scope_observation(&endpoint).unwrap();
     let other = root.path().join("other");
@@ -40,11 +49,17 @@ fn grants_only_private_state_files_and_metadata_endpoint_has_no_read_access() {
 #[test]
 fn rejects_symlink_sidecar_and_foreign_directory_alias() {
     let root = tempfile::tempdir().unwrap();
-    std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    std::fs::set_permissions(
+        root.path(),
+        std::fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let path = root.path().join("state");
     let state = StateStore::open(&path).unwrap();
     let alias = root.path().join("alias");
-    symlink(&path, &alias).unwrap();
+    symlink(
+        &path,
+        &alias
+    ).unwrap();
     assert!(get_readonly_state_paths(&state, &alias).is_err());
     let shm = path.join("state.sqlite3-shm");
     std::fs::remove_file(&shm).unwrap();
@@ -60,12 +75,18 @@ fn grants_database_files_without_granting_other_state_files() {
     use std::time::Duration;
 
     let root = tempfile::tempdir().unwrap();
-    std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    std::fs::set_permissions(
+        root.path(),
+        std::fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let state_dir = root.path().join("state");
     let state = StateStore::open(&state_dir).unwrap();
     let secret = state_dir.join("auth_token");
     std::fs::write(&secret, b"private").unwrap();
-    let paths = get_readonly_state_paths(&state, &state_dir).unwrap();
+    let paths = get_readonly_state_paths(
+        &state,
+        &state_dir
+    ).unwrap();
     let scripts = root.path().join("scripts");
     std::fs::create_dir(&scripts).unwrap();
     let script = scripts.join("worker.py");
@@ -74,8 +95,14 @@ fn grants_database_files_without_granting_other_state_files() {
         state_dir.join("state.sqlite3").to_str().unwrap(),
         secret.to_str().unwrap()
     );
-    std::fs::write(&script, code).unwrap();
-    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
+    std::fs::write(
+        &script,
+        code
+    ).unwrap();
+    std::fs::set_permissions(
+        &script,
+        std::fs::Permissions::from_mode(0o700)
+    ).unwrap();
     let limits = WorkerLimits {
         memory_max_bytes: 32 * 1024 * 1024,
         memory_high_bytes: 24 * 1024 * 1024,

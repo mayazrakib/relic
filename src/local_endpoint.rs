@@ -94,7 +94,10 @@ mod unix {
     fn get_identity(fd: RawFd) -> Result<FileIdentity, EndpointError> {
         let mut value = MaybeUninit::<libc::stat>::uninit();
         // SAFETY: the descriptor is live and value is writable stat storage.
-        if unsafe { libc::fstat(fd, value.as_mut_ptr()) } != 0 {
+        if unsafe { libc::fstat(
+            fd,
+            value.as_mut_ptr()
+        ) } != 0 {
             return Err(io::Error::last_os_error().into());
         }
         // SAFETY: successful fstat initialized value.
@@ -384,7 +387,11 @@ mod unix {
         let mut bytes = vec![0u8; MAX_PATH_BYTES + 1];
         // SAFETY: the proc path and writable bounded buffer are valid for readlink.
         let count =
-            unsafe { libc::readlink(proc_path.as_ptr(), bytes.as_mut_ptr().cast(), bytes.len()) };
+            unsafe { libc::readlink(
+                proc_path.as_ptr(),
+                bytes.as_mut_ptr().cast(),
+                bytes.len()
+            ) };
         if count < 0 {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
@@ -404,7 +411,12 @@ mod unix {
     ) -> Result<Vec<Vec<u8>>, EndpointError> {
         let id = endpoint.mount_id.ok_or(EndpointError::AMBIGUOUS_SCOPE)?;
         let namespace = split_native_path(&get_kernel_path(endpoint)?)?;
-        get_mount_origin(id, endpoint.identity().device, &namespace, mounts)
+        get_mount_origin(
+            id,
+            endpoint.identity().device,
+            &namespace,
+            mounts
+        )
     }
 
     /// Kernel-derived snapshot for registry admission; callers must reobserve it at the effect boundary.
@@ -472,7 +484,12 @@ mod unix {
         let mount_snapshot = read_mountinfo()?;
         let mounts = parse_mountinfo(&mount_snapshot)?;
         let mount_id = endpoint.mount_id.ok_or(EndpointError::AMBIGUOUS_SCOPE)?;
-        let origin = get_mount_origin(mount_id, endpoint.identity().device, &namespace, &mounts)?;
+        let origin = get_mount_origin(
+            mount_id,
+            endpoint.identity().device,
+            &namespace,
+            &mounts
+        )?;
         let fs_type = mounts
             .iter()
             .find(|entry| entry.id == mount_id)
@@ -554,7 +571,10 @@ mod unix {
         if boot.to_string() != value.boot_id {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
-        let path = split_native_path(&decode_component(&value.path_base64url, MAX_PATH_BYTES)?)?;
+        let path = split_native_path(&decode_component(
+            &value.path_base64url,
+            MAX_PATH_BYTES
+        )?)?;
         if path.len() + 1 != value.ancestor_identities.len()
             || value.ancestor_identities.last()
                 != Some(&FileIdentity {
@@ -574,7 +594,10 @@ mod unix {
             if total > 256 * 1024 {
                 return Err(EndpointError::LIMIT_EXCEEDED);
             }
-            let component = decode_component(encoded, MAX_COMPONENT_BYTES)?;
+            let component = decode_component(
+                encoded,
+                MAX_COMPONENT_BYTES
+            )?;
             if component.is_empty()
                 || component.contains(&0)
                 || component.contains(&b'/')
@@ -648,7 +671,11 @@ mod unix {
             path: &Path,
             expected: FileIdentity
         ) -> Result<Self, EndpointError> {
-            Self::resolve_with_access(path, expected, true)
+            Self::resolve_with_access(
+                path,
+                expected,
+                true
+            )
         }
 
         /// Pin the endpoint for identity and scope checks without directory-read authority.
@@ -657,7 +684,11 @@ mod unix {
             path: &Path,
             expected: FileIdentity
         ) -> Result<Self, EndpointError> {
-            Self::resolve_with_access(path, expected, false)
+            Self::resolve_with_access(
+                path,
+                expected,
+                false
+            )
         }
 
         fn resolve_with_access(
@@ -703,8 +734,14 @@ mod unix {
                 let name =
                     CString::new(name.as_bytes()).map_err(|_| EndpointError::INVALID_PATH)?;
                 let parent = directories.last().unwrap().as_raw_fd();
-                let before = get_entry_identity(parent, &name)?;
-                let child = open_directory(parent, &name)?;
+                let before = get_entry_identity(
+                    parent,
+                    &name
+                )?;
+                let child = open_directory(
+                    parent,
+                    &name
+                )?;
                 let actual = get_identity(child.as_raw_fd())?;
                 if before != actual {
                     return Err(EndpointError::IDENTITY_CHANGED);
@@ -796,7 +833,10 @@ mod unix {
             self.revalidate()?;
             let mut stat = MaybeUninit::<libc::statvfs>::uninit();
             // SAFETY: directory is live and stat is writable.
-            if unsafe { libc::fstatvfs(self.directory().as_raw_fd(), stat.as_mut_ptr()) } != 0 {
+            if unsafe { libc::fstatvfs(
+                self.directory().as_raw_fd(),
+                stat.as_mut_ptr()
+            ) } != 0 {
                 return Err(io::Error::last_os_error().into());
             }
             // SAFETY: successful fstatvfs initialized stat.
@@ -854,7 +894,10 @@ mod unix {
                 .collect::<Result<_, _>>()?;
             let origins: Vec<Vec<Vec<u8>>> = endpoints
                 .iter()
-                .map(|endpoint| get_origin(endpoint, &mounts))
+                .map(|endpoint| get_origin(
+                    endpoint,
+                    &mounts
+                ))
                 .collect::<Result<_, _>>()?;
             for (endpoint, path) in endpoints.iter().zip(&paths) {
                 if get_kernel_path(endpoint)? != *path {
@@ -930,7 +973,10 @@ mod unix {
             )
             .unwrap();
             let mounts = super::parse_mountinfo(&super::read_mountinfo().unwrap()).unwrap();
-            let before = match super::get_origin(&endpoint, &mounts) {
+            let before = match super::get_origin(
+                &endpoint,
+                &mounts
+            ) {
                 Ok(origin) => origin,
                 Err(super::EndpointError::AMBIGUOUS_SCOPE) => return,
                 Err(error) => panic!("unexpected origin error: {error}")
@@ -958,7 +1004,10 @@ mod unix {
         fn mount_origins_expose_hidden_bind_ancestor_and_missing_ids() {
             let table = b"1 1 8:48 / / rw - ext4 /dev/root rw\n2 1 8:48 /source/deep /alias rw - ext4 /dev/root rw\n";
             let mounts = parse_mountinfo(table).unwrap();
-            let device = libc::makedev(8, 48);
+            let device = libc::makedev(
+                8,
+                48
+            );
             let source = get_mount_origin(1, device, &[b"source".to_vec()], &mounts).unwrap();
             let alias = get_mount_origin(2, device, &[b"alias".to_vec()], &mounts).unwrap();
             assert!(alias.starts_with(&source));

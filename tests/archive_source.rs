@@ -281,7 +281,10 @@ fn rustic_can_publish_staging_snapshot_after_source_read_failure() {
         .unwrap();
     let options = RepositoryOptions::default().no_cache(true);
     let credentials = Credentials::password("test-only-password");
-    let repository = Repository::new(&options, &backends)
+    let repository = Repository::new(
+        &options,
+        &backends
+    )
         .unwrap()
         .init(
             &credentials,

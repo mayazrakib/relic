@@ -85,7 +85,10 @@ fn fixture() -> (Value, PreflightEvidence) {
 #[test]
 fn reproduces_exact_policy_vector() {
     let (job, evidence) = fixture();
-    let plan = plan_job(&job, &evidence).unwrap();
+    let plan = plan_job(
+        &job,
+        &evidence
+    ).unwrap();
     let policy: Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
     assert_eq!(plan.destination_policies[0].binding, policy);

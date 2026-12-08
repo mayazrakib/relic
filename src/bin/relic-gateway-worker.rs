@@ -6,7 +6,10 @@ fn main() {
             .map_err(|_| GatewayWorkerError::ENVELOPE)?;
         let request = read_request(std::io::stdin().lock())?;
         let report = execute_gateway(&request)?;
-        write_report(std::io::stdout().lock(), &report)
+        write_report(
+            std::io::stdout().lock(),
+            &report
+        )
     })();
     if let Err(error) = result {
         let code = match error {

@@ -144,7 +144,11 @@ fn scratch_reservation_is_fixed_bound_and_retained() {
         Err(StateError::IdempotencyConflict)
     ));
     store
-        .reserve_staging_quota(&binding, 4_000_000_000, 4_000_000_000)
+        .reserve_staging_quota(
+            &binding,
+            4_000_000_000,
+            4_000_000_000
+        )
         .unwrap();
     drop(store);
     let store = StateStore::open(&path).unwrap();
@@ -195,7 +199,11 @@ fn schema_ten_bound_scratch_closes_inventory_until_trusted_inventory() {
         max_bytes: 99
     };
     store
-        .reserve_staging_quota(&legacy, 4_000_000_000, 4_000_000_000)
+        .reserve_staging_quota(
+            &legacy,
+            4_000_000_000,
+            4_000_000_000
+        )
         .unwrap();
     drop(store);
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
@@ -236,7 +244,11 @@ fn schema_ten_bound_scratch_closes_inventory_until_trusted_inventory() {
     ));
     // Physical scratch inspection is the trusted caller's responsibility.
     store
-        .record_staging_quota_inventory(&get_scratch(), 4_000_000_000, 4_000_000_000)
+        .record_staging_quota_inventory(
+            &get_scratch(),
+            4_000_000_000,
+            4_000_000_000
+        )
         .unwrap();
     store.mark_staging_quota_inventory_complete().unwrap();
     assert_eq!(store.get_staging_quota_usage().unwrap(), SCRATCH + 99);

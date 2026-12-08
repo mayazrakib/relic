@@ -418,7 +418,13 @@ mod unix {
             limits: SpoolLimits,
             guard: &StageGuard
         ) -> Result<ArtifactStage<'a>, ArtifactStoreError> {
-            self.begin_stage(state, binding, ArtifactKind::MANIFEST, limits, guard)
+            self.begin_stage(
+                state,
+                binding,
+                ArtifactKind::MANIFEST,
+                limits,
+                guard
+            )
         }
 
         pub fn begin_payload<'a>(
@@ -445,7 +451,10 @@ mod unix {
             kind: ArtifactKind,
             limits: SpoolLimits
         ) -> Result<(), ArtifactStoreError> {
-            self.check_binding(binding, kind)?;
+            self.check_binding(
+                binding,
+                kind
+            )?;
             crate::staging_quota::reserve_owned_staging_quota(
                 state,
                 &self.endpoint,
@@ -475,7 +484,10 @@ mod unix {
         ) -> Result<ArtifactStage<'a>, ArtifactStoreError> {
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
             check_limits(limits)?;
-            self.check_binding(binding, kind)?;
+            self.check_binding(
+                binding,
+                kind
+            )?;
             state
                 .get_capture(&binding.capture_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
@@ -501,8 +513,17 @@ mod unix {
                         .effect_state
                 }
             };
-            self.reserve_quota(state, binding, kind, limits)?;
-            let lock = self.acquire_lock(&binding.capture_id, kind, guard)?;
+            self.reserve_quota(
+                state,
+                binding,
+                kind,
+                limits
+            )?;
+            let lock = self.acquire_lock(
+                &binding.capture_id,
+                kind,
+                guard
+            )?;
             let pending = kind.get_pending_name(&binding.artifact_id);
 
             if effect_state != "prepared"
@@ -631,7 +652,10 @@ mod unix {
             kind: ArtifactKind
         ) -> Result<(), ArtifactStoreError> {
             let staged =
-                self.open_file(&kind.get_pending_name(&binding.artifact_id), libc::O_RDONLY)?;
+                self.open_file(
+                    &kind.get_pending_name(&binding.artifact_id),
+                    libc::O_RDONLY
+                )?;
             let expected = file.metadata()?;
             let observed = staged.metadata()?;
 
@@ -662,7 +686,10 @@ mod unix {
                 }
             }
 
-            let final_file = self.open_file(&binding.relative_name, libc::O_RDONLY)?;
+            let final_file = self.open_file(
+                &binding.relative_name,
+                libc::O_RDONLY
+            )?;
             let expected = file.metadata()?;
             let actual = final_file.metadata()?;
 
@@ -671,7 +698,11 @@ mod unix {
             }
 
             // unlinkat removes only the known staging component; it never follows a link.
-            if unsafe { libc::unlinkat(self.endpoint.directory().as_raw_fd(), pending.as_ptr(), 0) }
+            if unsafe { libc::unlinkat(
+                self.endpoint.directory().as_raw_fd(),
+                pending.as_ptr(),
+                0
+            ) }
                 != 0
             {
                 return Err(ArtifactStoreError::OUTCOME_UNKNOWN);
@@ -681,7 +712,10 @@ mod unix {
                 .directory()
                 .sync_all()
                 .map_err(|_| ArtifactStoreError::OUTCOME_UNKNOWN)?;
-            self.check_binding(binding, kind)
+            self.check_binding(
+                binding,
+                kind
+            )
                 .map_err(|_| ArtifactStoreError::OUTCOME_UNKNOWN)
         }
 
@@ -693,14 +727,20 @@ mod unix {
             key: &Zeroizing<[u8; 32]>,
             expected: &ManifestArtifact
         ) -> Result<ManifestArtifactRecord, ArtifactStoreError> {
-            if !std::ptr::eq(stage.store, self)
+            if !std::ptr::eq(
+                stage.store,
+                self
+            )
                 || stage.is_failed
                 || stage.kind != ArtifactKind::MANIFEST
             {
                 return Err(ArtifactStoreError::INVALID);
             }
 
-            self.check_binding(&stage.binding, ArtifactKind::MANIFEST)?;
+            self.check_binding(
+                &stage.binding,
+                ArtifactKind::MANIFEST
+            )?;
 
             if key_ref != stage.binding.key_ref {
                 return Err(ArtifactStoreError::WRONG_KEY_REFERENCE);
@@ -728,7 +768,11 @@ mod unix {
             }
 
             stage.guard.check().map_err(ArtifactStoreError::RESOURCE)?;
-            self.publish_file(&stage.binding, &stage.file, ArtifactKind::MANIFEST)?;
+            self.publish_file(
+                &stage.binding,
+                &stage.file,
+                ArtifactKind::MANIFEST
+            )?;
             state
                 .seal_manifest_artifact(
                     &stage.binding.artifact_id,
@@ -836,7 +880,10 @@ mod unix {
         ) -> Result<PayloadArtifactRecord, ArtifactStoreError> {
             let mut stage = stage.0;
 
-            if !std::ptr::eq(stage.store, self)
+            if !std::ptr::eq(
+                stage.store,
+                self
+            )
                 || stage.is_failed
                 || stage.kind != ArtifactKind::PAYLOAD
                 || stage.limits.ciphertext_bytes != verification.limits.spool.ciphertext_bytes
@@ -845,7 +892,10 @@ mod unix {
                 return Err(ArtifactStoreError::INVALID);
             }
 
-            self.check_binding(&stage.binding, ArtifactKind::PAYLOAD)?;
+            self.check_binding(
+                &stage.binding,
+                ArtifactKind::PAYLOAD
+            )?;
 
             if verification.key_ref != stage.binding.key_ref {
                 return Err(ArtifactStoreError::WRONG_KEY_REFERENCE);
@@ -872,9 +922,16 @@ mod unix {
                 &mut DiscardPayload
             )?;
             stage.guard.check().map_err(ArtifactStoreError::RESOURCE)?;
-            self.publish_file(&stage.binding, &stage.file, ArtifactKind::PAYLOAD)?;
+            self.publish_file(
+                &stage.binding,
+                &stage.file,
+                ArtifactKind::PAYLOAD
+            )?;
             state
-                .seal_payload_artifact(&stage.binding.artifact_id, &seal)
+                .seal_payload_artifact(
+                    &stage.binding.artifact_id,
+                    &seal
+                )
                 .map_err(|_| ArtifactStoreError::OUTCOME_UNKNOWN)
         }
 
@@ -891,7 +948,10 @@ mod unix {
                 .get_payload_artifact(artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
             let location = get_payload_location(&record.binding);
-            self.check_binding(&location, ArtifactKind::PAYLOAD)?;
+            self.check_binding(
+                &location,
+                ArtifactKind::PAYLOAD
+            )?;
 
             if verification.key_ref != record.binding.key_ref {
                 return Err(ArtifactStoreError::WRONG_KEY_REFERENCE);
@@ -904,7 +964,11 @@ mod unix {
                 verification.limits.spool
             )?;
             let _lock =
-                self.acquire_lock(&record.binding.capture_id, ArtifactKind::PAYLOAD, guard)?;
+                self.acquire_lock(
+                    &record.binding.capture_id,
+                    ArtifactKind::PAYLOAD,
+                    guard
+                )?;
             let record = state
                 .get_payload_artifact(artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
@@ -930,7 +994,10 @@ mod unix {
             } else {
                 &pending
             };
-            let mut file = self.open_file(name, libc::O_RDONLY)?;
+            let mut file = self.open_file(
+                name,
+                libc::O_RDONLY
+            )?;
             let seal = self.verify_payload_file(
                 state,
                 &record,
@@ -943,14 +1010,24 @@ mod unix {
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
 
             if has_pending {
-                self.publish_file(&location, &file, ArtifactKind::PAYLOAD)?;
+                self.publish_file(
+                    &location,
+                    &file,
+                    ArtifactKind::PAYLOAD
+                )?;
             } else {
                 self.endpoint.directory().sync_all()?;
-                self.check_binding(&location, ArtifactKind::PAYLOAD)?;
+                self.check_binding(
+                    &location,
+                    ArtifactKind::PAYLOAD
+                )?;
             }
 
             state
-                .seal_payload_artifact(artifact_id, &seal)
+                .seal_payload_artifact(
+                    artifact_id,
+                    &seal
+                )
                 .map_err(|_| ArtifactStoreError::OUTCOME_UNKNOWN)
         }
 
@@ -968,14 +1045,21 @@ mod unix {
                 .get_payload_artifact(artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
             let location = get_payload_location(&record.binding);
-            self.check_binding(&location, ArtifactKind::PAYLOAD)?;
+            self.check_binding(
+                &location,
+                ArtifactKind::PAYLOAD
+            )?;
 
             if verification.key_ref != record.binding.key_ref {
                 return Err(ArtifactStoreError::WRONG_KEY_REFERENCE);
             }
 
             let _lock =
-                self.acquire_lock(&record.binding.capture_id, ArtifactKind::PAYLOAD, guard)?;
+                self.acquire_lock(
+                    &record.binding.capture_id,
+                    ArtifactKind::PAYLOAD,
+                    guard
+                )?;
             let record = state
                 .get_payload_artifact(artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
@@ -984,9 +1068,22 @@ mod unix {
                 return Err(ArtifactStoreError::RECONCILIATION_REQUIRED);
             }
 
-            let mut file = self.open_file(&location.relative_name, libc::O_RDONLY)?;
-            self.verify_payload_file(state, &record, &mut file, verification, guard, visitor)?;
-            self.check_binding(&location, ArtifactKind::PAYLOAD)?;
+            let mut file = self.open_file(
+                &location.relative_name,
+                libc::O_RDONLY
+            )?;
+            self.verify_payload_file(
+                state,
+                &record,
+                &mut file,
+                verification,
+                guard,
+                visitor
+            )?;
+            self.check_binding(
+                &location,
+                ArtifactKind::PAYLOAD
+            )?;
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
 
             Ok(record)
@@ -1006,15 +1103,27 @@ mod unix {
             let record = state
                 .get_manifest_artifact(artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
-            self.check_binding(&record.binding, ArtifactKind::MANIFEST)?;
+            self.check_binding(
+                &record.binding,
+                ArtifactKind::MANIFEST
+            )?;
 
             if key_ref != record.binding.key_ref {
                 return Err(ArtifactStoreError::WRONG_KEY_REFERENCE);
             }
 
-            self.reserve_quota(state, &record.binding, ArtifactKind::MANIFEST, limits)?;
+            self.reserve_quota(
+                state,
+                &record.binding,
+                ArtifactKind::MANIFEST,
+                limits
+            )?;
             let _lock =
-                self.acquire_lock(&record.binding.capture_id, ArtifactKind::MANIFEST, guard)?;
+                self.acquire_lock(
+                    &record.binding.capture_id,
+                    ArtifactKind::MANIFEST,
+                    guard
+                )?;
 
             if record.effect_state == "abandoned" {
                 return Ok(record);
@@ -1037,17 +1146,34 @@ mod unix {
             } else {
                 &pending
             };
-            let mut file = self.open_file(name, libc::O_RDONLY)?;
+            let mut file = self.open_file(
+                name,
+                libc::O_RDONLY
+            )?;
             let (cipher_digest, length, manifest) =
-                self.verify_file(state, &record, &mut file, key, limits, guard)?;
+                self.verify_file(
+                    state,
+                    &record,
+                    &mut file,
+                    key,
+                    limits,
+                    guard
+                )?;
             file.sync_all()?;
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
 
             if has_pending {
-                self.publish_file(&record.binding, &file, ArtifactKind::MANIFEST)?;
+                self.publish_file(
+                    &record.binding,
+                    &file,
+                    ArtifactKind::MANIFEST
+                )?;
             } else {
                 self.endpoint.directory().sync_all()?;
-                self.check_binding(&record.binding, ArtifactKind::MANIFEST)?;
+                self.check_binding(
+                    &record.binding,
+                    ArtifactKind::MANIFEST
+                )?;
             }
 
             state

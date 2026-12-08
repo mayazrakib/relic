@@ -23,7 +23,10 @@ fn pins_identity_reports_capacity_and_rejects_replacement() {
     let path = parent.join("source");
     fs::create_dir(&path).unwrap();
     let identity = get_identity(&path);
-    let endpoint = LocalEndpoint::resolve(&path, identity).unwrap();
+    let endpoint = LocalEndpoint::resolve(
+        &path,
+        identity
+    ).unwrap();
     assert_eq!(endpoint.identity(), identity);
     let capacity = endpoint.capacity().unwrap();
     assert!(capacity.available_bytes <= capacity.capacity_bytes);
@@ -47,14 +50,23 @@ fn rejects_symlink_components_and_ancestor_overlap() {
     let nested = source.join("nested");
     fs::create_dir(&source).unwrap();
     fs::create_dir(&nested).unwrap();
-    let source_endpoint = LocalEndpoint::resolve(&source, get_identity(&source)).unwrap();
-    let nested_endpoint = LocalEndpoint::resolve(&nested, get_identity(&nested)).unwrap();
+    let source_endpoint = LocalEndpoint::resolve(
+        &source,
+        get_identity(&source)
+    ).unwrap();
+    let nested_endpoint = LocalEndpoint::resolve(
+        &nested,
+        get_identity(&nested)
+    ).unwrap();
     assert!(matches!(
         get_disjoint_scope_evidence(&[&source_endpoint, &nested_endpoint]),
         Err(EndpointError::OVERLAP)
     ));
     let alias = parent.join("alias");
-    symlink(&source, &alias).unwrap();
+    symlink(
+        &source,
+        &alias
+    ).unwrap();
     assert!(LocalEndpoint::resolve(&alias, get_identity(&source)).is_err());
     assert!(LocalEndpoint::resolve(&alias.join("nested"), get_identity(&nested)).is_err());
 }
@@ -67,8 +79,14 @@ fn sibling_scopes_are_emitted_only_with_sufficient_mount_evidence() {
     let right = parent.join("right");
     fs::create_dir(&left).unwrap();
     fs::create_dir(&right).unwrap();
-    let left_endpoint = LocalEndpoint::resolve(&left, get_identity(&left)).unwrap();
-    let right_endpoint = LocalEndpoint::resolve(&right, get_identity(&right)).unwrap();
+    let left_endpoint = LocalEndpoint::resolve(
+        &left,
+        get_identity(&left)
+    ).unwrap();
+    let right_endpoint = LocalEndpoint::resolve(
+        &right,
+        get_identity(&right)
+    ).unwrap();
     match get_disjoint_scope_evidence(&[&left_endpoint, &right_endpoint]) {
         Ok(scopes) => {
             assert!(left_endpoint.mount_id().is_some());
@@ -86,7 +104,10 @@ fn native_temp_and_test_binary_directory_can_be_proven_disjoint() {
     fn is_supported(endpoint: &LocalEndpoint) -> bool {
         let mut value = std::mem::MaybeUninit::<libc::statfs>::uninit();
         // SAFETY: endpoint descriptor is live and output storage is writable.
-        if unsafe { libc::fstatfs(endpoint.directory().as_raw_fd(), value.as_mut_ptr()) } != 0 {
+        if unsafe { libc::fstatfs(
+            endpoint.directory().as_raw_fd(),
+            value.as_mut_ptr()
+        ) } != 0 {
             return false;
         }
         // SAFETY: successful fstatfs initialized value.
@@ -98,8 +119,14 @@ fn native_temp_and_test_binary_directory_can_be_proven_disjoint() {
     let temporary = tempfile::tempdir().unwrap();
     let binary = std::env::current_exe().unwrap();
     let binary_dir = binary.parent().unwrap();
-    let left = LocalEndpoint::resolve(temporary.path(), get_identity(temporary.path())).unwrap();
-    let right = LocalEndpoint::resolve(binary_dir, get_identity(binary_dir)).unwrap();
+    let left = LocalEndpoint::resolve(
+        temporary.path(),
+        get_identity(temporary.path())
+    ).unwrap();
+    let right = LocalEndpoint::resolve(
+        binary_dir,
+        get_identity(binary_dir)
+    ).unwrap();
     if is_supported(&left)
         && is_supported(&right)
         && left.mount_id().is_some()
@@ -122,8 +149,14 @@ fn physical_observations_detect_overlap_and_reject_malformed_or_stale_evidence()
     let right_path = temporary.path().join("sibling");
     fs::create_dir(&left_path).unwrap();
     fs::create_dir(&right_path).unwrap();
-    let left = LocalEndpoint::resolve(&left_path, get_identity(&left_path)).unwrap();
-    let right = LocalEndpoint::resolve(&right_path, get_identity(&right_path)).unwrap();
+    let left = LocalEndpoint::resolve(
+        &left_path,
+        get_identity(&left_path)
+    ).unwrap();
+    let right = LocalEndpoint::resolve(
+        &right_path,
+        get_identity(&right_path)
+    ).unwrap();
     let left = match get_physical_scope_observation(&left) {
         Ok(value) => value,
         Err(EndpointError::AMBIGUOUS_SCOPE) => return,
@@ -136,7 +169,10 @@ fn physical_observations_detect_overlap_and_reject_malformed_or_stale_evidence()
             .unwrap()
             .ends_with(b"literal (deleted)")
     );
-    compare_physical_scope_observations(&left, &right).unwrap();
+    compare_physical_scope_observations(
+        &left,
+        &right
+    ).unwrap();
     let mut hidden = right.clone();
     hidden.origin_components_base64url = left.origin_components_base64url.clone();
     hidden
@@ -195,7 +231,10 @@ fn observation_uses_calling_threads_unshared_descriptor_table() {
             std::io::Error::last_os_error()
         );
         fs::create_dir(&target).unwrap();
-        let endpoint = LocalEndpoint::resolve(&target, get_identity(&target)).unwrap();
+        let endpoint = LocalEndpoint::resolve(
+            &target,
+            get_identity(&target)
+        ).unwrap();
         let observed = get_physical_scope_observation(&endpoint).unwrap();
         validate_physical_scope_observation(&observed).unwrap();
         assert_eq!(

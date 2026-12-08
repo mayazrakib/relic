@@ -8,7 +8,10 @@ fn main() {
             .map_err(|_| relic::archive_worker::WorkerProtocolError::ENVELOPE)?;
         let request = read_request(std::io::stdin().lock())?;
         let report = execute_archive(&request)?;
-        write_report(std::io::stdout().lock(), &report)
+        write_report(
+            std::io::stdout().lock(),
+            &report
+        )
     })();
 
     if let Err(error) = result {

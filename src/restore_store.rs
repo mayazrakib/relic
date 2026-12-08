@@ -186,7 +186,10 @@ mod unix {
 
         // A successful openat transfers one new descriptor to this File.
         let file = unsafe { File::from_raw_fd(descriptor) };
-        check_private(&file, false)?;
+        check_private(
+            &file,
+            false
+        )?;
 
         Ok(file)
     }
@@ -196,8 +199,15 @@ mod unix {
         name: &CStr
     ) -> Result<File, RestoreStoreError> {
         let file =
-            open_at(parent.as_raw_fd(), name, true).map_err(|_| RestoreStoreError::CHANGED)?;
-        check_private(&file, true)?;
+            open_at(
+                parent.as_raw_fd(),
+                name,
+                true
+            ).map_err(|_| RestoreStoreError::CHANGED)?;
+        check_private(
+            &file,
+            true
+        )?;
 
         if file.metadata()?.dev() != parent.metadata()?.dev() {
             return Err(RestoreStoreError::CHANGED);
@@ -211,11 +221,18 @@ mod unix {
         name: &CStr
     ) -> Result<File, RestoreStoreError> {
         // mkdirat operates on a validated component relative to the pinned parent.
-        if unsafe { libc::mkdirat(parent.as_raw_fd(), name.as_ptr(), 0o700) } != 0 {
+        if unsafe { libc::mkdirat(
+            parent.as_raw_fd(),
+            name.as_ptr(),
+            0o700
+        ) } != 0 {
             return Err(std::io::Error::last_os_error().into());
         }
 
-        let file = open_directory(parent, name)?;
+        let file = open_directory(
+            parent,
+            name
+        )?;
         file.sync_all()?;
         parent.sync_all()?;
 
@@ -226,7 +243,10 @@ mod unix {
         parent: &File,
         name: &CStr
     ) -> Result<bool, RestoreStoreError> {
-        match get_entry_stat(parent.as_raw_fd(), name) {
+        match get_entry_stat(
+            parent.as_raw_fd(),
+            name
+        ) {
             Ok(_) => Ok(true),
             Err(crate::source_scan::ScanError::IO(error))
                 if error.kind() == std::io::ErrorKind::NotFound =>
@@ -322,7 +342,11 @@ mod unix {
                 return Err(PayloadError::INVALID);
             }
 
-            let components = get_path(&header.source_id, &header.path, self.limits)?;
+            let components = get_path(
+                &header.source_id,
+                &header.path,
+                self.limits
+            )?;
             let parent = open_restore_directory(
                 self.root,
                 &components[..components.len() - 1],
@@ -338,7 +362,11 @@ mod unix {
             .map_err(|_| PayloadError::INVALID)?;
             let file = if self.is_compare {
                 let pinned =
-                    open_at(parent.as_raw_fd(), &name, false).map_err(|_| PayloadError::SINK)?;
+                    open_at(
+                        parent.as_raw_fd(),
+                        &name,
+                        false
+                    ).map_err(|_| PayloadError::SINK)?;
                 open_file_for_reading(pinned).map_err(|_| PayloadError::SINK)?
             } else {
                 open_file(
@@ -348,7 +376,10 @@ mod unix {
                 )
                 .map_err(|_| PayloadError::SINK)?
             };
-            check_private(&file, false).map_err(|_| PayloadError::SINK)?;
+            check_private(
+                &file,
+                false
+            ).map_err(|_| PayloadError::SINK)?;
             let initial = get_stat(file.as_raw_fd()).map_err(|_| PayloadError::SINK)?;
             let expected_bytes = header
                 .size_bytes
@@ -411,13 +442,20 @@ mod unix {
                     return Err(PayloadError::INVALID);
                 }
 
-                let components = get_path(&entry.source_id, &entry.path, self.limits)?;
+                let components = get_path(
+                    &entry.source_id,
+                    &entry.path,
+                    self.limits
+                )?;
                 let directory =
                     open_restore_directory(self.root, &components, !self.is_compare, || {
                         self.guard.check().is_err()
                     })
                     .map_err(|_| PayloadError::SINK)?;
-                check_private(&directory, true).map_err(|_| PayloadError::SINK)?;
+                check_private(
+                    &directory,
+                    true
+                ).map_err(|_| PayloadError::SINK)?;
                 directory.sync_all()?;
             } else {
                 let mut active = self.active.take().ok_or(PayloadError::INVALID)?;
@@ -476,7 +514,10 @@ mod unix {
 
             let name = CString::new(name).map_err(|_| RestoreStoreError::CHANGED)?;
             let stat =
-                get_entry_stat(directory.fd(), &name).map_err(|_| RestoreStoreError::CHANGED)?;
+                get_entry_stat(
+                    directory.fd(),
+                    &name
+                ).map_err(|_| RestoreStoreError::CHANGED)?;
 
             if stat.st_dev != before.st_dev {
                 return Err(RestoreStoreError::CHANGED);
@@ -484,9 +525,22 @@ mod unix {
 
             if stat.st_mode & libc::S_IFMT == libc::S_IFDIR {
                 let child =
-                    open_at(directory.fd(), &name, true).map_err(|_| RestoreStoreError::CHANGED)?;
-                check_private(&child, true)?;
-                count_tree(child, depth + 1, limits, guard, total)?;
+                    open_at(
+                        directory.fd(),
+                        &name,
+                        true
+                    ).map_err(|_| RestoreStoreError::CHANGED)?;
+                check_private(
+                    &child,
+                    true
+                )?;
+                count_tree(
+                    child,
+                    depth + 1,
+                    limits,
+                    guard,
+                    total
+                )?;
             } else if stat.st_mode & libc::S_IFMT == libc::S_IFREG && depth > 0 {
                 // geteuid takes no arguments and reads only the current identity.
                 let owner = unsafe { libc::geteuid() };
@@ -516,7 +570,10 @@ mod unix {
 
         let after = get_stat(directory.fd()).map_err(|_| RestoreStoreError::CHANGED)?;
 
-        if !matches_stat(&before, &after) {
+        if !matches_stat(
+            &before,
+            &after
+        ) {
             return Err(RestoreStoreError::CHANGED);
         }
 
@@ -535,7 +592,10 @@ mod unix {
             endpoint
                 .revalidate()
                 .map_err(|_| RestoreStoreError::CHANGED)?;
-            check_private(endpoint.directory(), true)?;
+            check_private(
+                endpoint.directory(),
+                true
+            )?;
             let identity = get_identity(endpoint.directory())?;
 
             Ok(Self {
@@ -578,7 +638,10 @@ mod unix {
             self.endpoint
                 .revalidate()
                 .map_err(|_| RestoreStoreError::CHANGED)?;
-            check_private(self.endpoint.directory(), true)?;
+            check_private(
+                self.endpoint.directory(),
+                true
+            )?;
 
             if !is_id(&binding.restore_id)
                 || binding.target_endpoint_id != self.endpoint_id
@@ -619,7 +682,10 @@ mod unix {
             &self,
             stage: &RestoreStage<'_>
         ) -> Result<(), RestoreStoreError> {
-            if !std::ptr::eq(stage.store, self) || stage.is_failed {
+            if !std::ptr::eq(
+                stage.store,
+                self
+            ) || stage.is_failed {
                 return Err(RestoreStoreError::INVALID);
             }
 
@@ -629,7 +695,10 @@ mod unix {
                 .check()
                 .map_err(|_| RestoreStoreError::RESOURCE)?;
             let pending = get_pending_name(&stage.binding.restore_id)?;
-            let container = open_directory(self.endpoint.directory(), &pending)?;
+            let container = open_directory(
+                self.endpoint.directory(),
+                &pending
+            )?;
             let tree = open_directory(&container, c"tree")?;
 
             if get_identity(&container)? != get_identity(&stage.container)?
@@ -662,18 +731,30 @@ mod unix {
             )
             .map_err(|_| RestoreStoreError::RECONCILIATION_REQUIRED)?;
             let record = state.prepare_restore(binding)?;
-            let lock = self.acquire_lock(&binding.restore_id, guard)?;
-            let expected = get_expected(&record, limits)?;
+            let lock = self.acquire_lock(
+                &binding.restore_id,
+                guard
+            )?;
+            let expected = get_expected(
+                &record,
+                limits
+            )?;
             let pending = get_pending_name(&binding.restore_id)?;
             let final_name = CString::new(binding.relative_name.as_bytes())
                 .map_err(|_| RestoreStoreError::INVALID)?;
 
-            if record.effect_state != "prepared" || is_present(self.endpoint.directory(), &pending)?
+            if record.effect_state != "prepared" || is_present(
+                self.endpoint.directory(),
+                &pending
+            )?
             {
                 return Err(RestoreStoreError::RECONCILIATION_REQUIRED);
             }
 
-            if is_present(self.endpoint.directory(), &final_name)? {
+            if is_present(
+                self.endpoint.directory(),
+                &final_name
+            )? {
                 return Err(RestoreStoreError::CONFLICT);
             }
 
@@ -696,9 +777,15 @@ mod unix {
 
             self.check_binding(binding)?;
             guard.check().map_err(|_| RestoreStoreError::RESOURCE)?;
-            let container = create_directory(self.endpoint.directory(), &pending)?;
+            let container = create_directory(
+                self.endpoint.directory(),
+                &pending
+            )?;
             let tree = create_directory(&container, c"tree")?;
-            state.mark_restore_staging(&binding.restore_id, &get_identity(&tree)?)?;
+            state.mark_restore_staging(
+                &binding.restore_id,
+                &get_identity(&tree)?
+            )?;
 
             Ok(RestoreStage {
                 store: self,
@@ -725,7 +812,10 @@ mod unix {
             guard: &StageGuard,
             is_compare: bool
         ) -> Result<(), RestoreStoreError> {
-            let expected = get_expected(record, limits)?;
+            let expected = get_expected(
+                record,
+                limits
+            )?;
             let payload = state
                 .get_payload_artifact(&record.binding.payload_artifact_id)?
                 .ok_or(RestoreStoreError::INVALID)?;
@@ -782,12 +872,19 @@ mod unix {
             verification: &mut PayloadVerification<'_>
         ) -> Result<RestoreRecord, RestoreStoreError> {
             let result = (|| {
-                if !std::ptr::eq(stage.store, self) || stage.is_failed || stage.is_verified {
+                if !std::ptr::eq(
+                    stage.store,
+                    self
+                ) || stage.is_failed || stage.is_verified {
                     return Err(RestoreStoreError::INVALID);
                 }
 
                 self.check_stage(stage)?;
-                self.check_physical_root(state, &stage.binding, &stage.guard)?;
+                self.check_physical_root(
+                    state,
+                    &stage.binding,
+                    &stage.guard
+                )?;
                 let record = state
                     .get_restore(&stage.binding.restore_id)?
                     .ok_or(RestoreStoreError::INVALID)?;
@@ -828,12 +925,19 @@ mod unix {
             artifacts: &ArtifactStore,
             verification: &mut PayloadVerification<'_>
         ) -> Result<RestoreRecord, RestoreStoreError> {
-            if !std::ptr::eq(stage.store, self) || stage.is_failed || !stage.is_verified {
+            if !std::ptr::eq(
+                stage.store,
+                self
+            ) || stage.is_failed || !stage.is_verified {
                 return Err(RestoreStoreError::INVALID);
             }
 
             self.check_stage(&stage)?;
-            self.check_physical_root(state, &stage.binding, &stage.guard)?;
+            self.check_physical_root(
+                state,
+                &stage.binding,
+                &stage.guard
+            )?;
             let record = state
                 .get_restore(&stage.binding.restore_id)?
                 .ok_or(RestoreStoreError::INVALID)?;
@@ -848,7 +952,10 @@ mod unix {
                 true
             )?;
 
-            self.publish_verified(stage, state)
+            self.publish_verified(
+                stage,
+                state
+            )
         }
 
         fn publish_verified(
@@ -856,7 +963,10 @@ mod unix {
             stage: RestoreStage<'_>,
             state: &mut StateStore
         ) -> Result<RestoreRecord, RestoreStoreError> {
-            if !std::ptr::eq(stage.store, self) || stage.is_failed || !stage.is_verified {
+            if !std::ptr::eq(
+                stage.store,
+                self
+            ) || stage.is_failed || !stage.is_verified {
                 return Err(RestoreStoreError::INVALID);
             }
 
@@ -928,7 +1038,10 @@ mod unix {
             self.check_binding(&stage.binding)
                 .map_err(|_| RestoreStoreError::OUTCOME_UNKNOWN)?;
             state
-                .mark_restore_published(&stage.binding.restore_id, &identity)
+                .mark_restore_published(
+                    &stage.binding.restore_id,
+                    &identity
+                )
                 .map_err(|_| RestoreStoreError::OUTCOME_UNKNOWN)
         }
 
@@ -946,8 +1059,15 @@ mod unix {
                 .get_restore(restore_id)?
                 .ok_or(RestoreStoreError::INVALID)?;
             self.check_binding(&record.binding)?;
-            self.check_physical_root(state, &record.binding, guard)?;
-            let lock = self.acquire_lock(restore_id, guard)?;
+            self.check_physical_root(
+                state,
+                &record.binding,
+                guard
+            )?;
+            let lock = self.acquire_lock(
+                restore_id,
+                guard
+            )?;
             let record = state
                 .get_restore(restore_id)?
                 .ok_or(RestoreStoreError::INVALID)?;
@@ -959,8 +1079,14 @@ mod unix {
             let pending = get_pending_name(restore_id)?;
             let final_name = CString::new(record.binding.relative_name.as_bytes())
                 .map_err(|_| RestoreStoreError::INVALID)?;
-            let has_container = is_present(self.endpoint.directory(), &pending)?;
-            let has_final = is_present(self.endpoint.directory(), &final_name)?;
+            let has_container = is_present(
+                self.endpoint.directory(),
+                &pending
+            )?;
+            let has_final = is_present(
+                self.endpoint.directory(),
+                &final_name
+            )?;
 
             if record.effect_state == "prepared" {
                 if !has_container && !has_final {
@@ -976,7 +1102,10 @@ mod unix {
                 .ok_or(RestoreStoreError::RECONCILIATION_REQUIRED)?;
 
             if has_final {
-                let final_tree = open_directory(self.endpoint.directory(), &final_name)?;
+                let final_tree = open_directory(
+                    self.endpoint.directory(),
+                    &final_name
+                )?;
 
                 if get_identity(&final_tree)? != identity
                     || !matches!(record.effect_state.as_str(), "verified" | "published")
@@ -985,7 +1114,10 @@ mod unix {
                 }
 
                 if has_container {
-                    let container = open_directory(self.endpoint.directory(), &pending)?;
+                    let container = open_directory(
+                        self.endpoint.directory(),
+                        &pending
+                    )?;
 
                     if is_present(&container, c"tree")? {
                         return Err(RestoreStoreError::CONFLICT);
@@ -1006,14 +1138,20 @@ mod unix {
                 )?;
                 self.endpoint.directory().sync_all()?;
 
-                return Ok(state.mark_restore_published(restore_id, identity)?);
+                return Ok(state.mark_restore_published(
+                    restore_id,
+                    identity
+                )?);
             }
 
             if !has_container || record.effect_state == "published" {
                 return Err(RestoreStoreError::RECONCILIATION_REQUIRED);
             }
 
-            let container = open_directory(self.endpoint.directory(), &pending)?;
+            let container = open_directory(
+                self.endpoint.directory(),
+                &pending
+            )?;
             let tree = open_directory(&container, c"tree")?;
 
             if get_identity(&tree)? != identity {
@@ -1043,7 +1181,10 @@ mod unix {
                 is_failed: false
             };
 
-            self.publish_verified(stage, state)
+            self.publish_verified(
+                stage,
+                state
+            )
         }
     }
 }

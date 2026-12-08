@@ -171,7 +171,10 @@ impl Archive {
         key: &str,
         payload: &str
     ) -> Result<String, ArchiveError> {
-        if let Some(id) = self.lookup(key, payload)? {
+        if let Some(id) = self.lookup(
+            key,
+            payload
+        )? {
             return Ok(id);
         }
 
@@ -185,8 +188,14 @@ impl Archive {
             "--".into(),
             source.as_os_str().to_owned()
         ];
-        self.run(&arguments, true)?;
-        self.lookup(key, payload)?
+        self.run(
+            &arguments,
+            true
+        )?;
+        self.lookup(
+            key,
+            payload
+        )?
             .ok_or(ArchiveError::OutcomeUnknown)
     }
 
@@ -207,7 +216,10 @@ impl Archive {
             "--target".into(),
             destination.as_os_str().to_owned()
         ];
-        self.run(&arguments, true)?;
+        self.run(
+            &arguments,
+            true
+        )?;
         Ok(())
     }
 

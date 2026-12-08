@@ -411,7 +411,11 @@ mod linux {
                     // SAFETY: the fresh descriptor is transferred exactly once to File.
                     let child = unsafe { fs::File::from_raw_fd(fd) };
                     let metadata = child.metadata().map_err(|_| Error::IO)?;
-                    check_entry(directory, &name, &metadata)?;
+                    check_entry(
+                        directory,
+                        &name,
+                        &metadata
+                    )?;
                     if metadata.dev() != device {
                         return Err(Error::IO);
                     }
@@ -424,11 +428,22 @@ mod linux {
                         maximum_bytes,
                         guard
                     )?;
-                    check_entry(directory, &name, &metadata)?;
+                    check_entry(
+                        directory,
+                        &name,
+                        &metadata
+                    )?;
                 } else if kind.is_file() {
-                    let file = open_regular(directory, &name)?;
+                    let file = open_regular(
+                        directory,
+                        &name
+                    )?;
                     let before = file.metadata().map_err(|_| Error::IO)?;
-                    check_entry(directory, &name, &before)?;
+                    check_entry(
+                        directory,
+                        &name,
+                        &before
+                    )?;
                     if before.dev() != device {
                         return Err(Error::IO);
                     }
@@ -440,8 +455,15 @@ mod linux {
                     }
                     file.sync_all().map_err(|_| Error::IO)?;
                     let after = file.metadata().map_err(|_| Error::IO)?;
-                    check_generation(&before, &after)?;
-                    check_entry(directory, &name, &after)?;
+                    check_generation(
+                        &before,
+                        &after
+                    )?;
+                    check_entry(
+                        directory,
+                        &name,
+                        &after
+                    )?;
                 } else {
                     return Err(Error::IO);
                 }
@@ -475,7 +497,10 @@ mod linux {
     ) -> Result<(), Error> {
         parent.revalidate().map_err(|_| Error::STATE)?;
         let expected = held.metadata().map_err(|_| Error::IO)?;
-        let current = open_regular(parent.directory(), name)?
+        let current = open_regular(
+            parent.directory(),
+            name
+        )?
             .metadata()
             .map_err(|_| Error::IO)?;
         if expected.dev() != current.dev()
@@ -518,7 +543,10 @@ mod linux {
         options.recursive = false;
         let mut encodings = BTreeMap::new();
         for item in repository
-            .ls(&node, &options)
+            .ls(
+                &node,
+                &options
+            )
             .map_err(|_| Error::VERIFICATION)?
         {
             let (path, node) = item.map_err(|_| Error::VERIFICATION)?;
@@ -537,7 +565,11 @@ mod linux {
                 return Err(Error::VERIFICATION);
             }
         }
-        let retained = sync_repository(scratch, 8 * 1024 * 1024, guard)?;
+        let retained = sync_repository(
+            scratch,
+            8 * 1024 * 1024,
+            guard
+        )?;
         let available = (8 * 1024 * 1024u64)
             .checked_sub(retained)
             .filter(|n| *n > 0)
@@ -545,7 +577,11 @@ mod linux {
         let name = format!(".relic-sort-{}", uuid::Uuid::now_v7().simple());
         let component = std::ffi::CString::new(name.as_str()).map_err(|_| Error::INVALID)?;
         // SAFETY: parent descriptor is pinned and component is a valid generated name.
-        if unsafe { libc::mkdirat(scratch.directory().as_raw_fd(), component.as_ptr(), 0o700) } != 0
+        if unsafe { libc::mkdirat(
+            scratch.directory().as_raw_fd(),
+            component.as_ptr(),
+            0o700
+        ) } != 0
         {
             return Err(Error::IO);
         }
@@ -686,7 +722,11 @@ mod linux {
         };
         let state_endpoint = get_metadata_endpoint(&request.state_dir)?;
         get_disjoint_scope_evidence(&[&state_endpoint, root]).map_err(|_| Error::STATE)?;
-        let retained = sync_repository(root, request.repository_max_bytes, &guard)?;
+        let retained = sync_repository(
+            root,
+            request.repository_max_bytes,
+            &guard
+        )?;
         let can_write = request.operation == Operation::COPY;
         let remaining = if can_write {
             request
@@ -703,12 +743,23 @@ mod linux {
             .to_backends()
             .map_err(|_| Error::ENGINE)?;
         let target_budget =
-            ArchiveBudgetBackend::new(native.repository(), remaining, can_write, guard.clone())
+            ArchiveBudgetBackend::new(
+                native.repository(),
+                remaining,
+                can_write,
+                guard.clone()
+            )
                 .map_err(|_| Error::RESOURCE)?;
-        let target_backends = RepositoryBackends::new(Arc::new(target_budget), None);
+        let target_backends = RepositoryBackends::new(
+            Arc::new(target_budget),
+            None
+        );
         let options = RepositoryOptions::default().no_cache(true);
         let credentials = Credentials::password(&request.target_password);
-        let opened = Repository::new(&options, &target_backends)
+        let opened = Repository::new(
+            &options,
+            &target_backends
+        )
             .map_err(|_| Error::ENGINE)?
             .open(&credentials)
             .map_err(|_| Error::ENGINE)?;
@@ -729,13 +780,21 @@ mod linux {
             &guard
         )
         .map_err(|_| Error::VERIFICATION)?;
-        let existing = get_snapshot_candidate(&before, &admission, &execution)?;
+        let existing = get_snapshot_candidate(
+            &before,
+            &admission,
+            &execution
+        )?;
         if !can_write && existing.is_none() {
             if execution.native_result_id.is_some() {
                 // A previously reported snapshot disappearing is corruption, not safe absence.
                 return Err(Error::VERIFICATION);
             }
-            let repository_bytes = sync_repository(root, request.repository_max_bytes, &guard)?;
+            let repository_bytes = sync_repository(
+                root,
+                request.repository_max_bytes,
+                &guard
+            )?;
             check_lock_slot(root, c".relic-owner.lock", owner)?;
             root.revalidate().map_err(|_| Error::STATE)?;
             scratch.revalidate().map_err(|_| Error::STATE)?;
@@ -852,11 +911,22 @@ mod linux {
                 .repository(source_path.to_str().ok_or(Error::INVALID)?)
                 .to_backends()
                 .map_err(|_| Error::ENGINE)?;
-            let budget = ArchiveBudgetBackend::new(backend.repository(), 1, false, guard.clone())
+            let budget = ArchiveBudgetBackend::new(
+                backend.repository(),
+                1,
+                false,
+                guard.clone()
+            )
                 .map_err(|_| Error::RESOURCE)?;
-            let source_backends = RepositoryBackends::new(Arc::new(budget), None);
+            let source_backends = RepositoryBackends::new(
+                Arc::new(budget),
+                None
+            );
             let source_creds = Credentials::password(password);
-            let source_repo = Repository::new(&options, &source_backends)
+            let source_repo = Repository::new(
+                &options,
+                &source_backends
+            )
                 .map_err(|_| Error::ENGINE)?
                 .open(&source_creds)
                 .map_err(|_| Error::ENGINE)?
@@ -934,7 +1004,10 @@ mod linux {
                 }
                 let target = opened.to_indexed_ids().map_err(|_| Error::ENGINE)?;
                 source_repo
-                    .copy(&target, [&tagged])
+                    .copy(
+                        &target,
+                        [&tagged]
+                    )
                     .map_err(|_| Error::ENGINE)?;
             }
             source_owner = Some(source_lock);
@@ -943,7 +1016,10 @@ mod linux {
         }
         // Reopen the destination and re-enumerate after any effect; SDK relevance
         // filtering compares snapshot times and is deliberately never used here.
-        let target = Repository::new(&options, &target_backends)
+        let target = Repository::new(
+            &options,
+            &target_backends
+        )
             .map_err(|_| Error::ENGINE)?
             .open(&credentials)
             .map_err(|_| Error::ENGINE)?
@@ -975,7 +1051,11 @@ mod linux {
             return Err(Error::VERIFICATION);
         }
         let candidate =
-            get_snapshot_candidate(&after, &admission, &execution)?.ok_or(Error::VERIFICATION)?;
+            get_snapshot_candidate(
+                &after,
+                &admission,
+                &execution
+            )?.ok_or(Error::VERIFICATION)?;
         let snapshot = &after[candidate];
         let snapshot_id = snapshot.id.to_hex().to_string();
         if execution
@@ -995,7 +1075,11 @@ mod linux {
             &guard
         )?;
         drop(target);
-        let repository_bytes = sync_repository(root, request.repository_max_bytes, &guard)?;
+        let repository_bytes = sync_repository(
+            root,
+            request.repository_max_bytes,
+            &guard
+        )?;
         root.revalidate().map_err(|_| Error::STATE)?;
         scratch.revalidate().map_err(|_| Error::STATE)?;
         let owner_metadata = owner.metadata().map_err(|_| Error::IO)?;
@@ -1110,7 +1194,10 @@ mod linux {
         {
             return Err(Error::STATE);
         }
-        let _owner = acquire_owner(&root, request)?;
+        let _owner = acquire_owner(
+            &root,
+            request
+        )?;
         let state = StateStore::open_readonly(&request.state_dir).map_err(|_| Error::STATE)?;
         let resource = state
             .get_gateway_resource(&request.resource_id)
@@ -1135,7 +1222,11 @@ mod linux {
             )
         };
         let growth = state
-            .get_destination_growth(growth_kind, growth_id, growth_ordinal)
+            .get_destination_growth(
+                growth_kind,
+                growth_id,
+                growth_ordinal
+            )
             .map_err(|_| Error::STATE)?
             .ok_or(Error::STATE)?;
         if !state
@@ -1278,7 +1369,14 @@ mod linux {
             }
         }
         if matches!(request.operation, Operation::COPY | Operation::VERIFY) {
-            return execute_transfer(request, &state, &resource, &root, &scratch, &_owner);
+            return execute_transfer(
+                request,
+                &state,
+                &resource,
+                &root,
+                &scratch,
+                &_owner
+            );
         }
         use crate::archive_backend::ArchiveBudgetBackend;
         use crate::archive_snapshot::{SnapshotLimits, get_snapshots_checked};
@@ -1339,11 +1437,17 @@ mod linux {
             guard.clone()
         )
         .map_err(|_| Error::RESOURCE)?;
-        let backends = RepositoryBackends::new(Arc::new(bounded), None);
+        let backends = RepositoryBackends::new(
+            Arc::new(bounded),
+            None
+        );
         let options = RepositoryOptions::default().no_cache(true);
         let credentials = Credentials::password(request.target_password.as_str());
         if is_initialize {
-            Repository::new(&options, &backends)
+            Repository::new(
+                &options,
+                &backends
+            )
                 .map_err(|_| Error::ENGINE)?
                 .init(
                     &credentials,
@@ -1352,7 +1456,10 @@ mod linux {
                 )
                 .map_err(|_| Error::ENGINE)?;
         }
-        let repository = Repository::new(&options, &backends)
+        let repository = Repository::new(
+            &options,
+            &backends
+        )
             .map_err(|_| Error::ENGINE)?
             .open(&credentials)
             .map_err(|_| Error::ENGINE)?
@@ -1377,7 +1484,11 @@ mod linux {
             return Err(Error::VERIFICATION);
         }
         drop(repository);
-        let repository_bytes = sync_repository(&root, request.repository_max_bytes, &guard)?;
+        let repository_bytes = sync_repository(
+            &root,
+            request.repository_max_bytes,
+            &guard
+        )?;
         root.revalidate().map_err(|_| Error::STATE)?;
         scratch.revalidate().map_err(|_| Error::STATE)?;
         let expected_owner = _owner.metadata().map_err(|_| Error::IO)?;

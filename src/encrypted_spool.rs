@@ -88,7 +88,11 @@ pub fn encrypt_spool<R: Read, W: Write>(
     }
 
     guard.check().map_err(|_| SpoolError::RESOURCE)?;
-    let mut written = count_bytes(0, HEADER_BYTES + FINAL_BYTES, limits.ciphertext_bytes)?;
+    let mut written = count_bytes(
+        0,
+        HEADER_BYTES + FINAL_BYTES,
+        limits.ciphertext_bytes
+    )?;
     let mut prefix = [0_u8; 16];
     getrandom::fill(&mut prefix).map_err(|_| SpoolError::RANDOM)?;
     let cipher =
@@ -107,17 +111,29 @@ pub fn encrypt_spool<R: Read, W: Write>(
             break;
         }
 
-        plaintext = count_bytes(plaintext, count as u64, limits.plaintext_bytes)?;
+        plaintext = count_bytes(
+            plaintext,
+            count as u64,
+            limits.plaintext_bytes
+        )?;
         written = count_bytes(
             written,
             4 + count as u64 + TAG_BYTES as u64,
             limits.ciphertext_bytes
         )?;
         let length = count as u32;
-        let aad = get_aad(context, 0, counter, length);
+        let aad = get_aad(
+            context,
+            0,
+            counter,
+            length
+        );
         let encrypted = cipher
             .encrypt(
-                &Array(get_nonce(&prefix, counter)),
+                &Array(get_nonce(
+                    &prefix,
+                    counter
+                )),
                 Payload {
                     msg: &buffer[..count],
                     aad: &aad
@@ -136,10 +152,18 @@ pub fn encrypt_spool<R: Read, W: Write>(
     let mut final_record = [0_u8; 16];
     final_record[..8].copy_from_slice(&plaintext.to_be_bytes());
     final_record[8..].copy_from_slice(&counter.to_be_bytes());
-    let aad = get_aad(context, 1, counter, 0);
+    let aad = get_aad(
+        context,
+        1,
+        counter,
+        0
+    );
     let encrypted = cipher
         .encrypt(
-            &Array(get_nonce(&prefix, counter)),
+            &Array(get_nonce(
+                &prefix,
+                counter
+            )),
             Payload {
                 msg: &final_record,
                 aad: &aad
@@ -166,7 +190,11 @@ pub fn decrypt_spool<R: Read, W: Write>(
     }
 
     guard.check().map_err(|_| SpoolError::RESOURCE)?;
-    let mut read_bytes = count_bytes(0, HEADER_BYTES, limits.ciphertext_bytes)?;
+    let mut read_bytes = count_bytes(
+        0,
+        HEADER_BYTES,
+        limits.ciphertext_bytes
+    )?;
     let mut header = [0_u8; HEADER_BYTES as usize];
     source.read_exact(&mut header).map_err(SpoolError::IO)?;
 
@@ -183,7 +211,11 @@ pub fn decrypt_spool<R: Read, W: Write>(
 
     loop {
         guard.check().map_err(|_| SpoolError::RESOURCE)?;
-        read_bytes = count_bytes(read_bytes, 4, limits.ciphertext_bytes)?;
+        read_bytes = count_bytes(
+            read_bytes,
+            4,
+            limits.ciphertext_bytes
+        )?;
         let mut encoded_length = [0_u8; 4];
         source
             .read_exact(&mut encoded_length)
@@ -200,13 +232,25 @@ pub fn decrypt_spool<R: Read, W: Write>(
         } else {
             length as usize + TAG_BYTES
         };
-        read_bytes = count_bytes(read_bytes, encrypted_len as u64, limits.ciphertext_bytes)?;
+        read_bytes = count_bytes(
+            read_bytes,
+            encrypted_len as u64,
+            limits.ciphertext_bytes
+        )?;
         let mut encrypted = vec![0_u8; encrypted_len];
         source.read_exact(&mut encrypted).map_err(SpoolError::IO)?;
-        let aad = get_aad(context, u8::from(is_final), counter, length);
+        let aad = get_aad(
+            context,
+            u8::from(is_final),
+            counter,
+            length
+        );
         let decrypted = cipher
             .decrypt(
-                &Array(get_nonce(&prefix, counter)),
+                &Array(get_nonce(
+                    &prefix,
+                    counter
+                )),
                 Payload {
                     msg: &encrypted,
                     aad: &aad
@@ -234,7 +278,11 @@ pub fn decrypt_spool<R: Read, W: Write>(
             return Ok(());
         }
 
-        plaintext = count_bytes(plaintext, length as u64, limits.plaintext_bytes)?;
+        plaintext = count_bytes(
+            plaintext,
+            length as u64,
+            limits.plaintext_bytes
+        )?;
         guard.check().map_err(|_| SpoolError::RESOURCE)?;
         destination.write_all(&decrypted).map_err(SpoolError::IO)?;
         counter = counter.checked_add(1).ok_or(SpoolError::BUDGET_EXCEEDED)?;
@@ -268,7 +316,11 @@ impl<W: Write> EncryptedSpoolWriter<W> {
         }
 
         guard.check().map_err(|_| SpoolError::RESOURCE)?;
-        let ciphertext_bytes = count_bytes(0, HEADER_BYTES + FINAL_BYTES, limits.ciphertext_bytes)?;
+        let ciphertext_bytes = count_bytes(
+            0,
+            HEADER_BYTES + FINAL_BYTES,
+            limits.ciphertext_bytes
+        )?;
         let mut prefix = [0_u8; 16];
         getrandom::fill(&mut prefix).map_err(|_| SpoolError::RANDOM)?;
         let cipher = XChaCha20Poly1305::new_from_slice(key.as_ref())
@@ -307,10 +359,18 @@ impl<W: Write> EncryptedSpoolWriter<W> {
             4 + u64::from(length) + TAG_BYTES as u64,
             self.limits.ciphertext_bytes
         )?;
-        let aad = get_aad(&self.context, 0, self.counter, length);
+        let aad = get_aad(
+            &self.context,
+            0,
+            self.counter,
+            length
+        );
         self.cipher
             .encrypt_in_place(
-                &Array(get_nonce(&self.prefix, self.counter)),
+                &Array(get_nonce(
+                    &self.prefix,
+                    self.counter
+                )),
                 &aad,
                 &mut *self.buffer
             )
@@ -339,11 +399,19 @@ impl<W: Write> EncryptedSpoolWriter<W> {
         let mut final_record = [0_u8; 16];
         final_record[..8].copy_from_slice(&self.plaintext_bytes.to_be_bytes());
         final_record[8..].copy_from_slice(&self.counter.to_be_bytes());
-        let aad = get_aad(&self.context, 1, self.counter, 0);
+        let aad = get_aad(
+            &self.context,
+            1,
+            self.counter,
+            0
+        );
         let encrypted = self
             .cipher
             .encrypt(
-                &Array(get_nonce(&self.prefix, self.counter)),
+                &Array(get_nonce(
+                    &self.prefix,
+                    self.counter
+                )),
                 Payload {
                     msg: &final_record,
                     aad: &aad
@@ -444,7 +512,11 @@ impl<R: Read> EncryptedSpoolReader<R> {
         }
 
         guard.check().map_err(|_| SpoolError::RESOURCE)?;
-        let ciphertext_bytes = count_bytes(0, HEADER_BYTES, limits.ciphertext_bytes)?;
+        let ciphertext_bytes = count_bytes(
+            0,
+            HEADER_BYTES,
+            limits.ciphertext_bytes
+        )?;
         let mut header = [0_u8; HEADER_BYTES as usize];
         source.read_exact(&mut header).map_err(SpoolError::IO)?;
 
@@ -480,7 +552,11 @@ impl<R: Read> EncryptedSpoolReader<R> {
         self.buffer.clear();
         self.position = 0;
         self.ciphertext_bytes =
-            count_bytes(self.ciphertext_bytes, 4, self.limits.ciphertext_bytes)?;
+            count_bytes(
+                self.ciphertext_bytes,
+                4,
+                self.limits.ciphertext_bytes
+            )?;
         let mut encoded_length = [0_u8; 4];
         self.source
             .read_exact(&mut encoded_length)
@@ -502,14 +578,25 @@ impl<R: Read> EncryptedSpoolReader<R> {
             encrypted_bytes as u64,
             self.limits.ciphertext_bytes
         )?;
-        self.buffer.resize(encrypted_bytes, 0);
+        self.buffer.resize(
+            encrypted_bytes,
+            0
+        );
         self.source
             .read_exact(&mut self.buffer)
             .map_err(SpoolError::IO)?;
-        let aad = get_aad(&self.context, u8::from(is_final), self.counter, length);
+        let aad = get_aad(
+            &self.context,
+            u8::from(is_final),
+            self.counter,
+            length
+        );
         self.cipher
             .decrypt_in_place(
-                &Array(get_nonce(&self.prefix, self.counter)),
+                &Array(get_nonce(
+                    &self.prefix,
+                    self.counter
+                )),
                 &aad,
                 &mut *self.buffer
             )

@@ -151,7 +151,10 @@ impl ManifestSpool {
         let file = options.open(&path)?;
         drop(file);
         let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW;
-        let connection = Connection::open_with_flags(&path, flags)?;
+        let connection = Connection::open_with_flags(
+            &path,
+            flags
+        )?;
         connection.pragma_update(None, "page_size", PAGE_BYTES as i64)?;
         connection.pragma_update(None, "journal_mode", "OFF")?;
         connection.pragma_update(None, "temp_store", "MEMORY")?;
@@ -228,7 +231,10 @@ impl ManifestSpool {
         &self,
         capture_id: &str
     ) -> Result<String, SpoolError> {
-        self.finish_with_guard(capture_id, &StageGuard::default())
+        self.finish_with_guard(
+            capture_id,
+            &StageGuard::default()
+        )
     }
 
     pub fn finish_with_guard(
@@ -260,7 +266,10 @@ impl ManifestSpool {
     where
         F: FnMut(&ManifestEntry) -> Result<(), SpoolError>,
     {
-        self.visit_sorted_with_guard(&StageGuard::default(), visit)
+        self.visit_sorted_with_guard(
+            &StageGuard::default(),
+            visit
+        )
     }
 
     pub fn visit_sorted_with_guard<F>(

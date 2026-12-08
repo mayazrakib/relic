@@ -36,7 +36,10 @@ const CHUNK_BYTES: usize = 64 * 1024;
 
 fn create_private_directory(path: &Path) {
     fs::create_dir(path).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(
+        path,
+        fs::Permissions::from_mode(0o700)
+    ).unwrap();
 }
 
 fn get_endpoint(path: &Path) -> LocalEndpoint {
@@ -108,7 +111,10 @@ impl Fixture {
     fn create(data_bytes: u64) -> Self {
         let directory = tempfile::tempdir().unwrap();
         let root = fs::canonicalize(directory.path()).unwrap();
-        fs::set_permissions(&root, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::set_permissions(
+            &root,
+            fs::Permissions::from_mode(0o700)
+        ).unwrap();
         let source = root.join("source");
         let artifacts_path = root.join("artifacts");
         let disk_path = root.join("disk");
@@ -134,7 +140,10 @@ impl Fixture {
         let disk = ArchiveDiskStore::new(get_endpoint(&disk_path), "archive_storage").unwrap();
         let key = Zeroizing::new([7; 32]);
         let guard = StageGuard::default();
-        let pool = ResourcePool::new(ResourceClass::LOW, 2);
+        let pool = ResourcePool::new(
+            ResourceClass::LOW,
+            2
+        );
         let job = pool.admit_job("job_1", &guard).unwrap();
         let reservation = job
             .reserve_stage(
@@ -178,12 +187,27 @@ impl Fixture {
             key_ref: "capture_key".into()
         };
         let mut manifest = artifacts
-            .begin(&mut state, &manifest_binding, get_spool_limits(), &guard)
+            .begin(
+                &mut state,
+                &manifest_binding,
+                get_spool_limits(),
+                &guard
+            )
             .unwrap();
         let payload = artifacts
-            .begin_payload(&mut state, &payload_binding, get_spool_limits(), &guard)
+            .begin_payload(
+                &mut state,
+                &payload_binding,
+                get_spool_limits(),
+                &guard
+            )
             .unwrap();
-        let sorter = EncryptedManifestSort::create(&runs, &key, get_sort_limits(), &guard).unwrap();
+        let sorter = EncryptedManifestSort::create(
+            &runs,
+            &key,
+            get_sort_limits(),
+            &guard
+        ).unwrap();
         let capture_writer = PayloadCapture::new(
             sorter,
             payload,
@@ -224,7 +248,12 @@ impl Fixture {
             .unwrap();
         drop(sorter);
         let mut sorter =
-            EncryptedManifestSort::create(&runs, &key, get_sort_limits(), &guard).unwrap();
+            EncryptedManifestSort::create(
+                &runs,
+                &key,
+                get_sort_limits(),
+                &guard
+            ).unwrap();
         artifacts
             .commit_payload(
                 captured.destination,
@@ -275,7 +304,11 @@ impl Fixture {
         stage_id: &str,
         guard: &StageGuard
     ) -> Result<DiskArchiveSource, ArchiveDiskError> {
-        self.create_source_with_limits(stage_id, get_disk_limits(), guard)
+        self.create_source_with_limits(
+            stage_id,
+            get_disk_limits(),
+            guard
+        )
     }
 
     fn create_source_with_limits(
@@ -289,7 +322,12 @@ impl Fixture {
             .join(format!("verify_{}", uuid::Uuid::now_v7().simple()));
         create_private_directory(&runs);
         let mut sorter =
-            EncryptedManifestSort::create(&runs, &self.key, get_sort_limits(), guard).unwrap();
+            EncryptedManifestSort::create(
+                &runs,
+                &self.key,
+                get_sort_limits(),
+                guard
+            ).unwrap();
         let binding = self.get_binding(stage_id);
         self.disk.create_source(
             &mut self.state,
@@ -573,7 +611,10 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                 let lock = fixture.root.join("disk/.archive_stage_1.lock");
                 fs::rename(&lock, fixture.root.join("old_lock")).unwrap();
                 File::create(&lock).unwrap();
-                fs::set_permissions(&lock, fs::Permissions::from_mode(0o600)).unwrap();
+                fs::set_permissions(
+                    &lock,
+                    fs::Permissions::from_mode(0o600)
+                ).unwrap();
                 assert!(source.entries().next().unwrap().is_err());
             }
             "file_tamper" => {
@@ -680,7 +721,12 @@ fn prevents_catalog_admission_after_source_corruption_and_quota_failure() {
             let runs = fixture.root.join("limited_verifier");
             create_private_directory(&runs);
             let mut sorter =
-                EncryptedManifestSort::create(&runs, &fixture.key, get_sort_limits(), &guard)
+                EncryptedManifestSort::create(
+                    &runs,
+                    &fixture.key,
+                    get_sort_limits(),
+                    &guard
+                )
                     .unwrap();
             assert!(
                 fixture
@@ -736,7 +782,10 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
         .unwrap();
     let options = RepositoryOptions::default().no_cache(true);
     let credentials = Credentials::password("test-only-password");
-    let repository = Repository::new(&options, &backends)
+    let repository = Repository::new(
+        &options,
+        &backends
+    )
         .unwrap()
         .init(
             &credentials,
@@ -758,7 +807,10 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
         .unwrap();
     drop(repository);
     drop(source);
-    let repository = Repository::new(&options, &backends)
+    let repository = Repository::new(
+        &options,
+        &backends
+    )
         .unwrap()
         .open(&credentials)
         .unwrap()
@@ -767,7 +819,12 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
     let runs = fixture.root.join("native_verifier");
     create_private_directory(&runs);
     let mut sorter =
-        EncryptedManifestSort::create(&runs, &fixture.key, get_sort_limits(), &guard).unwrap();
+        EncryptedManifestSort::create(
+            &runs,
+            &fixture.key,
+            get_sort_limits(),
+            &guard
+        ).unwrap();
     let sources = BTreeMap::from([("documents".to_owned(), "unix_bytes".to_owned())]);
     let report = verify_snapshot(
         &repository,
@@ -799,7 +856,12 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
             max_ciphertext_bytes: 1024 * 1024,
             max_metadata_bytes: 8 * 1024 * 1024
         };
-        let listed = get_snapshots_checked(&repository, &endpoint, limits, &guard).unwrap();
+        let listed = get_snapshots_checked(
+            &repository,
+            &endpoint,
+            limits,
+            &guard
+        ).unwrap();
         assert_eq!(listed.len(), 1);
         assert_eq!(
             listed[0].id.to_hex().as_str(),
@@ -883,7 +945,10 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
         max_runtime: Duration::from_secs(120),
         max_output_bytes: 16 * 1024 + 4
     };
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 2);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        2
+    );
     let job = pool.admit_job("job_1", &guard).unwrap();
     let state_dir = fixture.root.join("state");
     let archive_dir = fixture.root.join("disk");
@@ -957,7 +1022,10 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
     let executable = std::env::var_os("RELIC_TEST_RESTIC").expect("verified restic is required");
     let password_file = fixture.root.join("password");
     fs::write(&password_file, b"test-only-password").unwrap();
-    fs::set_permissions(&password_file, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::set_permissions(
+        &password_file,
+        fs::Permissions::from_mode(0o600)
+    ).unwrap();
     let archive = Archive {
         executable: executable.into(),
         repository,
@@ -966,7 +1034,10 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
     };
     archive.check().unwrap();
     let restored = fixture.root.join("independent_restore");
-    archive.restore(&snapshot_id, &restored).unwrap();
+    archive.restore(
+        &snapshot_id,
+        &restored
+    ).unwrap();
     assert_eq!(
         fs::read(restored.join("sources/documents/data.bin")).unwrap(),
         vec![0x5a; fixture.data_bytes as usize]
@@ -983,7 +1054,10 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
     let retained = native_root.join("native_run_1/scratch/interrupted_sort");
     let file = File::create(&retained).unwrap();
     file.set_len(8 * 1024 * 1024 - 1).unwrap();
-    fs::set_permissions(&retained, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::set_permissions(
+        &retained,
+        fs::Permissions::from_mode(0o600)
+    ).unwrap();
     file.sync_all().unwrap();
     drop(file);
     assert!(matches!(
@@ -1107,7 +1181,11 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         repository_key_ref: "native_key".into()
     };
     native_store
-        .prepare(&mut fixture.state, &native_binding, &guard)
+        .prepare(
+            &mut fixture.state,
+            &native_binding,
+            &guard
+        )
         .unwrap();
     let limits = WorkerLimits {
         memory_max_bytes: 192 * 1024 * 1024,
@@ -1117,7 +1195,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         max_runtime: Duration::from_secs(120),
         max_output_bytes: 16 * 1024 + 4
     };
-    let pool = ResourcePool::new(ResourceClass::BALANCED, 2);
+    let pool = ResourcePool::new(
+        ResourceClass::BALANCED,
+        2
+    );
     let job = pool.admit_job("job_1", &guard).unwrap();
     let state_dir = fixture.root.join("state");
     let archive_dir = fixture.root.join("disk");
@@ -1153,7 +1234,11 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         repository_key_ref: "gateway_key".into()
     };
     gateway
-        .prepare(&mut fixture.state, &gateway_binding, &guard)
+        .prepare(
+            &mut fixture.state,
+            &gateway_binding,
+            &guard
+        )
         .unwrap();
     let gateway_context = GatewayExecutionContext {
         executable: Path::new(env!("CARGO_BIN_EXE_relic-gateway-worker")),
@@ -1185,7 +1270,12 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         "admission_1"
     );
     let receipt = gateway
-        .publish(&mut fixture.state, &first, &source, &gateway_context)
+        .publish(
+            &mut fixture.state,
+            &first,
+            &source,
+            &gateway_context
+        )
         .unwrap();
     assert_eq!(receipt["commit_key"], first.commit_key);
     assert_eq!(receipt["resource_id"], "gateway_resource");
@@ -1210,7 +1300,11 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
     );
     fixture
         .state
-        .admit_gateway_publication(&second, 1, 1)
+        .admit_gateway_publication(
+            &second,
+            1,
+            1
+        )
         .unwrap();
     let growth = relic::volume_budget::GrowthBinding {
         operation_kind: "copy".into(),
@@ -1262,7 +1356,12 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
     assert_eq!(execution[0].effect_state, "proven_unpublished");
     assert_eq!(execution[0].verify_attempts, 2);
     let second_receipt = gateway
-        .publish(&mut fixture.state, &second, &source, &gateway_context)
+        .publish(
+            &mut fixture.state,
+            &second,
+            &source,
+            &gateway_context
+        )
         .unwrap();
     assert_eq!(second_receipt["commit_key"], second.commit_key);
     assert_eq!(
@@ -1350,7 +1449,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
 
     let password_file = fixture.root.join("gateway_password");
     fs::write(&password_file, b"gateway-test-password").unwrap();
-    fs::set_permissions(&password_file, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::set_permissions(
+        &password_file,
+        fs::Permissions::from_mode(0o600)
+    ).unwrap();
     let archive = Archive {
         executable: std::env::var_os("RELIC_TEST_RESTIC")
             .expect("verified restic is required")
@@ -1361,7 +1463,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
     };
     archive.check().unwrap();
     let restored = fixture.root.join("gateway_restore");
-    archive.restore(&first_snapshot, &restored).unwrap();
+    archive.restore(
+        &first_snapshot,
+        &restored
+    ).unwrap();
     assert_eq!(
         fs::read(restored.join("sources/documents/data.bin")).unwrap(),
         vec![0x5a; fixture.data_bytes as usize]

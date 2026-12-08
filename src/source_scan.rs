@@ -204,7 +204,10 @@ mod unix {
     pub(crate) fn get_stat(fd: RawFd) -> Result<libc::stat, ScanError> {
         let mut stat = MaybeUninit::<libc::stat>::uninit();
         // SAFETY: stat points to writable memory and fd is a live descriptor.
-        if unsafe { libc::fstat(fd, stat.as_mut_ptr()) } != 0 {
+        if unsafe { libc::fstat(
+            fd,
+            stat.as_mut_ptr()
+        ) } != 0 {
             return Err(io::Error::last_os_error().into());
         }
         // SAFETY: successful fstat initialized stat.
@@ -263,7 +266,11 @@ mod unix {
             flags |= libc::O_DIRECTORY;
         }
         // SAFETY: name is NUL-terminated and fd refers to the pinned parent directory.
-        let opened = unsafe { libc::openat(fd, name.as_ptr(), flags) };
+        let opened = unsafe { libc::openat(
+            fd,
+            name.as_ptr(),
+            flags
+        ) };
         if opened < 0 {
             return Err(io::Error::last_os_error().into());
         }
@@ -298,7 +305,10 @@ mod unix {
             // A successful open returned a fresh descriptor owned only by this File.
             let readable = unsafe { File::from_raw_fd(descriptor) };
 
-            if !matches_stat(&before, &get_stat(readable.as_raw_fd())?) {
+            if !matches_stat(
+                &before,
+                &get_stat(readable.as_raw_fd())?
+            ) {
                 return Err(ScanError::CHANGED);
             }
 
@@ -365,7 +375,11 @@ mod unix {
             let mut hasher = Sha256::new();
             let mut buffer = Zeroizing::new([0u8; 65_536]);
             let mut read_bytes = 0u64;
-            self.spool.begin_file(self.source_id, &self.path, size)?;
+            self.spool.begin_file(
+                self.source_id,
+                &self.path,
+                size
+            )?;
             loop {
                 self.guard.check()?;
                 let length = file.read(&mut buffer[..])?;
@@ -381,7 +395,10 @@ mod unix {
                 hasher.update(&buffer[..length]);
                 self.spool.write_file_chunk(&buffer[..length])?;
             }
-            if read_bytes != size || !matches_stat(before, &get_stat(file.as_raw_fd())?) {
+            if read_bytes != size || !matches_stat(
+                before,
+                &get_stat(file.as_raw_fd())?
+            ) {
                 return Err(ScanError::CHANGED);
             }
             self.total_bytes = total;
@@ -412,7 +429,10 @@ mod unix {
                 }
                 let name_c =
                     CString::new(name.clone()).map_err(|_| ScanError::UNSUPPORTED_ENTRY)?;
-                let initial = get_entry_stat(directory.fd(), &name_c)?;
+                let initial = get_entry_stat(
+                    directory.fd(),
+                    &name_c
+                )?;
 
                 if initial.st_dev != self.root_device {
                     return Err(ScanError::MOUNT_BOUNDARY);
@@ -422,23 +442,46 @@ mod unix {
                 if kind != libc::S_IFREG && kind != libc::S_IFDIR {
                     return Err(ScanError::UNSUPPORTED_ENTRY);
                 }
-                let child = open_at(directory.fd(), &name_c, kind == libc::S_IFDIR)?;
+                let child = open_at(
+                    directory.fd(),
+                    &name_c,
+                    kind == libc::S_IFDIR
+                )?;
                 let opened = get_stat(child.as_raw_fd())?;
-                if !matches_stat(&initial, &opened) {
+                if !matches_stat(
+                    &initial,
+                    &opened
+                ) {
                     return Err(ScanError::CHANGED);
                 }
                 self.path.push(URL_SAFE_NO_PAD.encode(&name));
                 if kind == libc::S_IFDIR {
-                    self.scan_directory(child, &opened, depth + 1)?;
+                    self.scan_directory(
+                        child,
+                        &opened,
+                        depth + 1
+                    )?;
                 } else {
-                    self.scan_file(open_file_for_reading(child)?, &opened)?;
+                    self.scan_file(
+                        open_file_for_reading(child)?,
+                        &opened
+                    )?;
                 }
                 self.path.pop();
-                if !matches_stat(&opened, &get_entry_stat(directory.fd(), &name_c)?) {
+                if !matches_stat(
+                    &opened,
+                    &get_entry_stat(
+                        directory.fd(),
+                        &name_c
+                    )?
+                ) {
                     return Err(ScanError::CHANGED);
                 }
             }
-            if !matches_stat(before, &get_stat(directory.fd())?) {
+            if !matches_stat(
+                before,
+                &get_stat(directory.fd())?
+            ) {
                 return Err(ScanError::CHANGED);
             }
             Ok(())
@@ -465,7 +508,10 @@ mod unix {
         let file = open_at(endpoint.directory().as_raw_fd(), c".", true)?;
         let before = get_stat(file.as_raw_fd())?;
         let pinned = get_stat(endpoint.directory().as_raw_fd())?;
-        if !matches_stat(&before, &pinned) {
+        if !matches_stat(
+            &before,
+            &pinned
+        ) {
             return Err(ScanError::CHANGED);
         }
         let mut scanner = Scanner {
@@ -478,9 +524,16 @@ mod unix {
             root_device: before.st_dev,
             path: Vec::new()
         };
-        scanner.scan_directory(file, &before, 0)?;
+        scanner.scan_directory(
+            file,
+            &before,
+            0
+        )?;
         let count = scanner.entries;
-        if !matches_stat(&before, &get_stat(endpoint.directory().as_raw_fd())?) {
+        if !matches_stat(
+            &before,
+            &get_stat(endpoint.directory().as_raw_fd())?
+        ) {
             return Err(ScanError::CHANGED);
         }
         endpoint.revalidate().map_err(|_| ScanError::ENDPOINT)?;
@@ -533,8 +586,18 @@ mod unix {
             root_device: before.st_dev,
             path: Vec::new()
         };
-        scanner.scan_directory(file, &before, 0)?;
-        if !matches_stat(&before, &get_entry_stat(libc::AT_FDCWD, &path)?) {
+        scanner.scan_directory(
+            file,
+            &before,
+            0
+        )?;
+        if !matches_stat(
+            &before,
+            &get_entry_stat(
+                libc::AT_FDCWD,
+                &path
+            )?
+        ) {
             return Err(ScanError::CHANGED);
         }
         guard.check()?;
