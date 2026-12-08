@@ -10,7 +10,10 @@ use rustic_core::{
     LsOptions, PathList, Repository, RepositoryOptions, RestoreOptions, SnapshotOptions
 };
 
-fn get_path_text(path: &Path) -> Result<&str, io::Error> {
+fn get_path_text(path: &Path) -> Result<
+    &str,
+    io::Error
+> {
     path.to_str()
         .ok_or_else(|| io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -18,7 +21,10 @@ fn get_path_text(path: &Path) -> Result<&str, io::Error> {
         ))
 }
 
-fn read_credentials(path: &Path) -> Result<Credentials, Box<dyn Error>> {
+fn read_credentials(path: &Path) -> Result<
+    Credentials,
+    Box<dyn Error>
+> {
     let mut bytes = Vec::new();
     fs::File::open(path)?.take(4097).read_to_end(&mut bytes)?;
 
@@ -54,7 +60,10 @@ pub fn run_local_proof(
     source: &Path,
     destination: &Path,
     password_file: &Path
-) -> Result<String, Box<dyn Error>> {
+) -> Result<
+    String,
+    Box<dyn Error>
+> {
     if destination.exists() {
         return Err(
             io::Error::new(

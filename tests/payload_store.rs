@@ -164,7 +164,10 @@ impl Fixture {
     fn write_payload<'a>(
         &'a self,
         state: &mut StateStore
-    ) -> CapturedPayload<EncryptedManifestSort, PayloadStage<'a>> {
+    ) -> CapturedPayload<
+        EncryptedManifestSort,
+        PayloadStage<'a>
+    > {
         state.bind_capture(&self.capture).unwrap();
         let stage = self
             .store

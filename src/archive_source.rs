@@ -311,7 +311,10 @@ struct CountingReader<'a, R> {
     digest: Sha256
 }
 
-impl<R: Read> Read for CountingReader<'_, R> {
+impl<R: Read> Read for CountingReader<
+    '_,
+    R
+> {
     fn read(
         &mut self,
         bytes: &mut [u8]

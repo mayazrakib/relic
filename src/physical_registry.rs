@@ -306,7 +306,10 @@ fn read_page(
                     _,
                     String
                 >(2)?,
-                row.get::<_, Option<String>>(3)?,
+                row.get::<
+                    _,
+                    Option<String>
+                >(3)?,
                 row.get::<
                     _,
                     String

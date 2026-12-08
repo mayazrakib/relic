@@ -770,7 +770,10 @@ struct ManifestVisitor<'a, V: PayloadVisitor + ?Sized> {
     visitor: &'a mut V
 }
 
-impl<V: PayloadVisitor + ?Sized> PayloadVisitor for ManifestVisitor<'_, V> {
+impl<V: PayloadVisitor + ?Sized> PayloadVisitor for ManifestVisitor<
+    '_,
+    V
+> {
     fn begin_file(
         &mut self,
         file: &PayloadFile

@@ -80,7 +80,10 @@ fn create_validators() -> Result<
     })
 }
 
-fn get_validators() -> Result<&'static ContractValidators, ContractError> {
+fn get_validators() -> Result<
+    &'static ContractValidators,
+    ContractError
+> {
     static VALIDATORS: OnceLock<Result<
         ContractValidators,
         ContractError

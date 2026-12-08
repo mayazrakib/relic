@@ -368,7 +368,10 @@ mod unix {
         path: Vec<String>
     }
 
-    impl<S: ManifestSink> Scanner<'_, S> {
+    impl<S: ManifestSink> Scanner<
+        '_,
+        S
+    > {
         fn add_entry(
             &mut self,
             kind: &str,
