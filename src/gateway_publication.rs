@@ -168,7 +168,8 @@ impl LocalGatewayStore {
                 != Some(
                     format!(
                         "unix:{}:{}",
-                        repository_identity.device, repository_identity.inode
+                        repository_identity.device,
+                        repository_identity.inode
                     )
                     .as_str()
                 )

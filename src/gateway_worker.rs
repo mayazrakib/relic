@@ -1360,7 +1360,8 @@ mod linux {
             != Some(
                 format!(
                     "unix:{}:{}",
-                    request.owner_identity.device, request.owner_identity.inode
+                    request.owner_identity.device,
+                    request.owner_identity.inode
                 )
                 .as_str()
             )
@@ -1368,7 +1369,8 @@ mod linux {
                 != Some(
                     format!(
                         "unix:{}:{}",
-                        request.scratch_identity.device, request.scratch_identity.inode
+                        request.scratch_identity.device,
+                        request.scratch_identity.inode
                     )
                     .as_str()
                 )
