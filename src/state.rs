@@ -354,7 +354,10 @@ impl StateStore {
         validate_readonly_state_file(&canonical_directory.join("state.sqlite3-wal"))?;
         validate_readonly_state_file(&canonical_directory.join("state.sqlite3-shm"))?;
         let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW;
-        let connection = Connection::open_with_flags(&path, flags)?;
+        let connection = Connection::open_with_flags(
+            &path,
+            flags
+        )?;
         connection.busy_timeout(Duration::from_secs(5))?;
         connection.pragma_update(None, "query_only", true)?;
         connection.pragma_update(None, "trusted_schema", false)?;
@@ -519,7 +522,10 @@ impl StateStore {
         let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
             | OpenFlags::SQLITE_OPEN_CREATE
             | OpenFlags::SQLITE_OPEN_NOFOLLOW;
-        let mut connection = Connection::open_with_flags(path, flags)?;
+        let mut connection = Connection::open_with_flags(
+            path,
+            flags
+        )?;
         connection.busy_timeout(Duration::from_secs(5))?;
         connection.pragma_update(None, "foreign_keys", true)?;
         connection.pragma_update(None, "journal_mode", "WAL")?;
@@ -657,7 +663,11 @@ impl StateStore {
         definition: &Value,
         expected_revision: Option<u32>
     ) -> Result<JobRecord, StateError> {
-        self.put_job_internal(definition, expected_revision, None)
+        self.put_job_internal(
+            definition,
+            expected_revision,
+            None
+        )
     }
 
     pub fn put_job_idempotent(
@@ -670,7 +680,11 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
 
-        self.put_job_internal(definition, expected_revision, Some(request_key))
+        self.put_job_internal(
+            definition,
+            expected_revision,
+            Some(request_key)
+        )
     }
 
     fn put_job_internal(
@@ -1563,7 +1577,10 @@ impl StateStore {
         let mut files = Vec::new();
         for row in rows {
             files.push(
-                self.get_archive_file(stage_id, &row?)?
+                self.get_archive_file(
+                    stage_id,
+                    &row?
+                )?
                     .ok_or(StateError::EffectConflict)?
             );
         }
@@ -1584,7 +1601,10 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
         let transaction =
-            rusqlite::Transaction::new_unchecked(&self.connection, TransactionBehavior::Immediate)?;
+            rusqlite::Transaction::new_unchecked(
+                &self.connection,
+                TransactionBehavior::Immediate
+            )?;
         let stage: Option<(String, String, String, String, String)> = transaction.query_row(
             "SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes FROM archive_stages WHERE stage_id = ?1",
             [stage_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
@@ -1618,7 +1638,10 @@ impl StateStore {
             transaction.execute("UPDATE archive_stages SET prepared_count = ?1, prepared_bytes = ?2 WHERE stage_id = ?3", params![count.to_string(), bytes.to_string(), stage_id])?;
         }
         transaction.commit()?;
-        self.get_archive_file(stage_id, file_id)?
+        self.get_archive_file(
+            stage_id,
+            file_id
+        )?
             .ok_or(StateError::EffectConflict)
     }
 
@@ -1639,7 +1662,10 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
         let transaction =
-            rusqlite::Transaction::new_unchecked(&self.connection, TransactionBehavior::Immediate)?;
+            rusqlite::Transaction::new_unchecked(
+                &self.connection,
+                TransactionBehavior::Immediate
+            )?;
         let parent: Option<(String, String, String)> = transaction.query_row("SELECT effect_state, sealed_count, sealed_bytes FROM archive_stages WHERE stage_id = ?1", [stage_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))).optional()?;
         let (parent_state, count, bytes) = parent.ok_or(StateError::EffectConflict)?;
         let file: Option<ArchiveFileSealRow> = transaction.query_row("SELECT effect_state, plaintext_bytes, ciphertext_digest, ciphertext_bytes, identity FROM archive_files WHERE stage_id = ?1 AND file_id = ?2", params![stage_id, file_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))).optional()?;
@@ -1665,7 +1691,10 @@ impl StateStore {
             return Err(StateError::EffectConflict);
         }
         transaction.commit()?;
-        self.get_archive_file(stage_id, file_id)?
+        self.get_archive_file(
+            stage_id,
+            file_id
+        )?
             .ok_or(StateError::EffectConflict)
     }
 
@@ -1783,7 +1812,10 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        if let Some(prior) = read_native_run(&transaction, &binding.run_id)? {
+        if let Some(prior) = read_native_run(
+            &transaction,
+            &binding.run_id
+        )? {
             if prior.binding != *binding {
                 return Err(StateError::IdempotencyConflict);
             }
@@ -1822,7 +1854,10 @@ impl StateStore {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
-        read_native_run(&self.connection, run_id)
+        read_native_run(
+            &self.connection,
+            run_id
+        )
     }
 
     pub fn list_pending_native_runs(
@@ -1856,7 +1891,10 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let prior = read_native_run(&transaction, run_id)?.ok_or(StateError::EffectConflict)?;
+        let prior = read_native_run(
+            &transaction,
+            run_id
+        )?.ok_or(StateError::EffectConflict)?;
         match prior.effect_state.as_str() {
             "prepared" => {
                 transaction.execute("UPDATE native_runs SET effect_state = 'staging', container_identity = ?1 WHERE run_id = ?2", params![identity, run_id])?;
@@ -1887,7 +1925,10 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let prior = read_native_run(&transaction, run_id)?.ok_or(StateError::EffectConflict)?;
+        let prior = read_native_run(
+            &transaction,
+            run_id
+        )?.ok_or(StateError::EffectConflict)?;
         if prior.effect_state == "staging" {
             transaction.execute("UPDATE native_runs SET effect_state = 'ready', repository_identity = ?1, owner_lock_identity = ?2, scratch_identity = ?3 WHERE run_id = ?4", params![repository_identity, owner_lock_identity, scratch_identity, run_id])?;
         } else if matches!(
@@ -1919,7 +1960,10 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let prior = read_native_run(&transaction, run_id)?.ok_or(StateError::EffectConflict)?;
+        let prior = read_native_run(
+            &transaction,
+            run_id
+        )?.ok_or(StateError::EffectConflict)?;
         if operation == "create" {
             if prior.effect_state != "ready" || prior.creation_attempts != 0 {
                 return Err(StateError::EffectConflict);
@@ -1960,8 +2004,14 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let prior = read_native_run(&tx, run_id)?.ok_or(StateError::EffectConflict)?;
-        check_native_operation(&prior, Some((operation, token)))?;
+        let prior = read_native_run(
+            &tx,
+            run_id
+        )?.ok_or(StateError::EffectConflict)?;
+        check_native_operation(
+            &prior,
+            Some((operation, token))
+        )?;
         if prior.effect_state != "running" {
             return Err(StateError::EffectConflict);
         }
@@ -1975,7 +2025,10 @@ impl StateStore {
                 params![encoded, run_id]
             )?;
         }
-        let result = read_native_run(&tx, run_id)?.ok_or(StateError::EffectConflict)?;
+        let result = read_native_run(
+            &tx,
+            run_id
+        )?.ok_or(StateError::EffectConflict)?;
         tx.commit()?;
         Ok(result)
     }
@@ -1984,7 +2037,10 @@ impl StateStore {
         &mut self,
         run_id: &str
     ) -> Result<NativeRunRecord, StateError> {
-        self.mark_native_unknown_checked(run_id, None)
+        self.mark_native_unknown_checked(
+            run_id,
+            None
+        )
     }
     pub fn mark_native_unknown_for_operation(
         &mut self,
@@ -1992,7 +2048,10 @@ impl StateStore {
         operation: &str,
         token: &str
     ) -> Result<NativeRunRecord, StateError> {
-        self.mark_native_unknown_checked(run_id, Some((operation, token)))
+        self.mark_native_unknown_checked(
+            run_id,
+            Some((operation, token))
+        )
     }
     fn mark_native_unknown_checked(
         &mut self,
@@ -2005,8 +2064,14 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let prior = read_native_run(&transaction, run_id)?.ok_or(StateError::EffectConflict)?;
-        check_native_operation(&prior, scope)?;
+        let prior = read_native_run(
+            &transaction,
+            run_id
+        )?.ok_or(StateError::EffectConflict)?;
+        check_native_operation(
+            &prior,
+            scope
+        )?;
         match prior.effect_state.as_str() {
             "running" => {
                 let failures = if prior.active_operation.as_deref() == Some("verify") {
@@ -2039,7 +2104,15 @@ impl StateStore {
         files: u64,
         bytes: u64
     ) -> Result<NativeRunRecord, StateError> {
-        self.seal_native_run_checked(run_id, None, snapshot_id, digest, entries, files, bytes)
+        self.seal_native_run_checked(
+            run_id,
+            None,
+            snapshot_id,
+            digest,
+            entries,
+            files,
+            bytes
+        )
     }
     #[allow(clippy::too_many_arguments)]
     pub fn seal_native_run_for_operation(
@@ -2086,8 +2159,14 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let prior = read_native_run(&transaction, run_id)?.ok_or(StateError::EffectConflict)?;
-        check_native_operation(&prior, scope)?;
+        let prior = read_native_run(
+            &transaction,
+            run_id
+        )?.ok_or(StateError::EffectConflict)?;
+        check_native_operation(
+            &prior,
+            scope
+        )?;
         if prior.manifest_digest != digest
             || prior.manifest_entry_count != entries.to_string()
             || prior.file_count != files.to_string()
@@ -2177,7 +2256,11 @@ impl StateStore {
         if !valid_staging_kind(kind) || !valid_identifier_text(id) {
             return Err(StateError::InvalidInput);
         }
-        read_staging_quota(&self.connection, kind, id)
+        read_staging_quota(
+            &self.connection,
+            kind,
+            id
+        )
     }
 
     pub fn list_staging_quota(
@@ -2200,7 +2283,10 @@ impl StateStore {
         for row in rows {
             let (kind, id) = row?;
             result.push(
-                self.get_staging_quota(&kind, &id)?
+                self.get_staging_quota(
+                    &kind,
+                    &id
+                )?
                     .ok_or(StateError::EffectConflict)?
             );
         }
@@ -2208,7 +2294,10 @@ impl StateStore {
     }
 
     pub fn get_staging_quota_usage(&self) -> Result<u64, StateError> {
-        get_staging_totals(&self.connection, None).map(|value| value.0)
+        get_staging_totals(
+            &self.connection,
+            None
+        ).map(|value| value.0)
     }
 
     pub fn reserve_staging_quota(
@@ -2217,7 +2306,12 @@ impl StateStore {
         capacity_bytes: u64,
         available_bytes: u64
     ) -> Result<StagingQuotaRecord, StateError> {
-        self.insert_staging_quota(binding, capacity_bytes, available_bytes, false)
+        self.insert_staging_quota(
+            binding,
+            capacity_bytes,
+            available_bytes,
+            false
+        )
     }
 
     /// Records externally verified legacy ownership while the inventory gate remains closed.
@@ -2227,7 +2321,12 @@ impl StateStore {
         capacity_bytes: u64,
         available_bytes: u64
     ) -> Result<StagingQuotaRecord, StateError> {
-        self.insert_staging_quota(binding, capacity_bytes, available_bytes, true)
+        self.insert_staging_quota(
+            binding,
+            capacity_bytes,
+            available_bytes,
+            true
+        )
     }
 
     fn insert_staging_quota(
@@ -2249,7 +2348,11 @@ impl StateStore {
             [],
             |row| row.get(0)
         )?;
-        let existing = read_staging_quota(&transaction, &binding.object_kind, &binding.object_id)?;
+        let existing = read_staging_quota(
+            &transaction,
+            &binding.object_kind,
+            &binding.object_id
+        )?;
         if existing
             .as_ref()
             .is_some_and(|record| record.binding != *binding)
@@ -2270,12 +2373,19 @@ impl StateStore {
             return Err(StateError::EffectConflict);
         }
         let (endpoint, identity) =
-            get_staging_owner(&transaction, &binding.object_kind, &binding.object_id)?
+            get_staging_owner(
+                &transaction,
+                &binding.object_kind,
+                &binding.object_id
+            )?
                 .ok_or(StateError::EffectConflict)?;
         if endpoint != binding.storage_endpoint_id || identity != binding.storage_identity {
             return Err(StateError::IdempotencyConflict);
         }
-        let (total, count) = get_staging_totals(&transaction, None)?;
+        let (total, count) = get_staging_totals(
+            &transaction,
+            None
+        )?;
         if existing.is_none() && count >= MAX_STAGING_OBJECTS {
             return Err(StateError::QuotaExceeded);
         }
@@ -2336,7 +2446,11 @@ impl StateStore {
                 let id: String = row.get(1)?;
                 let charged =
                     u64::try_from(row.get::<_, i64>(2)?).map_err(|_| StateError::InvalidInput)?;
-                if get_staging_persisted_bytes(&transaction, &kind, &id)? > charged {
+                if get_staging_persisted_bytes(
+                    &transaction,
+                    &kind,
+                    &id
+                )? > charged {
                     return Err(StateError::InventoryRequired);
                 }
             }
