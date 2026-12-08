@@ -357,7 +357,10 @@ mod unix {
         }
     }
 
-    struct Scanner<'a, S: ManifestSink> {
+    struct Scanner<
+        'a,
+        S: ManifestSink
+    > {
         source_id: &'a str,
         spool: &'a mut S,
         limits: ScanLimits,

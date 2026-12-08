@@ -108,7 +108,10 @@ struct ActiveFile {
     hasher: Sha256
 }
 
-pub struct PayloadCapture<S: ManifestSink, W: Write> {
+pub struct PayloadCapture<
+    S: ManifestSink,
+    W: Write
+> {
     metadata: S,
     writer: EncryptedSpoolWriter<W>,
     capture_id: String,
@@ -119,7 +122,10 @@ pub struct PayloadCapture<S: ManifestSink, W: Write> {
     is_failed: bool
 }
 
-pub struct CapturedPayload<S, W> {
+pub struct CapturedPayload<
+    S,
+    W
+> {
     pub metadata: S,
     pub destination: W,
     pub summary: PayloadSummary
@@ -283,7 +289,10 @@ fn get_digest(hasher: Sha256) -> String {
     )
 }
 
-fn write_frame<W: Write, T: Serialize>(
+fn write_frame<
+    W: Write,
+    T: Serialize
+>(
     writer: &mut W,
     tag: u8,
     value: &T
@@ -304,7 +313,10 @@ fn write_frame<W: Write, T: Serialize>(
     Ok(())
 }
 
-fn read_frame<R: Read, T: for<'a> Deserialize<'a> + Serialize>(
+fn read_frame<
+    R: Read,
+    T: for<'a> Deserialize<'a> + Serialize
+>(
     reader: &mut R
 ) -> Result<
     T,
@@ -349,7 +361,10 @@ fn count_entry(
     Ok(())
 }
 
-impl<S: ManifestSink, W: Write> PayloadCapture<
+impl<
+    S: ManifestSink,
+    W: Write
+> PayloadCapture<
     S,
     W
 > {
@@ -575,7 +590,10 @@ impl<S: ManifestSink, W: Write> PayloadCapture<
     }
 }
 
-impl<S: ManifestSink, W: Write> ManifestSink for PayloadCapture<
+impl<
+    S: ManifestSink,
+    W: Write
+> ManifestSink for PayloadCapture<
     S,
     W
 > {
@@ -628,7 +646,10 @@ impl<S: ManifestSink, W: Write> ManifestSink for PayloadCapture<
     }
 }
 
-pub fn visit_payload<R: Read, V: PayloadVisitor>(
+pub fn visit_payload<
+    R: Read,
+    V: PayloadVisitor
+>(
     source: R,
     binding: &CaptureBinding,
     key: &Zeroizing<[u8; 32]>,
@@ -765,7 +786,10 @@ pub fn visit_payload<R: Read, V: PayloadVisitor>(
     }
 }
 
-struct ManifestVisitor<'a, V: PayloadVisitor + ?Sized> {
+struct ManifestVisitor<
+    'a,
+    V: PayloadVisitor + ?Sized
+> {
     sorter: &'a mut EncryptedManifestSort,
     visitor: &'a mut V
 }
@@ -870,7 +894,10 @@ pub fn verify_payload<R: Read>(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn verify_payload_with_visitor<R: Read, V: PayloadVisitor + ?Sized>(
+pub(crate) fn verify_payload_with_visitor<
+    R: Read,
+    V: PayloadVisitor + ?Sized
+>(
     source: R,
     binding: &CaptureBinding,
     key: &Zeroizing<[u8; 32]>,

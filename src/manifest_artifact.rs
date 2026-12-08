@@ -72,7 +72,10 @@ fn context(binding: &CaptureBinding) -> Result<
     Ok(hasher.finalize().into())
 }
 
-fn write_frame<W: Write, T: Serialize>(
+fn write_frame<
+    W: Write,
+    T: Serialize
+>(
     writer: &mut W,
     value: &T
 ) -> Result<

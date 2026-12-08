@@ -100,7 +100,10 @@ pub struct ManifestEntry {
     pub metadata: Vec<MetadataValue>
 }
 
-fn deserialize_present_string<'de, D: Deserializer<'de>>(
+fn deserialize_present_string<
+    'de,
+    D: Deserializer<'de>
+>(
     deserializer: D
 ) -> Result<
     Option<String>,

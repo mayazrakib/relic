@@ -304,7 +304,10 @@ pub(crate) fn get_file_details(
     Ok((size, digest))
 }
 
-struct CountingReader<'a, R> {
+struct CountingReader<
+    'a,
+    R
+> {
     source: &'a mut R,
     read_bytes: u64,
     max_bytes: u64,

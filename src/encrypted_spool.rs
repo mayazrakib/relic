@@ -78,7 +78,10 @@ fn count_bytes(
     Ok(result)
 }
 
-pub fn encrypt_spool<R: Read, W: Write>(
+pub fn encrypt_spool<
+    R: Read,
+    W: Write
+>(
     source: &mut R,
     destination: &mut W,
     key: &Zeroizing<[u8; 32]>,
@@ -183,7 +186,10 @@ pub fn encrypt_spool<R: Read, W: Write>(
     Ok(())
 }
 
-pub fn decrypt_spool<R: Read, W: Write>(
+pub fn decrypt_spool<
+    R: Read,
+    W: Write
+>(
     source: &mut R,
     destination: &mut W,
     key: &Zeroizing<[u8; 32]>,
