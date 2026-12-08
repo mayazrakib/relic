@@ -350,7 +350,11 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
-        let unresolved:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",[id],|r|r.get(0))?;
+        let unresolved:bool=tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",
+            [id],
+            |r|r.get(0)
+        )?;
         if unresolved {
             return Err(StateError::EffectConflict);
         }
@@ -449,7 +453,11 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
-        let prior:Option<(String,String)>=tx.query_row("SELECT admission_id,binding FROM gateway_admissions WHERE admission_id=?1 OR commit_key=?2",params![binding.admission_id,key],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
+        let prior:Option<(String,String)>=tx.query_row(
+            "SELECT admission_id,binding FROM gateway_admissions WHERE admission_id=?1 OR commit_key=?2",
+            params![binding.admission_id,key],
+            |r|Ok((r.get(0)?,r.get(1)?))
+        ).optional()?;
         if let Some((id, old)) = prior {
             if id != binding.admission_id || old != encoded {
                 return Err(StateError::IdempotencyConflict);
@@ -461,11 +469,19 @@ impl StateStore {
             tx.commit()?;
             return Ok(result);
         }
-        let occupied:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",[&binding.resource_id],|r|r.get(0))?;
+        let occupied:bool=tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",
+            [&binding.resource_id],
+            |r|r.get(0)
+        )?;
         if occupied {
             return Err(StateError::EffectConflict);
         }
-        let pubrow:Option<(String,String,String)>=tx.query_row("SELECT payload_hash,binding,effect_state FROM publication_intents WHERE commit_key=?1",[&key],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?;
+        let pubrow:Option<(String,String,String)>=tx.query_row(
+            "SELECT payload_hash,binding,effect_state FROM publication_intents WHERE commit_key=?1",
+            [&key],
+            |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))
+        ).optional()?;
         let (hash, publication, state) = pubrow.ok_or(StateError::EffectConflict)?;
         let publication: Value = serde_json::from_str(&publication)?;
         let policy_digest =
@@ -484,7 +500,11 @@ impl StateStore {
         if state != "prepared" {
             return Err(StateError::EffectConflict);
         }
-        let run:Option<(String,String,String,Option<String>)>=tx.query_row("SELECT effect_state,capture_id,manifest_digest,native_snapshot_id FROM native_runs WHERE run_id=?1",[&binding.native_run_id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).optional()?;
+        let run:Option<(String,String,String,Option<String>)>=tx.query_row(
+            "SELECT effect_state,capture_id,manifest_digest,native_snapshot_id FROM native_runs WHERE run_id=?1",
+            [&binding.native_run_id],
+            |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))
+        ).optional()?;
         if run
             != Some((
                 "verified".into(),
@@ -568,11 +588,19 @@ impl StateStore {
         if res.effect_state != "ready" {
             return Err(StateError::EffectConflict);
         }
-        let occupied:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",[&item.binding.resource_id],|r|r.get(0))?;
+        let occupied:bool=tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",
+            [&item.binding.resource_id],
+            |r|r.get(0)
+        )?;
         if occupied {
             return Err(StateError::EffectConflict);
         }
-        let last:Option<(u32,String)>=tx.query_row("SELECT ordinal,effect_state FROM gateway_executions WHERE admission_id=?1 ORDER BY ordinal DESC LIMIT 1",[id],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
+        let last:Option<(u32,String)>=tx.query_row(
+            "SELECT ordinal,effect_state FROM gateway_executions WHERE admission_id=?1 ORDER BY ordinal DESC LIMIT 1",
+            [id],
+            |r|Ok((r.get(0)?,r.get(1)?))
+        ).optional()?;
         let ordinal = match last {
             None => 1,
             Some((n, state)) if state == "proven_unpublished" && n < 3 => n + 1,
@@ -1044,7 +1072,11 @@ impl StateStore {
             return Err(StateError::IdempotencyConflict);
         }
         let key = encode_canonical(&item.binding.commit_key)?;
-        let (binding,state,native):(String,String,Option<String>)=tx.query_row("SELECT binding,effect_state,native_result_id FROM publication_intents WHERE commit_key=?1",[&key],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        let (binding,state,native):(String,String,Option<String>)=tx.query_row(
+            "SELECT binding,effect_state,native_result_id FROM publication_intents WHERE commit_key=?1",
+            [&key],
+            |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))
+        )?;
         let binding: Value = serde_json::from_str(&binding)?;
         if state != "published"
             || native != old.native_result_id

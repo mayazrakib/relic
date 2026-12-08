@@ -171,7 +171,11 @@ fn check_journal(
             |r|r.get(0)
         )?
     } else {
-        tx.query_row("SELECT EXISTS(SELECT 1 FROM gateway_resources r JOIN gateway_executions e USING(resource_id) JOIN gateway_admissions a USING(admission_id) WHERE r.resource_id=?1 AND r.storage_identity=?2 AND r.receiver_epoch=?3 AND r.fence_generation=?4 AND e.receiver_epoch=?3 AND e.fence_generation=?4 AND e.admission_id=?5 AND e.ordinal=?6 AND a.resource_id=r.resource_id AND ((?7=0 AND e.effect_state='active') OR (?7=1 AND e.effect_state IN ('verified','proven_unpublished')) OR (?7=2 AND e.effect_state IN ('active','unknown','published_unverified'))))",params![binding.resource_id,binding.storage_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),binding.operation_id,binding.ordinal,mode],|r|r.get(0))?
+        tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM gateway_resources r JOIN gateway_executions e USING(resource_id) JOIN gateway_admissions a USING(admission_id) WHERE r.resource_id=?1 AND r.storage_identity=?2 AND r.receiver_epoch=?3 AND r.fence_generation=?4 AND e.receiver_epoch=?3 AND e.fence_generation=?4 AND e.admission_id=?5 AND e.ordinal=?6 AND a.resource_id=r.resource_id AND ((?7=0 AND e.effect_state='active') OR (?7=1 AND e.effect_state IN ('verified','proven_unpublished')) OR (?7=2 AND e.effect_state IN ('active','unknown','published_unverified'))))",
+            params![binding.resource_id,binding.storage_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),binding.operation_id,binding.ordinal,mode],
+            |r|r.get(0)
+        )?
     };
     if !matches {
         return Err(StateError::EffectConflict);
