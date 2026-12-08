@@ -170,7 +170,10 @@ impl EncryptedManifestSort {
         })
     }
 
-    pub fn add_entry(&mut self, entry: &ManifestEntry) -> Result<(), SortError> {
+    pub fn add_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), SortError> {
         let result = self.append_entry(entry);
         self.is_failed |= result.is_err();
 
@@ -189,7 +192,10 @@ impl EncryptedManifestSort {
         }
     }
 
-    fn append_entry(&mut self, entry: &ManifestEntry) -> Result<(), SortError> {
+    fn append_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), SortError> {
         self.guard.check().map_err(SortError::RESOURCE)?;
 
         if self.is_failed {
@@ -366,7 +372,10 @@ impl EncryptedManifestSort {
         self.compact_levels()
     }
 
-    fn open_run(&self, run: &Run) -> Result<File, SortError> {
+    fn open_run(
+        &self,
+        run: &Run
+    ) -> Result<File, SortError> {
         // Nonblocking and no-follow prevent hanging on a substituted FIFO or symlink.
         let descriptor = unsafe {
             libc::openat(
@@ -492,7 +501,10 @@ impl EncryptedManifestSort {
         Ok(())
     }
 
-    fn merge_runs(&mut self, indices: &[usize]) -> Result<(), SortError> {
+    fn merge_runs(
+        &mut self,
+        indices: &[usize]
+    ) -> Result<(), SortError> {
         if indices.len() < 2 || indices.len() > self.limits.max_fan_in {
             return Err(SortError::INVALID);
         }
@@ -589,7 +601,10 @@ impl EncryptedManifestSort {
     }
 
     #[allow(clippy::unnecessary_cast)]
-    fn is_registered_run(&self, run: &Run) -> bool {
+    fn is_registered_run(
+        &self,
+        run: &Run
+    ) -> bool {
         let mut output = std::mem::MaybeUninit::<libc::stat>::uninit();
         // fstatat inspects only the generated component and never follows symlinks.
         let result = unsafe {
@@ -613,7 +628,10 @@ impl EncryptedManifestSort {
             && output.st_mode & libc::S_IFMT == libc::S_IFREG
     }
 
-    fn remove_run(&mut self, index: usize) -> Result<(), SortError> {
+    fn remove_run(
+        &mut self,
+        index: usize
+    ) -> Result<(), SortError> {
         let run = self.runs.get(index).ok_or(SortError::INVALID)?;
 
         if !self.is_registered_run(run) {
@@ -634,7 +652,11 @@ impl EncryptedManifestSort {
         Ok(())
     }
 
-    pub fn visit_sorted<F>(&mut self, capture_id: &str, visit: F) -> Result<String, SortError>
+    pub fn visit_sorted<F>(
+        &mut self,
+        capture_id: &str,
+        visit: F
+    ) -> Result<String, SortError>
     where
         F: FnMut(&ManifestEntry) -> Result<(), SortError>,
     {
@@ -644,7 +666,11 @@ impl EncryptedManifestSort {
         result
     }
 
-    fn read_sorted<F>(&mut self, capture_id: &str, mut visit: F) -> Result<String, SortError>
+    fn read_sorted<F>(
+        &mut self,
+        capture_id: &str,
+        mut visit: F
+    ) -> Result<String, SortError>
     where
         F: FnMut(&ManifestEntry) -> Result<(), SortError>,
     {
@@ -691,7 +717,10 @@ impl Drop for EncryptedManifestSort {
     }
 }
 
-fn read_row<R: Read>(reader: &mut R, max_frame_bytes: usize) -> Result<Option<Row>, SortError> {
+fn read_row<R: Read>(
+    reader: &mut R,
+    max_frame_bytes: usize
+) -> Result<Option<Row>, SortError> {
     let mut length = [0; 4];
 
     if reader.read(&mut length[..1]).map_err(SortError::IO)? == 0 {

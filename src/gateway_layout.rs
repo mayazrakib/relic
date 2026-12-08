@@ -95,7 +95,10 @@ struct Resource {
     state: String,
     repository_id: Option<String>
 }
-fn read_resource(connection: &Connection, id: &str) -> Result<Resource, StateError> {
+fn read_resource(
+    connection: &Connection,
+    id: &str
+) -> Result<Resource, StateError> {
     let row:Option<(String,String,String,String,Option<String>)> = connection.query_row("SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id FROM gateway_resources WHERE resource_id=?1",[id],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?,row.get(4)?))).optional()?;
     let (binding, epoch, fence, state, repository_id) = row.ok_or(StateError::EffectConflict)?;
     Ok(Resource {
@@ -106,20 +109,30 @@ fn read_resource(connection: &Connection, id: &str) -> Result<Resource, StateErr
         repository_id
     })
 }
-fn check_authority(resource: &Resource, epoch: u64, fence: u64) -> Result<(), StateError> {
+fn check_authority(
+    resource: &Resource,
+    epoch: u64,
+    fence: u64
+) -> Result<(), StateError> {
     if epoch == 0 || fence == 0 || epoch != resource.epoch || fence != resource.fence {
         return Err(StateError::EffectConflict);
     }
     Ok(())
 }
 impl StateStore {
-    pub fn get_gateway_layout(&self, id: &str) -> Result<Option<GatewayLayoutRecord>, StateError> {
+    pub fn get_gateway_layout(
+        &self,
+        id: &str
+    ) -> Result<Option<GatewayLayoutRecord>, StateError> {
         if !valid_identifier_text(id) {
             return Err(StateError::InvalidInput);
         }
         read_layout(&self.connection, id)
     }
-    pub fn prepare_gateway_layout(&mut self, id: &str) -> Result<GatewayLayoutRecord, StateError> {
+    pub fn prepare_gateway_layout(
+        &mut self,
+        id: &str
+    ) -> Result<GatewayLayoutRecord, StateError> {
         if !valid_identifier_text(id) {
             return Err(StateError::InvalidInput);
         }
@@ -209,7 +222,10 @@ impl StateStore {
         tx.commit()?;
         Ok(result)
     }
-    pub fn seal_gateway_layout(&mut self, id: &str) -> Result<GatewayLayoutRecord, StateError> {
+    pub fn seal_gateway_layout(
+        &mut self,
+        id: &str
+    ) -> Result<GatewayLayoutRecord, StateError> {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;

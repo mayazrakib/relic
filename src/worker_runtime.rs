@@ -51,7 +51,10 @@ pub enum WorkerError {
 }
 
 impl fmt::Display for WorkerError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid worker execution request",
             Self::UNSUPPORTED => "worker containment is unavailable",
@@ -114,7 +117,10 @@ mod linux {
 
     const CGROUP2_MAGIC: libc::c_long = 0x63677270;
 
-    fn parse_event_counter(text: &str, key: &str) -> Result<u64, WorkerError> {
+    fn parse_event_counter(
+        text: &str,
+        key: &str
+    ) -> Result<u64, WorkerError> {
         let mut found = None;
         for line in text.lines() {
             if let Some((name, value)) = line.split_once(' ')
@@ -244,7 +250,10 @@ mod linux {
             .ok_or(WorkerError::UNSUPPORTED)
     }
 
-    fn validate_worker_path(group: &str, parent: &str) -> Result<(), WorkerError> {
+    fn validate_worker_path(
+        group: &str,
+        parent: &str
+    ) -> Result<(), WorkerError> {
         let group = Path::new(group);
         let parent = Path::new(parent);
         for path in [group, parent] {
@@ -776,7 +785,10 @@ mod linux {
             parse_event_counter(&text, "oom_kill")
         }
 
-        fn get_stop(&self, reason: WorkerStopReason) -> WorkerError {
+        fn get_stop(
+            &self,
+            reason: WorkerStopReason
+        ) -> WorkerError {
             let peak = self.get_peak_bytes();
             let events = self.get_memory_events();
             let reason = if peak.is_err() || events.is_err() {
@@ -939,7 +951,10 @@ mod linux {
     }
 
     impl std::fmt::Debug for PendingWorker {
-        fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        fn fmt(
+            &self,
+            formatter: &mut std::fmt::Formatter<'_>
+        ) -> std::fmt::Result {
             formatter
                 .debug_struct("PendingWorker")
                 .field("pid", &self.child.id())
@@ -973,7 +988,11 @@ mod linux {
         }
     }
 
-    fn stop_worker(mut child: Child, group: WorkerGroup, reason: WorkerStopReason) -> WorkerError {
+    fn stop_worker(
+        mut child: Child,
+        group: WorkerGroup,
+        reason: WorkerStopReason
+    ) -> WorkerError {
         group.kill();
         let deadline = Instant::now() + REAP_TIMEOUT;
         while Instant::now() < deadline {

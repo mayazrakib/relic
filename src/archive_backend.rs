@@ -75,19 +75,29 @@ impl ReadBackend for ArchiveBudgetBackend {
         "bounded archive backend".to_owned()
     }
 
-    fn list_with_size(&self, tpe: FileType) -> RusticResult<Vec<(Id, u32)>> {
+    fn list_with_size(
+        &self,
+        tpe: FileType
+    ) -> RusticResult<Vec<(Id, u32)>> {
         self.check_read()?;
         self.inner
             .list_with_size(tpe)
             .map_err(|_| get_backend_error())
     }
 
-    fn list(&self, tpe: FileType) -> RusticResult<Vec<Id>> {
+    fn list(
+        &self,
+        tpe: FileType
+    ) -> RusticResult<Vec<Id>> {
         self.check_read()?;
         self.inner.list(tpe).map_err(|_| get_backend_error())
     }
 
-    fn read_full(&self, tpe: FileType, id: &Id) -> RusticResult<Bytes> {
+    fn read_full(
+        &self,
+        tpe: FileType,
+        id: &Id
+    ) -> RusticResult<Bytes> {
         self.check_read()?;
         self.inner
             .read_full(tpe, id)
@@ -108,7 +118,11 @@ impl ReadBackend for ArchiveBudgetBackend {
             .map_err(|_| get_backend_error())
     }
 
-    fn warmup_path(&self, tpe: FileType, id: &Id) -> String {
+    fn warmup_path(
+        &self,
+        tpe: FileType,
+        id: &Id
+    ) -> String {
         if self.check_read().is_err() {
             return String::new();
         }
@@ -119,7 +133,11 @@ impl ReadBackend for ArchiveBudgetBackend {
         false
     }
 
-    fn warm_up(&self, _tpe: FileType, _id: &Id) -> RusticResult<()> {
+    fn warm_up(
+        &self,
+        _tpe: FileType,
+        _id: &Id
+    ) -> RusticResult<()> {
         Err(get_backend_error())
     }
 }
@@ -173,7 +191,12 @@ impl WriteBackend for ArchiveBudgetBackend {
             .map_err(|_| self.fail_mutations())
     }
 
-    fn remove(&self, _tpe: FileType, _id: &Id, _cacheable: bool) -> RusticResult<()> {
+    fn remove(
+        &self,
+        _tpe: FileType,
+        _id: &Id,
+        _cacheable: bool
+    ) -> RusticResult<()> {
         Err(get_backend_error())
     }
 }

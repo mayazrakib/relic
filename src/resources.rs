@@ -21,7 +21,10 @@ pub struct Demand {
 }
 
 impl Demand {
-    fn checked_add(self, other: Self) -> Option<Self> {
+    fn checked_add(
+        self,
+        other: Self
+    ) -> Option<Self> {
         Some(Self {
             data_bytes: self.data_bytes.checked_add(other.data_bytes)?,
             cache_bytes: self.cache_bytes.checked_add(other.cache_bytes)?,
@@ -33,7 +36,10 @@ impl Demand {
         })
     }
 
-    fn subtract(self, other: Self) -> Self {
+    fn subtract(
+        self,
+        other: Self
+    ) -> Self {
         Self {
             data_bytes: self.data_bytes - other.data_bytes,
             cache_bytes: self.cache_bytes - other.cache_bytes,
@@ -45,7 +51,10 @@ impl Demand {
         }
     }
 
-    fn fits(self, cap: Self) -> bool {
+    fn fits(
+        self,
+        cap: Self
+    ) -> bool {
         self.data_bytes <= cap.data_bytes
             && self.cache_bytes <= cap.cache_bytes
             && self.spool_bytes <= cap.spool_bytes
@@ -55,7 +64,10 @@ impl Demand {
             && self.jobs <= cap.jobs
     }
 
-    fn intersect(self, other: Self) -> Self {
+    fn intersect(
+        self,
+        other: Self
+    ) -> Self {
         Self {
             data_bytes: self.data_bytes.min(other.data_bytes),
             cache_bytes: self.cache_bytes.min(other.cache_bytes),
@@ -84,7 +96,10 @@ pub struct ResourceCaps {
 }
 
 impl ResourceCaps {
-    pub fn for_class(class: ResourceClass, available_parallelism: usize) -> Self {
+    pub fn for_class(
+        class: ResourceClass,
+        available_parallelism: usize
+    ) -> Self {
         let workers = available_parallelism.saturating_sub(1).clamp(1, 4) as u64;
         let low = class == ResourceClass::LOW;
         let global = Demand {
@@ -115,7 +130,10 @@ impl ResourceCaps {
         }
     }
 
-    fn intersect(self, other: Self) -> Self {
+    fn intersect(
+        self,
+        other: Self
+    ) -> Self {
         Self {
             global: self.global.intersect(other.global),
             job: self.job.intersect(other.job),
@@ -138,7 +156,10 @@ pub enum ResourceError {
 }
 
 impl fmt::Display for ResourceError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID_REQUEST => "invalid resource request",
             Self::EXHAUSTED => "resource capacity exhausted",
@@ -206,7 +227,10 @@ struct PoolInner {
 pub struct ResourcePool(Arc<PoolInner>);
 
 impl ResourcePool {
-    pub fn new(class: ResourceClass, available_parallelism: usize) -> Self {
+    pub fn new(
+        class: ResourceClass,
+        available_parallelism: usize
+    ) -> Self {
         Self::from_caps(ResourceCaps::for_class(class, available_parallelism))
     }
 
@@ -314,7 +338,11 @@ impl ResourcePool {
         })
     }
 
-    pub fn admit_job(&self, job_id: &str, guard: &StageGuard) -> Result<ActiveJob, ResourceError> {
+    pub fn admit_job(
+        &self,
+        job_id: &str,
+        guard: &StageGuard
+    ) -> Result<ActiveJob, ResourceError> {
         let reservation = self.reserve(
             job_id,
             None,

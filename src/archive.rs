@@ -70,7 +70,11 @@ fn validate_token(value: &str) -> Result<(), ArchiveError> {
 }
 
 impl Archive {
-    fn run(&self, arguments: &[OsString], is_write: bool) -> Result<Vec<u8>, ArchiveError> {
+    fn run(
+        &self,
+        arguments: &[OsString],
+        is_write: bool
+    ) -> Result<Vec<u8>, ArchiveError> {
         let mut child = Command::new(&self.executable)
             .arg("--repo")
             .arg(&self.repository)
@@ -133,7 +137,11 @@ impl Archive {
         Ok(())
     }
 
-    pub fn lookup(&self, key: &str, payload: &str) -> Result<Option<String>, ArchiveError> {
+    pub fn lookup(
+        &self,
+        key: &str,
+        payload: &str
+    ) -> Result<Option<String>, ArchiveError> {
         validate_token(key)?;
         validate_token(payload)?;
         let output = self.run(&["snapshots".into(), "--json".into()], false)?;
@@ -157,7 +165,12 @@ impl Archive {
         Ok(matches.first().map(|snapshot| snapshot.id.clone()))
     }
 
-    pub fn backup(&self, source: &Path, key: &str, payload: &str) -> Result<String, ArchiveError> {
+    pub fn backup(
+        &self,
+        source: &Path,
+        key: &str,
+        payload: &str
+    ) -> Result<String, ArchiveError> {
         if let Some(id) = self.lookup(key, payload)? {
             return Ok(id);
         }
@@ -177,7 +190,11 @@ impl Archive {
             .ok_or(ArchiveError::OutcomeUnknown)
     }
 
-    pub fn restore(&self, snapshot: &str, destination: &Path) -> Result<(), ArchiveError> {
+    pub fn restore(
+        &self,
+        snapshot: &str,
+        destination: &Path
+    ) -> Result<(), ArchiveError> {
         validate_token(snapshot)?;
 
         if destination.exists() {

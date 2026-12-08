@@ -45,7 +45,11 @@ fn open_path(path: &Path) -> io::Result<File> {
     Ok(unsafe { File::from_raw_fd(fd) })
 }
 
-fn add_rule(ruleset: &File, file: &File, access: u64) -> io::Result<()> {
+fn add_rule(
+    ruleset: &File,
+    file: &File,
+    access: u64
+) -> io::Result<()> {
     let metadata = file.metadata()?;
     let allowed_access = if metadata.is_dir() {
         access
@@ -73,7 +77,10 @@ fn add_rule(ruleset: &File, file: &File, access: u64) -> io::Result<()> {
 }
 
 fn create_filter() -> Vec<libc::sock_filter> {
-    fn statement(code: u32, value: u32) -> libc::sock_filter {
+    fn statement(
+        code: u32,
+        value: u32
+    ) -> libc::sock_filter {
         libc::sock_filter {
             code: code as u16,
             jt: 0,
@@ -81,7 +88,11 @@ fn create_filter() -> Vec<libc::sock_filter> {
             k: value
         }
     }
-    fn jump(value: u32, yes: u8, no: u8) -> libc::sock_filter {
+    fn jump(
+        value: u32,
+        yes: u8,
+        no: u8
+    ) -> libc::sock_filter {
         libc::sock_filter {
             code: (libc::BPF_JMP | libc::BPF_JEQ | libc::BPF_K) as u16,
             jt: yes,

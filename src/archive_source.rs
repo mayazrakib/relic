@@ -40,7 +40,10 @@ pub enum ArchiveSourceError {
 }
 
 impl fmt::Display for ArchiveSourceError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid frozen archive source",
             Self::LIMIT => "frozen archive source capacity unavailable",
@@ -282,7 +285,10 @@ struct CountingReader<'a, R> {
 }
 
 impl<R: Read> Read for CountingReader<'_, R> {
-    fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
+    fn read(
+        &mut self,
+        bytes: &mut [u8]
+    ) -> io::Result<usize> {
         let count = self.source.read(bytes)?;
         self.read_bytes = self
             .read_bytes
@@ -582,7 +588,10 @@ impl<R: Read> VerifiedArchiveReader<R> {
 }
 
 impl<R: Read> Read for VerifiedArchiveReader<R> {
-    fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
+    fn read(
+        &mut self,
+        bytes: &mut [u8]
+    ) -> io::Result<usize> {
         if self.is_failed {
             return Err(io::Error::other("frozen archive source failed"));
         }

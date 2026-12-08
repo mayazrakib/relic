@@ -35,7 +35,10 @@ pub enum ScanError {
 }
 
 impl fmt::Display for ScanError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID_LIMITS => "invalid scanner limits",
             Self::LIMIT_EXCEEDED => "scanner limit exceeded",
@@ -74,7 +77,10 @@ impl From<ResourceError> for ScanError {
 }
 
 pub trait ManifestSink {
-    fn append_entry(&mut self, entry: &ManifestEntry) -> Result<(), ScanError>;
+    fn append_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), ScanError>;
 
     fn begin_file(
         &mut self,
@@ -85,19 +91,28 @@ pub trait ManifestSink {
         Ok(())
     }
 
-    fn write_file_chunk(&mut self, _bytes: &[u8]) -> Result<(), ScanError> {
+    fn write_file_chunk(
+        &mut self,
+        _bytes: &[u8]
+    ) -> Result<(), ScanError> {
         Ok(())
     }
 }
 
 impl ManifestSink for ManifestSpool {
-    fn append_entry(&mut self, entry: &ManifestEntry) -> Result<(), ScanError> {
+    fn append_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), ScanError> {
         self.add_entry(entry).map_err(ScanError::SPOOL)
     }
 }
 
 impl ManifestSink for EncryptedManifestSort {
-    fn append_entry(&mut self, entry: &ManifestEntry) -> Result<(), ScanError> {
+    fn append_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), ScanError> {
         self.add_entry(entry).map_err(ScanError::SORT)
     }
 }
@@ -196,7 +211,10 @@ mod unix {
         Ok(unsafe { stat.assume_init() })
     }
 
-    pub(crate) fn get_entry_stat(fd: RawFd, name: &CStr) -> Result<libc::stat, ScanError> {
+    pub(crate) fn get_entry_stat(
+        fd: RawFd,
+        name: &CStr
+    ) -> Result<libc::stat, ScanError> {
         let mut stat = MaybeUninit::<libc::stat>::uninit();
         // SAFETY: name and stat are valid, and AT_SYMLINK_NOFOLLOW prevents following the entry.
         if unsafe {
@@ -214,7 +232,10 @@ mod unix {
         Ok(unsafe { stat.assume_init() })
     }
 
-    pub(crate) fn matches_stat(first: &libc::stat, second: &libc::stat) -> bool {
+    pub(crate) fn matches_stat(
+        first: &libc::stat,
+        second: &libc::stat
+    ) -> bool {
         first.st_dev == second.st_dev
             && first.st_ino == second.st_ino
             && first.st_mode == second.st_mode
@@ -225,7 +246,11 @@ mod unix {
             && first.st_ctime_nsec == second.st_ctime_nsec
     }
 
-    pub(crate) fn open_at(fd: RawFd, name: &CStr, is_directory: bool) -> Result<File, ScanError> {
+    pub(crate) fn open_at(
+        fd: RawFd,
+        name: &CStr,
+        is_directory: bool
+    ) -> Result<File, ScanError> {
         let mut flags = libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC;
 
         #[cfg(target_os = "linux")]
@@ -324,7 +349,11 @@ mod unix {
             Ok(())
         }
 
-        fn scan_file(&mut self, mut file: File, before: &libc::stat) -> Result<(), ScanError> {
+        fn scan_file(
+            &mut self,
+            mut file: File,
+            before: &libc::stat
+        ) -> Result<(), ScanError> {
             let size = u64::try_from(before.st_size).map_err(|_| ScanError::CHANGED)?;
             let total = self
                 .total_bytes

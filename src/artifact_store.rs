@@ -23,7 +23,10 @@ pub enum ArtifactStoreError {
 }
 
 impl fmt::Display for ArtifactStoreError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid artifact operation",
             Self::WRONG_STORAGE => "artifact storage identity changed",
@@ -106,7 +109,10 @@ mod unix {
             }
         }
 
-        fn get_pending_name(self, id: &str) -> String {
+        fn get_pending_name(
+            self,
+            id: &str
+        ) -> String {
             format!(".{}_{id}.pending", self.get_prefix())
         }
     }
@@ -134,7 +140,10 @@ mod unix {
     }
 
     impl Read for CiphertextReader<'_> {
-        fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+        fn read(
+            &mut self,
+            bytes: &mut [u8]
+        ) -> std::io::Result<usize> {
             self.guard.check().map_err(std::io::Error::other)?;
             let count = self.file.read(bytes)?;
             let total = self
@@ -258,7 +267,10 @@ mod unix {
     }
 
     impl ArtifactStore {
-        pub fn new(endpoint: LocalEndpoint, endpoint_id: &str) -> Result<Self, ArtifactStoreError> {
+        pub fn new(
+            endpoint: LocalEndpoint,
+            endpoint_id: &str
+        ) -> Result<Self, ArtifactStoreError> {
             if !crate::state::valid_identifier_text(endpoint_id) {
                 return Err(ArtifactStoreError::INVALID);
             }
@@ -314,7 +326,11 @@ mod unix {
             Ok(())
         }
 
-        fn open_file(&self, name: &str, flags: libc::c_int) -> Result<File, ArtifactStoreError> {
+        fn open_file(
+            &self,
+            name: &str,
+            flags: libc::c_int
+        ) -> Result<File, ArtifactStoreError> {
             let name = CString::new(name).map_err(|_| ArtifactStoreError::INVALID)?;
             // Both the directory descriptor and the validated generated component remain live.
             let descriptor = unsafe {
@@ -366,7 +382,10 @@ mod unix {
             }
         }
 
-        fn is_present(&self, name: &str) -> Result<bool, ArtifactStoreError> {
+        fn is_present(
+            &self,
+            name: &str
+        ) -> Result<bool, ArtifactStoreError> {
             let name = CString::new(name).map_err(|_| ArtifactStoreError::INVALID)?;
             let mut output = std::mem::MaybeUninit::<libc::stat>::uninit();
             // fstatat writes only into this live stat buffer and does not follow the final link.
@@ -1044,7 +1063,10 @@ mod unix {
     }
 
     impl Write for ArtifactStage<'_> {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        fn write(
+            &mut self,
+            bytes: &[u8]
+        ) -> std::io::Result<usize> {
             if self.is_failed {
                 return Err(std::io::Error::other("artifact stage failed"));
             }
@@ -1093,7 +1115,10 @@ mod unix {
     }
 
     impl Write for PayloadStage<'_> {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        fn write(
+            &mut self,
+            bytes: &[u8]
+        ) -> std::io::Result<usize> {
             self.0.write(bytes)
         }
 

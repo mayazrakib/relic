@@ -17,7 +17,10 @@ pub struct ContractError {
 }
 
 impl fmt::Display for ContractError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(&self.message)
     }
 }
@@ -79,7 +82,10 @@ fn get_validators() -> Result<&'static ContractValidators, ContractError> {
         .map_err(Clone::clone)
 }
 
-fn validate_with(validator: &Validator, document: &Value) -> Result<(), ContractError> {
+fn validate_with(
+    validator: &Validator,
+    document: &Value
+) -> Result<(), ContractError> {
     validator.validate(document).map_err(|error| ContractError {
         message: error.to_string()
     })

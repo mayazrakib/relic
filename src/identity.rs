@@ -71,7 +71,10 @@ pub enum IdentityError {
 }
 
 impl fmt::Display for IdentityError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         match self {
             Self::InvalidInput(message) => write!(formatter, "invalid identity input: {message}"),
             Self::Canonicalization(error) => write!(formatter, "canonicalization failed: {error}"),
@@ -90,7 +93,10 @@ fn is_positive_decimal(value: &str) -> bool {
         && value.parse::<u64>().is_ok()
 }
 
-fn has_timestamp_shape(value: &str, is_utc: bool) -> bool {
+fn has_timestamp_shape(
+    value: &str,
+    is_utc: bool
+) -> bool {
     let bytes = value.as_bytes();
     let expected = if is_utc { 30 } else { 29 };
     bytes.len() == expected
@@ -118,7 +124,10 @@ fn finish_hash(hasher: Sha256) -> String {
     result
 }
 
-pub fn hash_domain<T: Serialize>(domain: &str, value: &T) -> Result<String, IdentityError> {
+pub fn hash_domain<T: Serialize>(
+    domain: &str,
+    value: &T
+) -> Result<String, IdentityError> {
     let canonical = serde_jcs::to_vec(value).map_err(IdentityError::Canonicalization)?;
     let mut hasher = Sha256::new();
     hasher.update(domain.as_bytes());
@@ -181,7 +190,10 @@ impl FramedDigest {
         Ok(digest)
     }
 
-    fn write_frame<T: Serialize>(&mut self, value: &T) -> Result<(), IdentityError> {
+    fn write_frame<T: Serialize>(
+        &mut self,
+        value: &T
+    ) -> Result<(), IdentityError> {
         let bytes = serde_jcs::to_vec(value).map_err(IdentityError::Canonicalization)?;
 
         if bytes.len() > 1024 * 1024 {
@@ -194,7 +206,10 @@ impl FramedDigest {
         Ok(())
     }
 
-    pub fn add_entry<T: Serialize>(&mut self, entry: &T) -> Result<(), IdentityError> {
+    pub fn add_entry<T: Serialize>(
+        &mut self,
+        entry: &T
+    ) -> Result<(), IdentityError> {
         if self.actual_entries >= self.expected_entries {
             return Err(IdentityError::EntryCountMismatch);
         }

@@ -44,7 +44,10 @@ pub enum GatewayStoreError {
     OUTCOME_UNKNOWN
 }
 impl fmt::Display for GatewayStoreError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid gateway initialization request",
             Self::STORAGE => "gateway storage validation failed",
@@ -121,7 +124,10 @@ fn get_worker_identity(text: &str) -> Result<WorkerDirectoryIdentity, GatewaySto
     Ok(WorkerDirectoryIdentity { device, inode })
 }
 
-fn open_directory(parent: &File, name: &CStr) -> Result<File, GatewayStoreError> {
+fn open_directory(
+    parent: &File,
+    name: &CStr
+) -> Result<File, GatewayStoreError> {
     // SAFETY: parent and component are live; directory and no-follow flags reject other types.
     let fd = unsafe {
         libc::openat(
@@ -139,7 +145,10 @@ fn open_directory(parent: &File, name: &CStr) -> Result<File, GatewayStoreError>
     Ok(file)
 }
 
-fn check_private(file: &File, is_directory: bool) -> Result<(), GatewayStoreError> {
+fn check_private(
+    file: &File,
+    is_directory: bool
+) -> Result<(), GatewayStoreError> {
     let metadata = file.metadata().map_err(|_| GatewayStoreError::STORAGE)?;
     // SAFETY: geteuid has no arguments and reads only process identity.
     let owner = unsafe { libc::geteuid() };
@@ -156,7 +165,11 @@ fn check_private(file: &File, is_directory: bool) -> Result<(), GatewayStoreErro
     Ok(())
 }
 
-fn open_lock(parent: &File, name: &CStr, can_create: bool) -> Result<File, GatewayStoreError> {
+fn open_lock(
+    parent: &File,
+    name: &CStr,
+    can_create: bool
+) -> Result<File, GatewayStoreError> {
     if can_create {
         // SAFETY: exclusive creation cannot open an existing device or symbolic link.
         let fd = unsafe {
@@ -226,7 +239,10 @@ fn check_slot(
     Ok(())
 }
 
-fn create_directory(parent: &File, name: &CStr) -> Result<File, GatewayStoreError> {
+fn create_directory(
+    parent: &File,
+    name: &CStr
+) -> Result<File, GatewayStoreError> {
     // SAFETY: the pinned directory and single NUL-terminated component are live.
     if unsafe { libc::mkdirat(parent.as_raw_fd(), name.as_ptr(), 0o700) } != 0 {
         return Err(GatewayStoreError::RECONCILIATION_REQUIRED);
@@ -237,7 +253,10 @@ fn create_directory(parent: &File, name: &CStr) -> Result<File, GatewayStoreErro
     Ok(file)
 }
 
-fn is_present(parent: &File, name: &CStr) -> Result<bool, GatewayStoreError> {
+fn is_present(
+    parent: &File,
+    name: &CStr
+) -> Result<bool, GatewayStoreError> {
     let mut value = std::mem::MaybeUninit::<libc::stat>::uninit();
     // SAFETY: this no-follow existence check uses live descriptors and output storage.
     let result = unsafe {
@@ -323,7 +342,10 @@ impl LocalGatewayStore {
         }
         Ok(())
     }
-    fn check_resource(&self, resource: &GatewayResourceRecord) -> Result<(), GatewayStoreError> {
+    fn check_resource(
+        &self,
+        resource: &GatewayResourceRecord
+    ) -> Result<(), GatewayStoreError> {
         self.revalidate()?;
         if resource.binding.storage_endpoint_id != self.endpoint_id
             || resource.binding.storage_identity != self.identity
@@ -332,7 +354,10 @@ impl LocalGatewayStore {
         }
         Ok(())
     }
-    fn acquire_coordinator(&self, create: bool) -> Result<File, GatewayStoreError> {
+    fn acquire_coordinator(
+        &self,
+        create: bool
+    ) -> Result<File, GatewayStoreError> {
         self.revalidate()?;
         let file = open_lock(
             self.endpoint.directory(),
@@ -348,7 +373,10 @@ impl LocalGatewayStore {
         )?;
         Ok(file)
     }
-    fn check_coordinator(&self, file: &File) -> Result<(), GatewayStoreError> {
+    fn check_coordinator(
+        &self,
+        file: &File
+    ) -> Result<(), GatewayStoreError> {
         self.revalidate()?;
         check_slot(
             self.endpoint.directory(),
@@ -520,7 +548,11 @@ impl LocalGatewayStore {
             .seal_gateway_layout(&binding.resource_id)
             .map_err(|_| GatewayStoreError::STATE)
     }
-    pub fn reap_pending(&self, id: &str, guard: &StageGuard) -> Result<bool, GatewayStoreError> {
+    pub fn reap_pending(
+        &self,
+        id: &str,
+        guard: &StageGuard
+    ) -> Result<bool, GatewayStoreError> {
         guard.check().map_err(|_| GatewayStoreError::RESOURCE)?;
         let mut pending = self
             .pending

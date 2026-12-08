@@ -37,7 +37,10 @@ pub enum SpoolError {
 }
 
 impl fmt::Display for SpoolError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         match self {
             Self::INVALID_LIMITS => write!(formatter, "invalid spool limits"),
             Self::INSECURE_DIRECTORY => write!(
@@ -97,7 +100,10 @@ pub struct ManifestSpool {
 }
 
 impl ManifestSpool {
-    pub fn create(path: &Path, limits: SpoolLimits) -> Result<Self, SpoolError> {
+    pub fn create(
+        path: &Path,
+        limits: SpoolLimits
+    ) -> Result<Self, SpoolError> {
         let max_pages = limits.max_spool_bytes / PAGE_BYTES;
         if limits.max_entries == 0
             || limits.max_frame_bytes == 0
@@ -172,7 +178,10 @@ impl ManifestSpool {
         })
     }
 
-    pub fn add_entry(&mut self, entry: &ManifestEntry) -> Result<(), SpoolError> {
+    pub fn add_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), SpoolError> {
         if self.is_poisoned {
             return Err(SpoolError::POISONED);
         }
@@ -215,7 +224,10 @@ impl ManifestSpool {
         Ok(())
     }
 
-    pub fn finish(&self, capture_id: &str) -> Result<String, SpoolError> {
+    pub fn finish(
+        &self,
+        capture_id: &str
+    ) -> Result<String, SpoolError> {
         self.finish_with_guard(capture_id, &StageGuard::default())
     }
 
@@ -241,7 +253,10 @@ impl ManifestSpool {
         Ok(digest)
     }
 
-    pub fn visit_sorted<F>(&self, visit: F) -> Result<(), SpoolError>
+    pub fn visit_sorted<F>(
+        &self,
+        visit: F
+    ) -> Result<(), SpoolError>
     where
         F: FnMut(&ManifestEntry) -> Result<(), SpoolError>,
     {

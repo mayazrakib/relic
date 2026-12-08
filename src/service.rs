@@ -66,7 +66,10 @@ mod unix {
         .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "frame read timed out"))?
     }
 
-    async fn write_frame(stream: &mut UnixStream, value: &Value) -> io::Result<()> {
+    async fn write_frame(
+        stream: &mut UnixStream,
+        value: &Value
+    ) -> io::Result<()> {
         let bytes = serde_json::to_vec(value).map_err(|_| invalid("invalid response"))?;
         if bytes.len() > MAX_FRAME {
             return Err(invalid("response exceeds frame limit"));
@@ -91,7 +94,10 @@ mod unix {
             .is_some()
     }
 
-    async fn establish_server(stream: &mut UnixStream, owner: u32) -> io::Result<()> {
+    async fn establish_server(
+        stream: &mut UnixStream,
+        owner: u32
+    ) -> io::Result<()> {
         if stream.peer_cred()?.uid() != owner {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -115,7 +121,10 @@ mod unix {
         write_frame(stream, &json!({"protocol": 1, "accepted": true})).await
     }
 
-    async fn establish_client(stream: &mut UnixStream, owner: u32) -> io::Result<()> {
+    async fn establish_client(
+        stream: &mut UnixStream,
+        owner: u32
+    ) -> io::Result<()> {
         if stream.peer_cred()?.uid() != owner {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -143,7 +152,12 @@ mod unix {
         Ok(())
     }
 
-    fn error(id: Value, correlation: Option<&str>, code: &str, message: &str) -> Value {
+    fn error(
+        id: Value,
+        correlation: Option<&str>,
+        code: &str,
+        message: &str
+    ) -> Value {
         let mut result =
             json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32001, "message": message}});
         if let Some(correlation) = correlation {
@@ -152,11 +166,17 @@ mod unix {
         result
     }
 
-    fn success(id: Value, result: Value) -> Value {
+    fn success(
+        id: Value,
+        result: Value
+    ) -> Value {
         json!({"jsonrpc": "2.0", "id": id, "result": result})
     }
 
-    fn dispatch(context: &Context, request: Value) -> Value {
+    fn dispatch(
+        context: &Context,
+        request: Value
+    ) -> Value {
         if contracts::validate_request(&request).is_err() {
             return json!({"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Invalid request."}});
         }
@@ -349,7 +369,10 @@ mod unix {
         )
     }
 
-    async fn handle(mut stream: UnixStream, context: Arc<Context>) -> io::Result<()> {
+    async fn handle(
+        mut stream: UnixStream,
+        context: Arc<Context>
+    ) -> io::Result<()> {
         establish_server(&mut stream, context.owner).await?;
         let request = read_frame(&mut stream).await?;
         let response = tokio::task::spawn_blocking(move || dispatch(&context, request))
@@ -358,7 +381,10 @@ mod unix {
         write_frame(&mut stream, &response).await
     }
 
-    pub async fn serve<F>(directory: &Path, shutdown: F) -> io::Result<()>
+    pub async fn serve<F>(
+        directory: &Path,
+        shutdown: F
+    ) -> io::Result<()>
     where
         F: Future<Output = ()> + Send,
     {
@@ -427,7 +453,10 @@ mod unix {
         Ok(())
     }
 
-    pub async fn request(directory: &Path, request: Value) -> io::Result<Value> {
+    pub async fn request(
+        directory: &Path,
+        request: Value
+    ) -> io::Result<Value> {
         let socket_path = directory.join(SOCKET_NAME);
         let metadata = fs::symlink_metadata(&socket_path)?;
         let directory_metadata = fs::symlink_metadata(directory)?;
@@ -456,7 +485,10 @@ mod unix {
 pub use unix::{request, serve};
 
 #[cfg(not(unix))]
-pub async fn serve<F>(_directory: &Path, _shutdown: F) -> io::Result<()>
+pub async fn serve<F>(
+    _directory: &Path,
+    _shutdown: F
+) -> io::Result<()>
 where
     F: Future<Output = ()> + Send,
 {
@@ -467,7 +499,10 @@ where
 }
 
 #[cfg(not(unix))]
-pub async fn request(_directory: &Path, _request: Value) -> io::Result<Value> {
+pub async fn request(
+    _directory: &Path,
+    _request: Value
+) -> io::Result<Value> {
     Err(io::Error::new(
         io::ErrorKind::Unsupported,
         "native local IPC is unavailable on this platform"

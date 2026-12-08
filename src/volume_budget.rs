@@ -116,7 +116,11 @@ fn read_growth(
     .transpose()
 }
 
-fn get_sum(connection: &Connection, sql: &str, volume: Option<&str>) -> Result<u64, StateError> {
+fn get_sum(
+    connection: &Connection,
+    sql: &str,
+    volume: Option<&str>
+) -> Result<u64, StateError> {
     let mut statement = connection.prepare(sql)?;
     let mut rows = statement.query(rusqlite::params_from_iter(volume))?;
     let mut sum = 0u64;
@@ -188,7 +192,10 @@ impl StateStore {
         )?)
     }
     /// Informational only; per-device totals are not independent capacity domains.
-    pub fn get_held_destination_growth(&self, volume: &str) -> Result<u64, StateError> {
+    pub fn get_held_destination_growth(
+        &self,
+        volume: &str
+    ) -> Result<u64, StateError> {
         get_sum(
             &self.connection,
             "SELECT max_bytes FROM destination_growth WHERE volume_identity=?1 AND effect_state='held'",

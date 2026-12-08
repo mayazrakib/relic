@@ -110,7 +110,10 @@ pub enum PlanError {
 }
 
 impl fmt::Display for PlanError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID_INPUT => "invalid preflight input",
             Self::REVISION_CONFLICT => "definition or endpoint revision changed",
@@ -149,13 +152,19 @@ fn is_scope_valid(scope: &ScopeEvidence) -> bool {
         })
 }
 
-fn does_overlap(left: &ScopeEvidence, right: &ScopeEvidence) -> bool {
+fn does_overlap(
+    left: &ScopeEvidence,
+    right: &ScopeEvidence
+) -> bool {
     left.domain == right.domain
         && (left.components.starts_with(&right.components)
             || right.components.starts_with(&left.components))
 }
 
-fn fits_budget(value: Demand, cap: Demand) -> bool {
+fn fits_budget(
+    value: Demand,
+    cap: Demand
+) -> bool {
     value.data_bytes <= cap.data_bytes
         && value.cache_bytes <= cap.cache_bytes
         && value.spool_bytes <= cap.spool_bytes
@@ -206,7 +215,10 @@ fn check_endpoint(
     Ok(())
 }
 
-pub fn plan_job(job: &Value, evidence: &PreflightEvidence) -> Result<ExecutionPlan, PlanError> {
+pub fn plan_job(
+    job: &Value,
+    evidence: &PreflightEvidence
+) -> Result<ExecutionPlan, PlanError> {
     let encoded = serde_json::to_vec(job).map_err(|_| PlanError::INVALID_INPUT)?;
     if encoded.len() > MAX_INPUT_BYTES
         || config::normalize_job(job).map_err(|_| PlanError::INVALID_INPUT)? != *job

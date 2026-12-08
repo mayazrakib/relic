@@ -18,7 +18,10 @@ pub enum ScheduleError {
 }
 
 impl fmt::Display for ScheduleError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         write!(formatter, "{self:?}")
     }
 }
@@ -32,7 +35,11 @@ struct Field {
 }
 
 impl Field {
-    fn parse(text: &str, minimum: u32, maximum: u32) -> Result<Self, ScheduleError> {
+    fn parse(
+        text: &str,
+        minimum: u32,
+        maximum: u32
+    ) -> Result<Self, ScheduleError> {
         let mut values = vec![false; maximum as usize + 1];
         let is_restricted = text != "*";
 
@@ -84,7 +91,10 @@ impl Field {
         })
     }
 
-    fn matches(&self, value: u32) -> bool {
+    fn matches(
+        &self,
+        value: u32
+    ) -> bool {
         self.values.get(value as usize).copied().unwrap_or(false)
     }
 }
@@ -115,7 +125,10 @@ impl CronSchedule {
         })
     }
 
-    pub fn matches(&self, local: NaiveDateTime) -> bool {
+    pub fn matches(
+        &self,
+        local: NaiveDateTime
+    ) -> bool {
         let day = self.day.matches(local.day());
         let weekday = self.weekday.matches(local.weekday().num_days_from_sunday());
         let is_day_match = if self.day.is_restricted && self.weekday.is_restricted {
@@ -236,7 +249,10 @@ impl CalendarProjection {
         Ok(results)
     }
 
-    fn resolve(&self, local: NaiveDateTime) -> Result<Vec<(DateTime<Utc>, u8)>, ScheduleError> {
+    fn resolve(
+        &self,
+        local: NaiveDateTime
+    ) -> Result<Vec<(DateTime<Utc>, u8)>, ScheduleError> {
         match self.timezone.from_local_datetime(&local) {
             LocalResult::Single(value) => Ok(vec![(value.with_timezone(&Utc), 0)]),
             LocalResult::Ambiguous(first, second) => {

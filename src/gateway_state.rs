@@ -70,7 +70,11 @@ fn parse_counter(value: &str) -> Result<u64, StateError> {
 fn encode_canonical(value: &impl Serialize) -> Result<String, StateError> {
     serde_jcs::to_string(value).map_err(|_| StateError::InvalidInput)
 }
-fn check_epoch(record: &GatewayResourceRecord, epoch: u64, fence: u64) -> Result<(), StateError> {
+fn check_epoch(
+    record: &GatewayResourceRecord,
+    epoch: u64,
+    fence: u64
+) -> Result<(), StateError> {
     if epoch == 0
         || fence == 0
         || record.receiver_epoch != epoch

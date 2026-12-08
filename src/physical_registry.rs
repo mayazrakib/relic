@@ -85,7 +85,10 @@ pub enum PhysicalRegistryError {
     LIMIT
 }
 impl fmt::Display for PhysicalRegistryError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         f.write_str(match self {
             Self::INVALID => "invalid physical root claim",
             Self::STORAGE => "physical registry storage failed",
@@ -100,7 +103,10 @@ impl fmt::Display for PhysicalRegistryError {
     }
 }
 impl std::error::Error for PhysicalRegistryError {}
-fn check_guard(guard: &StageGuard, deadline: Instant) -> Result<(), PhysicalRegistryError> {
+fn check_guard(
+    guard: &StageGuard,
+    deadline: Instant
+) -> Result<(), PhysicalRegistryError> {
     guard.check().map_err(|_| PhysicalRegistryError::RESOURCE)?;
     if Instant::now() >= deadline {
         return Err(PhysicalRegistryError::RESOURCE);
@@ -110,7 +116,10 @@ fn check_guard(guard: &StageGuard, deadline: Instant) -> Result<(), PhysicalRegi
 fn get_identity_text(value: FileIdentity) -> String {
     format!("unix:{}:{}", value.device, value.inode)
 }
-fn check_private(file: &File, is_directory: bool) -> Result<(), PhysicalRegistryError> {
+fn check_private(
+    file: &File,
+    is_directory: bool
+) -> Result<(), PhysicalRegistryError> {
     let m = file
         .metadata()
         .map_err(|_| PhysicalRegistryError::STORAGE)?; // SAFETY: geteuid reads only process identity.
@@ -126,7 +135,10 @@ fn check_private(file: &File, is_directory: bool) -> Result<(), PhysicalRegistry
     }
     Ok(())
 }
-fn open_lock(parent: &File, can_create: bool) -> Result<File, PhysicalRegistryError> {
+fn open_lock(
+    parent: &File,
+    can_create: bool
+) -> Result<File, PhysicalRegistryError> {
     if can_create {
         // SAFETY: single fixed component, exclusive creation and no-follow.
         let fd = unsafe {
@@ -181,7 +193,10 @@ fn get_file_identity(file: &File) -> Result<FileIdentity, PhysicalRegistryError>
         inode: m.ino()
     })
 }
-fn check_lock_slot(parent: &File, lock: &File) -> Result<(), PhysicalRegistryError> {
+fn check_lock_slot(
+    parent: &File,
+    lock: &File
+) -> Result<(), PhysicalRegistryError> {
     let current = open_lock(parent, false)?;
     if get_file_identity(lock)? != get_file_identity(&current)? {
         return Err(PhysicalRegistryError::DRIFT);

@@ -50,7 +50,10 @@ pub enum ArchiveDiskError {
 }
 
 impl fmt::Display for ArchiveDiskError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid archive staging request",
             Self::LIMIT => "archive staging capacity unavailable",
@@ -159,7 +162,10 @@ fn is_id(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
-fn get_file_name(stage_id: &str, file_id: &str) -> String {
+fn get_file_name(
+    stage_id: &str,
+    file_id: &str
+) -> String {
     format!("archive_{stage_id}_{file_id}.spool")
 }
 
@@ -218,7 +224,11 @@ impl Storage {
         Ok(())
     }
 
-    fn open_file(&self, name: &str, flags: i32) -> Result<File, ArchiveDiskError> {
+    fn open_file(
+        &self,
+        name: &str,
+        flags: i32
+    ) -> Result<File, ArchiveDiskError> {
         self.revalidate()?;
         if name.is_empty() || name.len() > 255 || name.contains('/') || name.contains('\\') {
             return Err(ArchiveDiskError::INVALID);
@@ -335,7 +345,11 @@ impl Storage {
             .map_err(|_| ArchiveDiskError::STORAGE)
     }
 
-    fn check_slot(&self, name: &str, stamp: &FileStamp) -> Result<(), ArchiveDiskError> {
+    fn check_slot(
+        &self,
+        name: &str,
+        stamp: &FileStamp
+    ) -> Result<(), ArchiveDiskError> {
         let actual = self.open_file(name, libc::O_RDONLY)?;
         if get_stamp(&actual)? != *stamp {
             return Err(ArchiveDiskError::STORAGE);
@@ -343,7 +357,11 @@ impl Storage {
         Ok(())
     }
 
-    fn acquire_lock(&self, stage_id: &str, can_create: bool) -> Result<File, ArchiveDiskError> {
+    fn acquire_lock(
+        &self,
+        stage_id: &str,
+        can_create: bool
+    ) -> Result<File, ArchiveDiskError> {
         let name = format!(".archive_{stage_id}.lock");
         let flags = if can_create {
             libc::O_RDWR | libc::O_CREAT
@@ -414,7 +432,10 @@ pub struct CheckedArchiveFile {
 }
 
 impl Read for CheckedArchiveFile {
-    fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
+    fn read(
+        &mut self,
+        bytes: &mut [u8]
+    ) -> io::Result<usize> {
         if self.is_failed {
             return Err(io::Error::other("archive file verification failed"));
         }
@@ -487,7 +508,10 @@ struct CaptureVisitor<'a> {
 }
 
 impl CaptureVisitor<'_> {
-    fn begin(&mut self, header: &PayloadFile) -> Result<(), ArchiveDiskError> {
+    fn begin(
+        &mut self,
+        header: &PayloadFile
+    ) -> Result<(), ArchiveDiskError> {
         self.lease.check()?;
         if self.active.is_some() {
             return Err(ArchiveDiskError::CONTENT);
@@ -548,7 +572,10 @@ impl CaptureVisitor<'_> {
         Ok(())
     }
 
-    fn write_chunk(&mut self, bytes: &[u8]) -> Result<(), ArchiveDiskError> {
+    fn write_chunk(
+        &mut self,
+        bytes: &[u8]
+    ) -> Result<(), ArchiveDiskError> {
         self.lease
             .guard
             .check()
@@ -571,7 +598,10 @@ impl CaptureVisitor<'_> {
             .map_err(|_| ArchiveDiskError::CONTENT)
     }
 
-    fn finish(&mut self, entry: &ManifestEntry) -> Result<(), ArchiveDiskError> {
+    fn finish(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), ArchiveDiskError> {
         self.lease.check()?;
         let (path, _) =
             validate_entry(entry, self.capture).map_err(|_| ArchiveDiskError::CONTENT)?;
@@ -647,18 +677,30 @@ impl CaptureVisitor<'_> {
 }
 
 impl PayloadVisitor for CaptureVisitor<'_> {
-    fn begin_file(&mut self, file: &PayloadFile) -> Result<(), PayloadError> {
+    fn begin_file(
+        &mut self,
+        file: &PayloadFile
+    ) -> Result<(), PayloadError> {
         self.begin(file).map_err(|_| PayloadError::SINK)
     }
-    fn write_file_chunk(&mut self, bytes: &[u8]) -> Result<(), PayloadError> {
+    fn write_file_chunk(
+        &mut self,
+        bytes: &[u8]
+    ) -> Result<(), PayloadError> {
         self.write_chunk(bytes).map_err(|_| PayloadError::SINK)
     }
-    fn finish_entry(&mut self, entry: &ManifestEntry) -> Result<(), PayloadError> {
+    fn finish_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), PayloadError> {
         self.finish(entry).map_err(|_| PayloadError::SINK)
     }
 }
 
-fn hash_file(file: &mut File, guard: &StageGuard) -> Result<String, ArchiveDiskError> {
+fn hash_file(
+    file: &mut File,
+    guard: &StageGuard
+) -> Result<String, ArchiveDiskError> {
     let mut hasher = Sha256::new();
     let mut buffer = Zeroizing::new([0; CHUNK_BYTES]);
     loop {
@@ -675,7 +717,10 @@ fn hash_file(file: &mut File, guard: &StageGuard) -> Result<String, ArchiveDiskE
 }
 
 impl ArchiveDiskStore {
-    pub fn new(endpoint: LocalEndpoint, endpoint_id: &str) -> Result<Self, ArchiveDiskError> {
+    pub fn new(
+        endpoint: LocalEndpoint,
+        endpoint_id: &str
+    ) -> Result<Self, ArchiveDiskError> {
         if !crate::state::valid_identifier_text(endpoint_id) {
             return Err(ArchiveDiskError::INVALID);
         }
@@ -693,7 +738,10 @@ impl ArchiveDiskStore {
         &self.0.identity
     }
 
-    fn check_request(&self, request: &ArchiveDiskRequest<'_>) -> Result<(), ArchiveDiskError> {
+    fn check_request(
+        &self,
+        request: &ArchiveDiskRequest<'_>
+    ) -> Result<(), ArchiveDiskError> {
         let limits = request.limits;
         if !is_id(&request.binding.stage_id)
             || limits.max_entries == 0

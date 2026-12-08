@@ -26,7 +26,10 @@ pub enum RestoreStoreError {
 }
 
 impl fmt::Display for RestoreStoreError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid restore operation",
             Self::BUSY => "restore has a live owner",
@@ -142,7 +145,10 @@ mod unix {
         Ok(format!("unix:{}:{}", metadata.dev(), metadata.ino()))
     }
 
-    fn check_private(file: &File, is_directory: bool) -> Result<(), RestoreStoreError> {
+    fn check_private(
+        file: &File,
+        is_directory: bool
+    ) -> Result<(), RestoreStoreError> {
         let metadata = file.metadata()?;
         // geteuid has no memory arguments and reads the process identity.
         let owner = unsafe { libc::geteuid() };
@@ -185,7 +191,10 @@ mod unix {
         Ok(file)
     }
 
-    fn open_directory(parent: &File, name: &CStr) -> Result<File, RestoreStoreError> {
+    fn open_directory(
+        parent: &File,
+        name: &CStr
+    ) -> Result<File, RestoreStoreError> {
         let file =
             open_at(parent.as_raw_fd(), name, true).map_err(|_| RestoreStoreError::CHANGED)?;
         check_private(&file, true)?;
@@ -197,7 +206,10 @@ mod unix {
         Ok(file)
     }
 
-    fn create_directory(parent: &File, name: &CStr) -> Result<File, RestoreStoreError> {
+    fn create_directory(
+        parent: &File,
+        name: &CStr
+    ) -> Result<File, RestoreStoreError> {
         // mkdirat operates on a validated component relative to the pinned parent.
         if unsafe { libc::mkdirat(parent.as_raw_fd(), name.as_ptr(), 0o700) } != 0 {
             return Err(std::io::Error::last_os_error().into());
@@ -210,7 +222,10 @@ mod unix {
         Ok(file)
     }
 
-    fn is_present(parent: &File, name: &CStr) -> Result<bool, RestoreStoreError> {
+    fn is_present(
+        parent: &File,
+        name: &CStr
+    ) -> Result<bool, RestoreStoreError> {
         match get_entry_stat(parent.as_raw_fd(), name) {
             Ok(_) => Ok(true),
             Err(crate::source_scan::ScanError::IO(error))
@@ -297,7 +312,10 @@ mod unix {
     }
 
     impl PayloadVisitor for TreeVisitor<'_> {
-        fn begin_file(&mut self, header: &PayloadFile) -> Result<(), PayloadError> {
+        fn begin_file(
+            &mut self,
+            header: &PayloadFile
+        ) -> Result<(), PayloadError> {
             self.guard.check().map_err(|_| PayloadError::RESOURCE)?;
 
             if self.active.is_some() || header.path.is_empty() {
@@ -352,7 +370,10 @@ mod unix {
             Ok(())
         }
 
-        fn write_file_chunk(&mut self, bytes: &[u8]) -> Result<(), PayloadError> {
+        fn write_file_chunk(
+            &mut self,
+            bytes: &[u8]
+        ) -> Result<(), PayloadError> {
             self.guard.check().map_err(|_| PayloadError::RESOURCE)?;
             let active = self.active.as_mut().ok_or(PayloadError::INVALID)?;
             let total = active
@@ -379,7 +400,10 @@ mod unix {
             Ok(())
         }
 
-        fn finish_entry(&mut self, entry: &ManifestEntry) -> Result<(), PayloadError> {
+        fn finish_entry(
+            &mut self,
+            entry: &ManifestEntry
+        ) -> Result<(), PayloadError> {
             self.guard.check().map_err(|_| PayloadError::RESOURCE)?;
 
             if entry.kind == "directory" {
@@ -500,7 +524,10 @@ mod unix {
     }
 
     impl RestoreStore {
-        pub fn new(endpoint: LocalEndpoint, endpoint_id: &str) -> Result<Self, RestoreStoreError> {
+        pub fn new(
+            endpoint: LocalEndpoint,
+            endpoint_id: &str
+        ) -> Result<Self, RestoreStoreError> {
             if !crate::state::valid_identifier_text(endpoint_id) {
                 return Err(RestoreStoreError::INVALID);
             }
@@ -544,7 +571,10 @@ mod unix {
             Ok(())
         }
 
-        fn check_binding(&self, binding: &RestoreBinding) -> Result<(), RestoreStoreError> {
+        fn check_binding(
+            &self,
+            binding: &RestoreBinding
+        ) -> Result<(), RestoreStoreError> {
             self.endpoint
                 .revalidate()
                 .map_err(|_| RestoreStoreError::CHANGED)?;
@@ -564,7 +594,11 @@ mod unix {
             Ok(())
         }
 
-        fn acquire_lock(&self, id: &str, guard: &StageGuard) -> Result<File, RestoreStoreError> {
+        fn acquire_lock(
+            &self,
+            id: &str,
+            guard: &StageGuard
+        ) -> Result<File, RestoreStoreError> {
             guard.check().map_err(|_| RestoreStoreError::RESOURCE)?;
             let name = CString::new(format!(".restore_{id}.lock"))
                 .map_err(|_| RestoreStoreError::INVALID)?;
@@ -581,7 +615,10 @@ mod unix {
             }
         }
 
-        fn check_stage(&self, stage: &RestoreStage<'_>) -> Result<(), RestoreStoreError> {
+        fn check_stage(
+            &self,
+            stage: &RestoreStage<'_>
+        ) -> Result<(), RestoreStoreError> {
             if !std::ptr::eq(stage.store, self) || stage.is_failed {
                 return Err(RestoreStoreError::INVALID);
             }

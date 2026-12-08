@@ -30,7 +30,10 @@ pub enum SnapshotError {
 }
 
 impl fmt::Display for SnapshotError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid native snapshot discovery request",
             Self::STORAGE => "native snapshot storage changed or cannot be enumerated",
@@ -223,7 +226,10 @@ struct MetadataCounter<'a> {
 }
 
 impl std::io::Write for MetadataCounter<'_> {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+    fn write(
+        &mut self,
+        bytes: &[u8]
+    ) -> std::io::Result<usize> {
         if self.guard.check().is_err() {
             self.failure = Some(SnapshotError::RESOURCE);
             return Err(std::io::Error::other("snapshot guard stopped"));
@@ -333,7 +339,10 @@ mod tests {
     fn get_name(value: char) -> String {
         value.to_string().repeat(64)
     }
-    fn get_error(endpoint: &LocalEndpoint, guard: &StageGuard) -> Option<SnapshotError> {
+    fn get_error(
+        endpoint: &LocalEndpoint,
+        guard: &StageGuard
+    ) -> Option<SnapshotError> {
         get_census(endpoint, get_limits(), guard).err()
     }
 

@@ -63,7 +63,10 @@ pub enum DomainError {
 }
 
 impl fmt::Display for DomainError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         write!(formatter, "{self:?}")
     }
 }
@@ -94,7 +97,10 @@ impl DestinationRun {
         self.state
     }
 
-    pub fn transition(&mut self, target: DestinationState) -> Result<(), DomainError> {
+    pub fn transition(
+        &mut self,
+        target: DestinationState
+    ) -> Result<(), DomainError> {
         use DestinationState::*;
         let allowed = matches!(
             (self.state, target),
@@ -117,7 +123,11 @@ impl DestinationRun {
         Ok(())
     }
 
-    pub fn suspend(&mut self, target: DestinationState, reason: String) -> Result<(), DomainError> {
+    pub fn suspend(
+        &mut self,
+        target: DestinationState,
+        reason: String
+    ) -> Result<(), DomainError> {
         use DestinationState::*;
         if !matches!(target, WAITING | PAUSED | RECOVERING)
             || !matches!(
@@ -137,7 +147,10 @@ impl DestinationRun {
         Ok(())
     }
 
-    pub fn resume(&mut self, is_reconciled: bool) -> Result<(), DomainError> {
+    pub fn resume(
+        &mut self,
+        is_reconciled: bool
+    ) -> Result<(), DomainError> {
         if self.is_uncertain && !is_reconciled {
             return Err(DomainError::UncertainOutcome);
         }
@@ -152,7 +165,10 @@ impl DestinationRun {
         Ok(())
     }
 
-    pub fn terminate(&mut self, target: DestinationState) -> Result<(), DomainError> {
+    pub fn terminate(
+        &mut self,
+        target: DestinationState
+    ) -> Result<(), DomainError> {
         if self.is_uncertain {
             return Err(DomainError::UncertainOutcome);
         }
@@ -200,7 +216,10 @@ impl Attempt {
         self.state
     }
 
-    pub fn advance(&mut self, target: AttemptState) -> Result<(), DomainError> {
+    pub fn advance(
+        &mut self,
+        target: AttemptState
+    ) -> Result<(), DomainError> {
         use AttemptState::*;
         if !matches!(
             (self.state, target),
@@ -304,7 +323,10 @@ impl Occurrence {
         Ok(())
     }
 
-    pub fn admit_attempt(&mut self, attempt: &Attempt) -> Result<(), DomainError> {
+    pub fn admit_attempt(
+        &mut self,
+        attempt: &Attempt
+    ) -> Result<(), DomainError> {
         if !matches!(
             self.state,
             OccurrenceState::READY | OccurrenceState::RETRY_WAIT
@@ -323,7 +345,10 @@ impl Occurrence {
         Ok(())
     }
 
-    pub fn bind_publication(&mut self, binding: PublicationBinding) -> Result<(), DomainError> {
+    pub fn bind_publication(
+        &mut self,
+        binding: PublicationBinding
+    ) -> Result<(), DomainError> {
         let destination = &binding.commit_key.destination_id;
         if self.state != OccurrenceState::ACTIVE {
             return Err(DomainError::InvalidTransition);
@@ -358,7 +383,10 @@ impl Occurrence {
         Ok(())
     }
 
-    pub fn mark_uncertain(&mut self, destination: &DestinationId) -> Result<(), DomainError> {
+    pub fn mark_uncertain(
+        &mut self,
+        destination: &DestinationId
+    ) -> Result<(), DomainError> {
         if self.state != OccurrenceState::ACTIVE
             || !self.bindings.contains_key(destination)
             || self.receipts.contains(destination)
@@ -371,7 +399,10 @@ impl Occurrence {
         Ok(())
     }
 
-    pub fn reconcile(&mut self, destination: &DestinationId) -> Result<(), DomainError> {
+    pub fn reconcile(
+        &mut self,
+        destination: &DestinationId
+    ) -> Result<(), DomainError> {
         if !self.uncertain.remove(destination) {
             return Err(DomainError::InvalidTransition);
         }
@@ -383,7 +414,10 @@ impl Occurrence {
         Ok(())
     }
 
-    pub fn record_receipt(&mut self, binding: &PublicationBinding) -> Result<(), DomainError> {
+    pub fn record_receipt(
+        &mut self,
+        binding: &PublicationBinding
+    ) -> Result<(), DomainError> {
         if !matches!(
             self.state,
             OccurrenceState::ACTIVE | OccurrenceState::RECOVERING
@@ -413,7 +447,10 @@ impl Occurrence {
         Ok(())
     }
 
-    pub fn finalize(&mut self, is_canceled: bool) -> Result<(), DomainError> {
+    pub fn finalize(
+        &mut self,
+        is_canceled: bool
+    ) -> Result<(), DomainError> {
         if !self.uncertain.is_empty() || self.state == OccurrenceState::RECOVERING {
             return Err(DomainError::UncertainOutcome);
         }

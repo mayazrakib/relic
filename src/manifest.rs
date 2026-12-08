@@ -21,7 +21,10 @@ pub enum ManifestError {
 }
 
 impl fmt::Display for ManifestError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         match self {
             Self::INVALID(message) => write!(formatter, "invalid manifest: {message}"),
             Self::IDENTITY(error) => write!(formatter, "manifest framing: {error}"),
@@ -216,7 +219,10 @@ impl ManifestValidator {
         })
     }
 
-    pub fn add_entry(&mut self, entry: &ManifestEntry) -> Result<(), ManifestError> {
+    pub fn add_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), ManifestError> {
         if !is_identifier(&entry.source_id)
             || entry.metadata.len() > 1024
             || entry.path.len() > MAX_COMPONENTS

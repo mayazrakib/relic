@@ -87,7 +87,10 @@ pub enum GatewayWorkerError {
 }
 
 impl fmt::Display for GatewayWorkerError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid gateway worker request",
             Self::IO => "gateway worker I/O failed",
@@ -224,7 +227,10 @@ mod linux {
         .map_err(|_| Error::STATE)
     }
 
-    fn acquire_owner(root: &LocalEndpoint, request: &GatewayWorkerRequest) -> Result<File, Error> {
+    fn acquire_owner(
+        root: &LocalEndpoint,
+        request: &GatewayWorkerRequest
+    ) -> Result<File, Error> {
         // SAFETY: root is pinned and the component is static, NUL-terminated.
         let fd = unsafe {
             libc::openat(
@@ -283,7 +289,10 @@ mod linux {
     }
 
     // Adapted from archive_worker: pin regular files before reopening via procfd.
-    fn open_regular(parent: &fs::File, name: &std::ffi::CStr) -> Result<fs::File, Error> {
+    fn open_regular(
+        parent: &fs::File,
+        name: &std::ffi::CStr
+    ) -> Result<fs::File, Error> {
         let fd = unsafe {
             libc::openat(
                 parent.as_raw_fd(),
@@ -318,7 +327,10 @@ mod linux {
     ) -> Result<u64, Error> {
         use std::os::fd::FromRawFd;
         use std::os::unix::ffi::OsStrExt;
-        fn check_generation(before: &fs::Metadata, after: &fs::Metadata) -> Result<(), Error> {
+        fn check_generation(
+            before: &fs::Metadata,
+            after: &fs::Metadata
+        ) -> Result<(), Error> {
             if before.dev() != after.dev()
                 || before.ino() != after.ino()
                 || before.len() != after.len()

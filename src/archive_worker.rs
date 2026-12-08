@@ -94,7 +94,10 @@ pub enum WorkerProtocolError {
 }
 
 impl fmt::Display for WorkerProtocolError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid archive worker request",
             Self::ENVELOPE => "worker resource envelope is unavailable",

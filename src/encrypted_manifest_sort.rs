@@ -17,7 +17,10 @@ pub enum SortError {
 }
 
 impl fmt::Display for SortError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::UNSUPPORTED => "encrypted manifest sorting is unavailable on this platform",
             Self::INVALID => "invalid encrypted manifest sort",
@@ -80,10 +83,17 @@ impl EncryptedManifestSort {
     ) -> Result<Self, SortError> {
         Err(SortError::UNSUPPORTED)
     }
-    pub fn add_entry(&mut self, _entry: &crate::manifest::ManifestEntry) -> Result<(), SortError> {
+    pub fn add_entry(
+        &mut self,
+        _entry: &crate::manifest::ManifestEntry
+    ) -> Result<(), SortError> {
         Err(SortError::UNSUPPORTED)
     }
-    pub fn visit_sorted<F>(&mut self, _capture_id: &str, _visit: F) -> Result<String, SortError>
+    pub fn visit_sorted<F>(
+        &mut self,
+        _capture_id: &str,
+        _visit: F
+    ) -> Result<String, SortError>
     where
         F: FnMut(&crate::manifest::ManifestEntry) -> Result<(), SortError>,
     {

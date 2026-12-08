@@ -26,7 +26,10 @@ pub enum EndpointError {
 }
 
 impl fmt::Display for EndpointError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID_PATH => "invalid local endpoint path",
             Self::IDENTITY_CHANGED => "local endpoint identity changed",
@@ -99,7 +102,10 @@ mod unix {
         Ok(build_identity(&value))
     }
 
-    fn get_entry_identity(fd: RawFd, name: &CStr) -> Result<FileIdentity, EndpointError> {
+    fn get_entry_identity(
+        fd: RawFd,
+        name: &CStr
+    ) -> Result<FileIdentity, EndpointError> {
         let mut value = MaybeUninit::<libc::stat>::uninit();
         // SAFETY: name is NUL-terminated and value is writable stat storage.
         if unsafe {
@@ -121,7 +127,10 @@ mod unix {
         Ok(build_identity(&value))
     }
 
-    fn open_directory(fd: RawFd, name: &CStr) -> Result<File, EndpointError> {
+    fn open_directory(
+        fd: RawFd,
+        name: &CStr
+    ) -> Result<File, EndpointError> {
         // SAFETY: fd is a live directory and name is NUL-terminated.
         let result = unsafe {
             libc::openat(
@@ -501,7 +510,10 @@ mod unix {
     }
 
     #[cfg(target_os = "linux")]
-    fn decode_component(value: &str, max_bytes: usize) -> Result<Vec<u8>, EndpointError> {
+    fn decode_component(
+        value: &str,
+        max_bytes: usize
+    ) -> Result<Vec<u8>, EndpointError> {
         use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
         if value.len() > max_bytes.saturating_mul(4).div_ceil(3) {
             return Err(EndpointError::LIMIT_EXCEEDED);
@@ -632,7 +644,10 @@ mod unix {
     }
 
     impl LocalEndpoint {
-        pub fn resolve(path: &Path, expected: FileIdentity) -> Result<Self, EndpointError> {
+        pub fn resolve(
+            path: &Path,
+            expected: FileIdentity
+        ) -> Result<Self, EndpointError> {
             Self::resolve_with_access(path, expected, true)
         }
 

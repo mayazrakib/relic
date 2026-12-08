@@ -33,14 +33,22 @@ pub struct SpoolLimits {
     pub ciphertext_bytes: u64
 }
 
-fn get_nonce(prefix: &[u8; 16], counter: u64) -> [u8; 24] {
+fn get_nonce(
+    prefix: &[u8; 16],
+    counter: u64
+) -> [u8; 24] {
     let mut nonce = [0_u8; 24];
     nonce[..16].copy_from_slice(prefix);
     nonce[16..].copy_from_slice(&counter.to_be_bytes());
     nonce
 }
 
-fn get_aad(context: &[u8], kind: u8, counter: u64, length: u32) -> Vec<u8> {
+fn get_aad(
+    context: &[u8],
+    kind: u8,
+    counter: u64,
+    length: u32
+) -> Vec<u8> {
     let mut aad = Vec::with_capacity(DOMAIN.len() + 4 + context.len() + 13);
     aad.extend_from_slice(DOMAIN);
     aad.extend_from_slice(&(context.len() as u32).to_be_bytes());
@@ -51,7 +59,11 @@ fn get_aad(context: &[u8], kind: u8, counter: u64, length: u32) -> Vec<u8> {
     aad
 }
 
-fn count_bytes(current: u64, increment: u64, limit: u64) -> Result<u64, SpoolError> {
+fn count_bytes(
+    current: u64,
+    increment: u64,
+    limit: u64
+) -> Result<u64, SpoolError> {
     let result = current
         .checked_add(increment)
         .ok_or(SpoolError::BUDGET_EXCEEDED)?;
@@ -350,7 +362,10 @@ impl<W: Write> EncryptedSpoolWriter<W> {
 }
 
 impl<W: Write> Write for EncryptedSpoolWriter<W> {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+    fn write(
+        &mut self,
+        bytes: &[u8]
+    ) -> std::io::Result<usize> {
         if self.is_poisoned {
             return Err(std::io::Error::other("encrypted spool is poisoned"));
         }
@@ -547,7 +562,10 @@ impl<R: Read> EncryptedSpoolReader<R> {
 }
 
 impl<R: Read> Read for EncryptedSpoolReader<R> {
-    fn read(&mut self, output: &mut [u8]) -> std::io::Result<usize> {
+    fn read(
+        &mut self,
+        output: &mut [u8]
+    ) -> std::io::Result<usize> {
         if self.is_poisoned {
             return Err(std::io::Error::other("encrypted spool is poisoned"));
         }

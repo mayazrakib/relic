@@ -27,7 +27,10 @@ pub enum ArtifactError {
 }
 
 impl fmt::Display for ArtifactError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         write!(formatter, "manifest artifact: {self:?}")
     }
 }
@@ -63,7 +66,10 @@ fn context(binding: &CaptureBinding) -> Result<[u8; 32], ArtifactError> {
     Ok(hasher.finalize().into())
 }
 
-fn write_frame<W: Write, T: Serialize>(writer: &mut W, value: &T) -> Result<(), io::Error> {
+fn write_frame<W: Write, T: Serialize>(
+    writer: &mut W,
+    value: &T
+) -> Result<(), io::Error> {
     let frame = serde_jcs::to_vec(value).map_err(io::Error::other)?;
     if frame.len() > MAX_FRAME {
         return Err(io::Error::other("manifest frame too large"));
@@ -109,7 +115,10 @@ impl<W: Write> ManifestArtifactWriter<W> {
         })
     }
 
-    pub fn add_entry(&mut self, entry: &ManifestEntry) -> Result<(), ArtifactError> {
+    pub fn add_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), ArtifactError> {
         if self.is_failed {
             return Err(ArtifactError::INVALID);
         }
@@ -222,7 +231,10 @@ struct FrameParser<'a> {
 }
 
 impl<'a> FrameParser<'a> {
-    fn new(binding: &'a CaptureBinding, guard: &'a StageGuard) -> Self {
+    fn new(
+        binding: &'a CaptureBinding,
+        guard: &'a StageGuard
+    ) -> Self {
         Self {
             binding,
             guard,
@@ -266,7 +278,10 @@ impl<'a> FrameParser<'a> {
         Ok(())
     }
 
-    fn accept(&mut self, mut bytes: &[u8]) -> Result<(), ()> {
+    fn accept(
+        &mut self,
+        mut bytes: &[u8]
+    ) -> Result<(), ()> {
         while !bytes.is_empty() {
             self.guard.check().map_err(|_| ())?;
             if self.prefix < DOMAIN.len() {
@@ -326,7 +341,10 @@ impl<'a> FrameParser<'a> {
 }
 
 impl Write for FrameParser<'_> {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+    fn write(
+        &mut self,
+        bytes: &[u8]
+    ) -> io::Result<usize> {
         if self.accept(bytes).is_err() {
             self.is_invalid = true;
             return Err(io::Error::other("invalid manifest stream"));

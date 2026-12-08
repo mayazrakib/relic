@@ -64,7 +64,10 @@ fn default_state_directory() -> Option<PathBuf> {
     std::env::var_os("HOME").map(|path| PathBuf::from(path).join(".local/state/relic"))
 }
 
-fn make_request(method: &str, mut params: Value) -> Value {
+fn make_request(
+    method: &str,
+    mut params: Value
+) -> Value {
     let request_id = uuid::Uuid::now_v7().to_string();
     params["correlation_id"] = json!(request_id);
 

@@ -35,7 +35,10 @@ pub enum ArchiveManifestError {
 }
 
 impl fmt::Display for ArchiveManifestError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid archive verification request or native tree",
             Self::LIMIT => "archive verification limit exceeded",
@@ -80,7 +83,10 @@ fn map_sort_error(error: SortError) -> ArchiveManifestError {
     }
 }
 
-fn get_components(path: &Path, limit: usize) -> Result<Vec<&OsStr>, ArchiveManifestError> {
+fn get_components(
+    path: &Path,
+    limit: usize
+) -> Result<Vec<&OsStr>, ArchiveManifestError> {
     let mut components = Vec::new();
 
     for component in path.components() {
@@ -99,7 +105,10 @@ fn get_components(path: &Path, limit: usize) -> Result<Vec<&OsStr>, ArchiveManif
     Ok(components)
 }
 
-fn encode_component(component: &OsStr, encoding: &str) -> Result<String, ArchiveManifestError> {
+fn encode_component(
+    component: &OsStr,
+    encoding: &str
+) -> Result<String, ArchiveManifestError> {
     if component.as_encoded_bytes().len() > MAX_COMPONENT_BYTES {
         return Err(ArchiveManifestError::LIMIT);
     }

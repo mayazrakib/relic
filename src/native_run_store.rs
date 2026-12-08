@@ -40,7 +40,10 @@ pub enum NativeRunError {
 }
 
 impl fmt::Display for NativeRunError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid native run request",
             Self::STORAGE => "native run storage identity or I/O failed",
@@ -143,7 +146,10 @@ fn get_name(text: &str) -> Result<CString, NativeRunError> {
     CString::new(text).map_err(|_| NativeRunError::INVALID)
 }
 
-fn open_directory(parent: &File, name: &CStr) -> Result<File, NativeRunError> {
+fn open_directory(
+    parent: &File,
+    name: &CStr
+) -> Result<File, NativeRunError> {
     // SAFETY: parent and component are live; directory and no-follow flags reject other types.
     let fd = unsafe {
         libc::openat(
@@ -161,7 +167,10 @@ fn open_directory(parent: &File, name: &CStr) -> Result<File, NativeRunError> {
     Ok(file)
 }
 
-fn check_private(file: &File, is_directory: bool) -> Result<(), NativeRunError> {
+fn check_private(
+    file: &File,
+    is_directory: bool
+) -> Result<(), NativeRunError> {
     let metadata = file.metadata().map_err(|_| NativeRunError::STORAGE)?;
     // SAFETY: geteuid has no arguments and reads only process identity.
     let owner = unsafe { libc::geteuid() };
@@ -178,7 +187,11 @@ fn check_private(file: &File, is_directory: bool) -> Result<(), NativeRunError> 
     Ok(())
 }
 
-fn open_lock(parent: &File, name: &CStr, can_create: bool) -> Result<File, NativeRunError> {
+fn open_lock(
+    parent: &File,
+    name: &CStr,
+    can_create: bool
+) -> Result<File, NativeRunError> {
     if can_create {
         // SAFETY: exclusive creation cannot open an existing device or symbolic link.
         let fd = unsafe {
@@ -248,7 +261,10 @@ fn check_slot(
     Ok(())
 }
 
-fn create_directory(parent: &File, name: &CStr) -> Result<File, NativeRunError> {
+fn create_directory(
+    parent: &File,
+    name: &CStr
+) -> Result<File, NativeRunError> {
     // SAFETY: the pinned directory and single NUL-terminated component are live.
     if unsafe { libc::mkdirat(parent.as_raw_fd(), name.as_ptr(), 0o700) } != 0 {
         return Err(NativeRunError::RECONCILIATION_REQUIRED);
@@ -259,7 +275,10 @@ fn create_directory(parent: &File, name: &CStr) -> Result<File, NativeRunError> 
     Ok(file)
 }
 
-fn is_present(parent: &File, name: &CStr) -> Result<bool, NativeRunError> {
+fn is_present(
+    parent: &File,
+    name: &CStr
+) -> Result<bool, NativeRunError> {
     let mut value = std::mem::MaybeUninit::<libc::stat>::uninit();
     // SAFETY: this no-follow existence check uses live descriptors and output storage.
     let result = unsafe {
@@ -320,7 +339,11 @@ impl NativeRunStore {
         Ok(store)
     }
 
-    pub fn reap_pending(&self, run_id: &str, guard: &StageGuard) -> Result<bool, NativeRunError> {
+    pub fn reap_pending(
+        &self,
+        run_id: &str,
+        guard: &StageGuard
+    ) -> Result<bool, NativeRunError> {
         guard.check().map_err(|_| NativeRunError::RESOURCE)?;
         let mut pending = self.pending.lock().map_err(|_| NativeRunError::RESOURCE)?;
         if let Some(entry) = pending.get_mut(run_id) {
@@ -370,7 +393,10 @@ impl NativeRunStore {
         Ok(())
     }
 
-    fn validate_record(&self, record: &NativeRunRecord) -> Result<(), NativeRunError> {
+    fn validate_record(
+        &self,
+        record: &NativeRunRecord
+    ) -> Result<(), NativeRunError> {
         self.revalidate()?;
         if record.binding.storage_endpoint_id != self.endpoint_id
             || record.binding.storage_identity != self.identity
@@ -381,7 +407,10 @@ impl NativeRunStore {
         Ok(())
     }
 
-    fn acquire_parent_lock(&self, record: &NativeRunRecord) -> Result<File, NativeRunError> {
+    fn acquire_parent_lock(
+        &self,
+        record: &NativeRunRecord
+    ) -> Result<File, NativeRunError> {
         self.validate_record(record)?;
         let name = get_name(&format!(".native_{}.lock", record.binding.run_id))?;
         let file = open_lock(self.endpoint.directory(), &name, true)?;
@@ -409,7 +438,10 @@ impl NativeRunStore {
         )
     }
 
-    fn open_layout(&self, record: &NativeRunRecord) -> Result<Layout, NativeRunError> {
+    fn open_layout(
+        &self,
+        record: &NativeRunRecord
+    ) -> Result<Layout, NativeRunError> {
         self.validate_record(record)?;
         let container = open_directory(
             self.endpoint.directory(),

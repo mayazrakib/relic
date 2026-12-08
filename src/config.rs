@@ -14,7 +14,10 @@ const MAX_DEPTH: usize = 32;
 pub struct ConfigError(String);
 
 impl fmt::Display for ConfigError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(&self.0)
     }
 }
@@ -26,7 +29,10 @@ struct JsonSeed(usize);
 impl<'de> DeserializeSeed<'de> for JsonSeed {
     type Value = Value;
 
-    fn deserialize<D>(self, deserializer: D) -> Result<Value, D::Error>
+    fn deserialize<D>(
+        self,
+        deserializer: D
+    ) -> Result<Value, D::Error>
     where
         D: serde::Deserializer<'de>,
     {
@@ -43,33 +49,54 @@ struct JsonVisitor(usize);
 impl<'de> Visitor<'de> for JsonVisitor {
     type Value = Value;
 
-    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn expecting(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str("a JSON value with unique object keys")
     }
 
-    fn visit_bool<E: serde::de::Error>(self, value: bool) -> Result<Value, E> {
+    fn visit_bool<E: serde::de::Error>(
+        self,
+        value: bool
+    ) -> Result<Value, E> {
         Ok(Value::Bool(value))
     }
 
-    fn visit_i64<E: serde::de::Error>(self, value: i64) -> Result<Value, E> {
+    fn visit_i64<E: serde::de::Error>(
+        self,
+        value: i64
+    ) -> Result<Value, E> {
         Ok(Value::Number(value.into()))
     }
 
-    fn visit_u64<E: serde::de::Error>(self, value: u64) -> Result<Value, E> {
+    fn visit_u64<E: serde::de::Error>(
+        self,
+        value: u64
+    ) -> Result<Value, E> {
         Ok(Value::Number(value.into()))
     }
 
-    fn visit_f64<E: serde::de::Error>(self, value: f64) -> Result<Value, E> {
+    fn visit_f64<E: serde::de::Error>(
+        self,
+        value: f64
+    ) -> Result<Value, E> {
         Number::from_f64(value)
             .map(Value::Number)
             .ok_or_else(|| E::custom("invalid number"))
     }
 
-    fn visit_str<E: serde::de::Error>(self, value: &str) -> Result<Value, E> {
+    fn visit_str<E: serde::de::Error>(
+        self,
+        value: &str
+    ) -> Result<Value, E> {
         Ok(Value::String(value.to_owned()))
     }
 
-    fn visit_string<E: serde::de::Error>(self, value: String) -> Result<Value, E> {
+    fn visit_string<E: serde::de::Error>(
+        self,
+        value: String
+    ) -> Result<Value, E> {
         Ok(Value::String(value))
     }
 
@@ -81,7 +108,10 @@ impl<'de> Visitor<'de> for JsonVisitor {
         Ok(Value::Null)
     }
 
-    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Value, A::Error> {
+    fn visit_seq<A: SeqAccess<'de>>(
+        self,
+        mut sequence: A
+    ) -> Result<Value, A::Error> {
         let mut values = Vec::new();
 
         while let Some(value) = sequence.next_element_seed(JsonSeed(self.0 + 1))? {
@@ -91,7 +121,10 @@ impl<'de> Visitor<'de> for JsonVisitor {
         Ok(Value::Array(values))
     }
 
-    fn visit_map<A: MapAccess<'de>>(self, mut mapping: A) -> Result<Value, A::Error> {
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        mut mapping: A
+    ) -> Result<Value, A::Error> {
         let mut values = Map::new();
 
         while let Some(key) = mapping.next_key::<String>()? {
@@ -106,7 +139,10 @@ impl<'de> Visitor<'de> for JsonVisitor {
     }
 }
 
-fn check_depth(value: &Value, depth: usize) -> Result<(), ConfigError> {
+fn check_depth(
+    value: &Value,
+    depth: usize
+) -> Result<(), ConfigError> {
     if depth > MAX_DEPTH {
         return Err(ConfigError("configuration nesting exceeds 32".to_owned()));
     }
@@ -168,11 +204,19 @@ pub fn parse_json_bytes(bytes: &[u8]) -> Result<Value, ConfigError> {
     Ok(value)
 }
 
-fn insert_default(object: &mut Map<String, Value>, key: &str, value: Value) {
+fn insert_default(
+    object: &mut Map<String, Value>,
+    key: &str,
+    value: Value
+) {
     object.entry(key.to_owned()).or_insert(value);
 }
 
-fn expand_object(object: &mut Map<String, Value>, key: &str, defaults: Value) {
+fn expand_object(
+    object: &mut Map<String, Value>,
+    key: &str,
+    defaults: Value
+) {
     let value = object.entry(key.to_owned()).or_insert_with(|| json!({}));
 
     if let (Some(target), Some(source)) = (value.as_object_mut(), defaults.as_object()) {

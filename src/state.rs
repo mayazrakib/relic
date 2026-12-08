@@ -32,7 +32,10 @@ pub enum StateError {
 }
 
 impl fmt::Display for StateError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         let message = match self {
             Self::Io(_) => "State storage I/O failed.",
             Self::Database(_) => "State database operation failed.",
@@ -755,7 +758,10 @@ impl StateStore {
         Ok(result)
     }
 
-    pub fn get_job(&self, job_id: &str) -> Result<Option<JobRecord>, StateError> {
+    pub fn get_job(
+        &self,
+        job_id: &str
+    ) -> Result<Option<JobRecord>, StateError> {
         let value: Option<(u32, String)> = self
             .connection
             .query_row(
@@ -776,7 +782,11 @@ impl StateStore {
             .transpose()
     }
 
-    pub fn list_jobs(&self, after: &str, limit: u32) -> Result<Vec<JobRecord>, StateError> {
+    pub fn list_jobs(
+        &self,
+        after: &str,
+        limit: u32
+    ) -> Result<Vec<JobRecord>, StateError> {
         if !(1..=1_000).contains(&limit) {
             return Err(StateError::InvalidInput);
         }
@@ -803,7 +813,10 @@ impl StateStore {
         Ok(jobs)
     }
 
-    pub fn bind_capture(&mut self, binding: &CaptureBinding) -> Result<CaptureRecord, StateError> {
+    pub fn bind_capture(
+        &mut self,
+        binding: &CaptureBinding
+    ) -> Result<CaptureRecord, StateError> {
         validate_capture_binding(binding)?;
         let transaction = self
             .connection
@@ -834,7 +847,10 @@ impl StateStore {
             .ok_or(StateError::EffectConflict)
     }
 
-    pub fn get_capture(&self, capture_id: &str) -> Result<Option<CaptureRecord>, StateError> {
+    pub fn get_capture(
+        &self,
+        capture_id: &str
+    ) -> Result<Option<CaptureRecord>, StateError> {
         self.connection.query_row("SELECT authority_id, job_id, occurrence_id, capture_id, source_view_id, consistency, source_selection_digest, manifest_digest, manifest_entry_count, manifest_artifact_id, payload_artifact_id FROM captures WHERE capture_id = ?1", [capture_id], |row| {
             Ok(CaptureRecord { binding: CaptureBinding { authority_id: row.get(0)?, job_id: row.get(1)?, occurrence_id: row.get(2)?, capture_id: row.get(3)?, source_view_id: row.get(4)?, consistency: row.get(5)?, source_selection_digest: row.get(6)? }, manifest_digest: row.get(7)?, manifest_entry_count: row.get(8)?, manifest_artifact_id: row.get(9)?, payload_artifact_id: row.get(10)? })
         }).optional().map_err(StateError::from)
@@ -1299,7 +1315,10 @@ impl StateStore {
             .ok_or(StateError::EffectConflict)
     }
 
-    pub fn get_restore(&self, restore_id: &str) -> Result<Option<RestoreRecord>, StateError> {
+    pub fn get_restore(
+        &self,
+        restore_id: &str
+    ) -> Result<Option<RestoreRecord>, StateError> {
         if !valid_restore_id(restore_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1357,7 +1376,10 @@ impl StateStore {
             .ok_or(StateError::EffectConflict)
     }
 
-    pub fn mark_restore_verified(&mut self, restore_id: &str) -> Result<RestoreRecord, StateError> {
+    pub fn mark_restore_verified(
+        &mut self,
+        restore_id: &str
+    ) -> Result<RestoreRecord, StateError> {
         if !valid_restore_id(restore_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1416,7 +1438,10 @@ impl StateStore {
             .ok_or(StateError::EffectConflict)
     }
 
-    pub fn abandon_restore(&mut self, restore_id: &str) -> Result<RestoreRecord, StateError> {
+    pub fn abandon_restore(
+        &mut self,
+        restore_id: &str
+    ) -> Result<RestoreRecord, StateError> {
         if !valid_restore_id(restore_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1790,7 +1815,10 @@ impl StateStore {
             .ok_or(StateError::EffectConflict)
     }
 
-    pub fn get_native_run(&self, run_id: &str) -> Result<Option<NativeRunRecord>, StateError> {
+    pub fn get_native_run(
+        &self,
+        run_id: &str
+    ) -> Result<Option<NativeRunRecord>, StateError> {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1952,7 +1980,10 @@ impl StateStore {
         Ok(result)
     }
 
-    pub fn mark_native_unknown(&mut self, run_id: &str) -> Result<NativeRunRecord, StateError> {
+    pub fn mark_native_unknown(
+        &mut self,
+        run_id: &str
+    ) -> Result<NativeRunRecord, StateError> {
         self.mark_native_unknown_checked(run_id, None)
     }
     pub fn mark_native_unknown_for_operation(
@@ -2080,7 +2111,10 @@ impl StateStore {
             .ok_or(StateError::EffectConflict)
     }
 
-    pub fn abandon_native_run(&mut self, run_id: &str) -> Result<NativeRunRecord, StateError> {
+    pub fn abandon_native_run(
+        &mut self,
+        run_id: &str
+    ) -> Result<NativeRunRecord, StateError> {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
@@ -2110,7 +2144,10 @@ impl StateStore {
             .map_err(StateError::from)
     }
 
-    pub fn has_staging_quota_storage(&self, identity: &str) -> Result<bool, StateError> {
+    pub fn has_staging_quota_storage(
+        &self,
+        identity: &str
+    ) -> Result<bool, StateError> {
         let mut components = identity.split(':');
         if components.next() != Some("unix")
             || components
@@ -2312,7 +2349,10 @@ impl StateStore {
         Ok(())
     }
 
-    pub fn bind_publication(&mut self, binding: &Value) -> Result<PublicationRecord, StateError> {
+    pub fn bind_publication(
+        &mut self,
+        binding: &Value
+    ) -> Result<PublicationRecord, StateError> {
         validate_publication_binding(binding)?;
         let key = binding.get("commit_key").ok_or(StateError::InvalidInput)?;
         let key_text = serde_jcs::to_string(key)?;
@@ -2365,7 +2405,10 @@ impl StateStore {
         self.get_publication(key)?.ok_or(StateError::EffectConflict)
     }
 
-    pub fn get_publication(&self, key: &Value) -> Result<Option<PublicationRecord>, StateError> {
+    pub fn get_publication(
+        &self,
+        key: &Value
+    ) -> Result<Option<PublicationRecord>, StateError> {
         let key_text = serde_jcs::to_string(key)?;
         let row: Option<PublicationRow> = self.connection.query_row(
             "SELECT payload_hash, binding, effect_state, native_result_id, receipt FROM publication_intents WHERE commit_key = ?1",
@@ -2456,7 +2499,10 @@ impl StateStore {
         Ok(())
     }
 
-    pub fn record_receipt(&mut self, receipt: &Value) -> Result<Value, StateError> {
+    pub fn record_receipt(
+        &mut self,
+        receipt: &Value
+    ) -> Result<Value, StateError> {
         crate::contracts::validate_record(receipt).map_err(|_| StateError::InvalidInput)?;
         let key = serde_jcs::to_string(&receipt["commit_key"])?;
         let transaction = self

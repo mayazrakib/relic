@@ -34,7 +34,10 @@ pub enum PayloadError {
 }
 
 impl fmt::Display for PayloadError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>
+    ) -> fmt::Result {
         formatter.write_str(match self {
             Self::INVALID => "invalid source payload",
             Self::LIMIT => "source payload limit exceeded",
@@ -125,9 +128,18 @@ pub struct CapturedPayload<S, W> {
 /// Callbacks receive provisional plaintext. Only a successful visit authenticates
 /// the complete stream; consumers must withhold publication until then.
 pub trait PayloadVisitor {
-    fn begin_file(&mut self, file: &PayloadFile) -> Result<(), PayloadError>;
-    fn write_file_chunk(&mut self, bytes: &[u8]) -> Result<(), PayloadError>;
-    fn finish_entry(&mut self, entry: &ManifestEntry) -> Result<(), PayloadError>;
+    fn begin_file(
+        &mut self,
+        file: &PayloadFile
+    ) -> Result<(), PayloadError>;
+    fn write_file_chunk(
+        &mut self,
+        bytes: &[u8]
+    ) -> Result<(), PayloadError>;
+    fn finish_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), PayloadError>;
 }
 
 fn check_limits(limits: PayloadLimits) -> Result<(), PayloadError> {
@@ -282,7 +294,10 @@ fn read_frame<R: Read, T: for<'a> Deserialize<'a> + Serialize>(
     Ok(value)
 }
 
-fn count_entry(summary: &mut PayloadSummary, limits: PayloadLimits) -> Result<(), PayloadError> {
+fn count_entry(
+    summary: &mut PayloadSummary,
+    limits: PayloadLimits
+) -> Result<(), PayloadError> {
     summary.entry_count = summary
         .entry_count
         .checked_add(1)
@@ -380,7 +395,10 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
         Ok(())
     }
 
-    fn write_chunk(&mut self, bytes: &[u8]) -> Result<(), PayloadError> {
+    fn write_chunk(
+        &mut self,
+        bytes: &[u8]
+    ) -> Result<(), PayloadError> {
         self.check_live()?;
         let file = self.active.as_mut().ok_or(PayloadError::INVALID)?;
         let total = file
@@ -399,7 +417,10 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
         Ok(())
     }
 
-    fn add_entry(&mut self, entry: &ManifestEntry) -> Result<(), PayloadError> {
+    fn add_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), PayloadError> {
         self.check_live()?;
         check_entry(entry, &self.capture_id, self.limits.max_depth)?;
 
@@ -468,14 +489,20 @@ impl<S: ManifestSink, W: Write> ManifestSink for PayloadCapture<S, W> {
         result.map_err(ScanError::PAYLOAD)
     }
 
-    fn write_file_chunk(&mut self, bytes: &[u8]) -> Result<(), ScanError> {
+    fn write_file_chunk(
+        &mut self,
+        bytes: &[u8]
+    ) -> Result<(), ScanError> {
         let result = self.write_chunk(bytes);
         self.is_failed |= result.is_err();
 
         result.map_err(ScanError::PAYLOAD)
     }
 
-    fn append_entry(&mut self, entry: &ManifestEntry) -> Result<(), ScanError> {
+    fn append_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), ScanError> {
         let result = self
             .add_entry(entry)
             .map_err(ScanError::PAYLOAD)
@@ -602,15 +629,24 @@ struct ManifestVisitor<'a, V: PayloadVisitor + ?Sized> {
 }
 
 impl<V: PayloadVisitor + ?Sized> PayloadVisitor for ManifestVisitor<'_, V> {
-    fn begin_file(&mut self, file: &PayloadFile) -> Result<(), PayloadError> {
+    fn begin_file(
+        &mut self,
+        file: &PayloadFile
+    ) -> Result<(), PayloadError> {
         self.visitor.begin_file(file)
     }
 
-    fn write_file_chunk(&mut self, bytes: &[u8]) -> Result<(), PayloadError> {
+    fn write_file_chunk(
+        &mut self,
+        bytes: &[u8]
+    ) -> Result<(), PayloadError> {
         self.visitor.write_file_chunk(bytes)
     }
 
-    fn finish_entry(&mut self, entry: &ManifestEntry) -> Result<(), PayloadError> {
+    fn finish_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), PayloadError> {
         self.sorter
             .add_entry(entry)
             .map_err(|_| PayloadError::SINK)?;
@@ -622,15 +658,24 @@ impl<V: PayloadVisitor + ?Sized> PayloadVisitor for ManifestVisitor<'_, V> {
 pub(crate) struct DiscardPayload;
 
 impl PayloadVisitor for DiscardPayload {
-    fn begin_file(&mut self, _file: &PayloadFile) -> Result<(), PayloadError> {
+    fn begin_file(
+        &mut self,
+        _file: &PayloadFile
+    ) -> Result<(), PayloadError> {
         Ok(())
     }
 
-    fn write_file_chunk(&mut self, _bytes: &[u8]) -> Result<(), PayloadError> {
+    fn write_file_chunk(
+        &mut self,
+        _bytes: &[u8]
+    ) -> Result<(), PayloadError> {
         Ok(())
     }
 
-    fn finish_entry(&mut self, _entry: &ManifestEntry) -> Result<(), PayloadError> {
+    fn finish_entry(
+        &mut self,
+        _entry: &ManifestEntry
+    ) -> Result<(), PayloadError> {
         Ok(())
     }
 }
