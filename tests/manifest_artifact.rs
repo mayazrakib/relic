@@ -36,7 +36,11 @@ fn private_directory() -> tempfile::TempDir {
     directory
 }
 
-fn encrypt_raw(bytes: &[u8], binding: &CaptureBinding, key: &Zeroizing<[u8; 32]>) -> Vec<u8> {
+fn encrypt_raw(
+    bytes: &[u8],
+    binding: &CaptureBinding,
+    key: &Zeroizing<[u8; 32]>
+) -> Vec<u8> {
     let mut hash = Sha256::new();
     hash.update(b"relic/manifest-artifact/context/v1\0");
     hash.update(serde_jcs::to_vec(binding).unwrap());

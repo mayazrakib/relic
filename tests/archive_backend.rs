@@ -22,10 +22,17 @@ impl ReadBackend for TestBackend {
     fn location(&self) -> String {
         "private-location".to_owned()
     }
-    fn list_with_size(&self, _tpe: FileType) -> RusticResult<Vec<(Id, u32)>> {
+    fn list_with_size(
+        &self,
+        _tpe: FileType
+    ) -> RusticResult<Vec<(Id, u32)>> {
         Ok(Vec::new())
     }
-    fn read_full(&self, _tpe: FileType, _id: &Id) -> RusticResult<Bytes> {
+    fn read_full(
+        &self,
+        _tpe: FileType,
+        _id: &Id
+    ) -> RusticResult<Bytes> {
         Ok(Bytes::from_static(b"readable"))
     }
     fn read_partial(
@@ -38,7 +45,11 @@ impl ReadBackend for TestBackend {
     ) -> RusticResult<Bytes> {
         Ok(Bytes::from_static(b"readable"))
     }
-    fn warmup_path(&self, _tpe: FileType, _id: &Id) -> String {
+    fn warmup_path(
+        &self,
+        _tpe: FileType,
+        _id: &Id
+    ) -> String {
         "path".into()
     }
 }
@@ -66,7 +77,12 @@ impl WriteBackend for TestBackend {
         Ok(())
     }
 
-    fn remove(&self, _tpe: FileType, _id: &Id, _cacheable: bool) -> RusticResult<()> {
+    fn remove(
+        &self,
+        _tpe: FileType,
+        _id: &Id,
+        _cacheable: bool
+    ) -> RusticResult<()> {
         self.removes.fetch_add(1, Ordering::AcqRel);
         Ok(())
     }

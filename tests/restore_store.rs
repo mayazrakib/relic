@@ -239,7 +239,10 @@ impl Fixture {
         }
     }
 
-    fn get_binding(&self, id: &str) -> RestoreBinding {
+    fn get_binding(
+        &self,
+        id: &str
+    ) -> RestoreBinding {
         RestoreBinding {
             restore_id: id.into(),
             capture_id: "capture_1".into(),
@@ -250,12 +253,18 @@ impl Fixture {
         }
     }
 
-    fn get_pending_tree(&self, id: &str) -> PathBuf {
+    fn get_pending_tree(
+        &self,
+        id: &str
+    ) -> PathBuf {
         self.root
             .join("target")
             .join(format!(".restore_{id}.pending/tree"))
     }
-    fn get_output_path(&self, id: &str) -> PathBuf {
+    fn get_output_path(
+        &self,
+        id: &str
+    ) -> PathBuf {
         self.root.join("target").join(format!("result_{id}"))
     }
 }

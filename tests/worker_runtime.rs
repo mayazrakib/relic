@@ -21,7 +21,10 @@ fn get_limits() -> WorkerLimits {
     }
 }
 
-fn create_script(root: &Path, code: &str) -> PathBuf {
+fn create_script(
+    root: &Path,
+    code: &str
+) -> PathBuf {
     let path = root.join("worker.py");
     fs::write(&path, format!("#!/usr/bin/python3\n{code}\n")).unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();

@@ -19,7 +19,10 @@ fn create_endpoint(path: &std::path::Path) -> LocalEndpoint {
     )
     .unwrap()
 }
-fn create_binding(state: &mut StateStore, endpoint: &LocalEndpoint) -> StagingQuotaBinding {
+fn create_binding(
+    state: &mut StateStore,
+    endpoint: &LocalEndpoint
+) -> StagingQuotaBinding {
     let identity = endpoint.identity();
     let storage_identity = format!("unix:{}:{}", identity.device, identity.inode);
     state

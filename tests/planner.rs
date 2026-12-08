@@ -8,7 +8,11 @@ use relic::planner::{
 use relic::resources::Demand;
 use serde_json::Value;
 
-fn endpoint(alias: &str, identity: &str, scope: &str) -> EndpointEvidence {
+fn endpoint(
+    alias: &str,
+    identity: &str,
+    scope: &str
+) -> EndpointEvidence {
     EndpointEvidence {
         alias: EndpointId(alias.to_owned()),
         identity: EndpointId(identity.to_owned()),

@@ -6,7 +6,13 @@ use relic::scheduler::{
     select_catch_up
 };
 
-fn date(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> chrono::NaiveDateTime {
+fn date(
+    year: i32,
+    month: u32,
+    day: u32,
+    hour: u32,
+    minute: u32
+) -> chrono::NaiveDateTime {
     NaiveDate::from_ymd_opt(year, month, day)
         .unwrap()
         .and_hms_opt(hour, minute, 0)

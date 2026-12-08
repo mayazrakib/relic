@@ -18,7 +18,10 @@ use zeroize::Zeroizing;
 struct Entries(Vec<ManifestEntry>);
 
 impl ManifestSink for Entries {
-    fn append_entry(&mut self, entry: &ManifestEntry) -> Result<(), ScanError> {
+    fn append_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), ScanError> {
         self.0.push(entry.clone());
 
         Ok(())
@@ -33,20 +36,29 @@ struct Recovery {
 }
 
 impl PayloadVisitor for Recovery {
-    fn begin_file(&mut self, _file: &PayloadFile) -> Result<(), PayloadError> {
+    fn begin_file(
+        &mut self,
+        _file: &PayloadFile
+    ) -> Result<(), PayloadError> {
         self.files.push(Vec::new());
 
         Ok(())
     }
 
-    fn write_file_chunk(&mut self, bytes: &[u8]) -> Result<(), PayloadError> {
+    fn write_file_chunk(
+        &mut self,
+        bytes: &[u8]
+    ) -> Result<(), PayloadError> {
         self.max_chunk_bytes = self.max_chunk_bytes.max(bytes.len());
         self.files.last_mut().unwrap().extend_from_slice(bytes);
 
         Ok(())
     }
 
-    fn finish_entry(&mut self, entry: &ManifestEntry) -> Result<(), PayloadError> {
+    fn finish_entry(
+        &mut self,
+        entry: &ManifestEntry
+    ) -> Result<(), PayloadError> {
         self.entries.push(entry.clone());
 
         Ok(())
@@ -78,7 +90,10 @@ fn limits() -> PayloadLimits {
     }
 }
 
-fn file_entry(name: &str, bytes: &[u8]) -> ManifestEntry {
+fn file_entry(
+    name: &str,
+    bytes: &[u8]
+) -> ManifestEntry {
     ManifestEntry {
         source_id: "documents".into(),
         path_encoding: "unix_bytes".into(),
@@ -121,14 +136,21 @@ fn capture(bytes: &[u8]) -> Vec<u8> {
     capture.finish().unwrap().destination
 }
 
-fn frame(output: &mut Vec<u8>, tag: u8, value: &impl serde::Serialize) {
+fn frame(
+    output: &mut Vec<u8>,
+    tag: u8,
+    value: &impl serde::Serialize
+) {
     let bytes = serde_jcs::to_vec(value).unwrap();
     output.push(tag);
     output.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
     output.extend_from_slice(&bytes);
 }
 
-fn raw_file(bytes: &[u8], entry: &ManifestEntry) -> Vec<u8> {
+fn raw_file(
+    bytes: &[u8],
+    entry: &ManifestEntry
+) -> Vec<u8> {
     let mut output = b"relic/source-payload/v1\0".to_vec();
     frame(
         &mut output,
@@ -380,17 +402,26 @@ fn cancels_within_streaming_reads_and_propagates_consumer_errors() {
     struct CancelVisitor(StageGuard);
 
     impl PayloadVisitor for CancelVisitor {
-        fn begin_file(&mut self, _file: &PayloadFile) -> Result<(), PayloadError> {
+        fn begin_file(
+            &mut self,
+            _file: &PayloadFile
+        ) -> Result<(), PayloadError> {
             Ok(())
         }
 
-        fn write_file_chunk(&mut self, _bytes: &[u8]) -> Result<(), PayloadError> {
+        fn write_file_chunk(
+            &mut self,
+            _bytes: &[u8]
+        ) -> Result<(), PayloadError> {
             self.0.cancellation.cancel();
 
             Ok(())
         }
 
-        fn finish_entry(&mut self, _entry: &ManifestEntry) -> Result<(), PayloadError> {
+        fn finish_entry(
+            &mut self,
+            _entry: &ManifestEntry
+        ) -> Result<(), PayloadError> {
             Err(PayloadError::SINK)
         }
     }
@@ -429,7 +460,10 @@ fn does_not_finalize_a_failed_destination_or_metadata_sink() {
     struct FailedWriter;
 
     impl Write for FailedWriter {
-        fn write(&mut self, _bytes: &[u8]) -> std::io::Result<usize> {
+        fn write(
+            &mut self,
+            _bytes: &[u8]
+        ) -> std::io::Result<usize> {
             Err(std::io::Error::other("injected"))
         }
 
@@ -441,7 +475,10 @@ fn does_not_finalize_a_failed_destination_or_metadata_sink() {
     struct FailedSink;
 
     impl ManifestSink for FailedSink {
-        fn append_entry(&mut self, _entry: &ManifestEntry) -> Result<(), ScanError> {
+        fn append_entry(
+            &mut self,
+            _entry: &ManifestEntry
+        ) -> Result<(), ScanError> {
             Err(ScanError::LIMIT_EXCEEDED)
         }
     }
@@ -574,7 +611,10 @@ mod unix {
 
     use super::*;
 
-    fn create_sorter(path: &std::path::Path, guard: &StageGuard) -> EncryptedManifestSort {
+    fn create_sorter(
+        path: &std::path::Path,
+        guard: &StageGuard
+    ) -> EncryptedManifestSort {
         EncryptedManifestSort::create(
             path,
             &Zeroizing::new([7; 32]),
@@ -834,7 +874,10 @@ mod unix {
                 self.sink.begin_file(source_id, path, size_bytes)
             }
 
-            fn write_file_chunk(&mut self, bytes: &[u8]) -> Result<(), ScanError> {
+            fn write_file_chunk(
+                &mut self,
+                bytes: &[u8]
+            ) -> Result<(), ScanError> {
                 self.sink.write_file_chunk(bytes)?;
 
                 if !self.has_changed {
@@ -850,7 +893,10 @@ mod unix {
                 Ok(())
             }
 
-            fn append_entry(&mut self, entry: &ManifestEntry) -> Result<(), ScanError> {
+            fn append_entry(
+                &mut self,
+                entry: &ManifestEntry
+            ) -> Result<(), ScanError> {
                 self.sink.append_entry(entry)
             }
         }

@@ -14,7 +14,10 @@ fn get_limits() -> SpoolLimits {
     }
 }
 
-fn encrypt(bytes: &[u8], key: &Zeroizing<[u8; 32]>) -> Vec<u8> {
+fn encrypt(
+    bytes: &[u8],
+    key: &Zeroizing<[u8; 32]>
+) -> Vec<u8> {
     let mut output = Vec::new();
     encrypt_spool(
         &mut Cursor::new(bytes),
@@ -28,7 +31,11 @@ fn encrypt(bytes: &[u8], key: &Zeroizing<[u8; 32]>) -> Vec<u8> {
     output
 }
 
-fn decrypt(bytes: &[u8], key: &Zeroizing<[u8; 32]>, context: &[u8]) -> Result<Vec<u8>, SpoolError> {
+fn decrypt(
+    bytes: &[u8],
+    key: &Zeroizing<[u8; 32]>,
+    context: &[u8]
+) -> Result<Vec<u8>, SpoolError> {
     let mut output = Vec::new();
     decrypt_spool(
         &mut Cursor::new(bytes),
@@ -166,7 +173,10 @@ fn streaming_writer_poisoned_after_quota_or_sink_failure() {
     struct FailingWriter;
 
     impl Write for FailingWriter {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        fn write(
+            &mut self,
+            bytes: &[u8]
+        ) -> std::io::Result<usize> {
             if bytes.len() > 24 {
                 return Err(std::io::Error::other("sink failed"));
             }

@@ -116,7 +116,10 @@ fn create_store(path: &Path) -> NativeRunStore {
     NativeRunStore::new(endpoint, path, "native_endpoint").unwrap()
 }
 
-fn get_binding(store: &NativeRunStore, id: &str) -> NativeRunBinding {
+fn get_binding(
+    store: &NativeRunStore,
+    id: &str
+) -> NativeRunBinding {
     NativeRunBinding {
         run_id: id.into(),
         stage_id: "stage_1".into(),

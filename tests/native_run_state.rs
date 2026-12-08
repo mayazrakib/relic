@@ -101,7 +101,10 @@ fn get_run(id: &str) -> NativeRunBinding {
     }
 }
 
-fn make_ready(store: &mut StateStore, id: &str) {
+fn make_ready(
+    store: &mut StateStore,
+    id: &str
+) {
     store.prepare_native_run(&get_run(id)).unwrap();
     store.mark_native_staging(id, "container_inode").unwrap();
     store

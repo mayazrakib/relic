@@ -1,7 +1,10 @@
 use relic::gateway_state::GatewayResourceBinding;
 use relic::state::{StateError, StateStore};
 
-fn get_binding(id: &str, inode: u64) -> GatewayResourceBinding {
+fn get_binding(
+    id: &str,
+    inode: u64
+) -> GatewayResourceBinding {
     GatewayResourceBinding {
         resource_id: id.into(),
         authority_id: "authority".into(),
@@ -162,7 +165,11 @@ fn migration_from_nine_retains_existing_resource() {
     );
 }
 
-fn create_ready_layout(store: &mut StateStore, id: &str, inode: u64) {
+fn create_ready_layout(
+    store: &mut StateStore,
+    id: &str,
+    inode: u64
+) {
     store
         .prepare_gateway_resource(&get_binding(id, inode))
         .unwrap();

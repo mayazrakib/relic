@@ -256,7 +256,10 @@ impl Fixture {
         }
     }
 
-    fn get_binding(&self, stage_id: &str) -> ArchiveStageBinding {
+    fn get_binding(
+        &self,
+        stage_id: &str
+    ) -> ArchiveStageBinding {
         ArchiveStageBinding {
             stage_id: stage_id.into(),
             capture_id: "capture_1".into(),
@@ -307,7 +310,10 @@ impl Fixture {
         )
     }
 
-    fn get_spool_path(&self, stage_id: &str) -> PathBuf {
+    fn get_spool_path(
+        &self,
+        stage_id: &str
+    ) -> PathBuf {
         let row = self
             .state
             .list_archive_files(stage_id, "", 1)
@@ -335,7 +341,10 @@ impl Fixture {
         )
     }
 
-    fn simulate_catalog_commit_crash(&self, stage_id: &str) {
+    fn simulate_catalog_commit_crash(
+        &self,
+        stage_id: &str
+    ) {
         let connection = rusqlite::Connection::open(self.root.join("state/state.sqlite3")).unwrap();
         connection.execute("UPDATE archive_stages SET effect_state = 'prepared', catalog_ciphertext_digest = NULL, catalog_ciphertext_bytes = NULL, catalog_identity = NULL WHERE stage_id = ?1", [stage_id]).unwrap();
     }

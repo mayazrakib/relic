@@ -5,7 +5,12 @@ use relic::volume_budget::{GrowthBinding, MAX_GROWTH_BYTES};
 const RESERVE: u64 = 512 * 1024 * 1024;
 const CAPACITY: u64 = 8 * 1024 * 1024 * 1024;
 
-fn create_ready_layout(state: &mut StateStore, id: &str, device: u64, inode: u64) -> GrowthBinding {
+fn create_ready_layout(
+    state: &mut StateStore,
+    id: &str,
+    device: u64,
+    inode: u64
+) -> GrowthBinding {
     let identity = format!("unix:{device}:{inode}");
     state
         .prepare_gateway_resource(&GatewayResourceBinding {

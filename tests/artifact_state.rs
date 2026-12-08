@@ -12,7 +12,10 @@ fn capture(id: &str) -> CaptureBinding {
     }
 }
 
-fn artifact(id: &str, capture_id: &str) -> ManifestArtifactBinding {
+fn artifact(
+    id: &str,
+    capture_id: &str
+) -> ManifestArtifactBinding {
     ManifestArtifactBinding {
         artifact_id: id.into(),
         capture_id: capture_id.into(),

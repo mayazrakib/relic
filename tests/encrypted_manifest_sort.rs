@@ -131,7 +131,10 @@ fn get_files(directory: &std::path::Path) -> Vec<std::path::PathBuf> {
         .collect()
 }
 
-fn verify_storage_bounds(directory: &std::path::Path, limits: SortLimits) {
+fn verify_storage_bounds(
+    directory: &std::path::Path,
+    limits: SortLimits
+) {
     let paths = get_files(directory);
     assert!(paths.len() <= limits.max_runs + 1);
     let total: u64 = paths

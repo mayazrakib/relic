@@ -7,7 +7,10 @@ use std::time::Duration;
 use relic::archive::Archive;
 use relic::embedded_archive::run_local_proof;
 
-fn find_file(root: &Path, name: &str) -> Option<PathBuf> {
+fn find_file(
+    root: &Path,
+    name: &str
+) -> Option<PathBuf> {
     for entry in fs::read_dir(root).unwrap() {
         let entry = entry.unwrap();
         let path = entry.path();

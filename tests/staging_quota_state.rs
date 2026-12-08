@@ -7,7 +7,12 @@ fn get_digest() -> String {
     format!("sha256:{}", "a".repeat(64))
 }
 
-fn create_manifest(store: &mut StateStore, suffix: &str, endpoint: &str, inode: u64) {
+fn create_manifest(
+    store: &mut StateStore,
+    suffix: &str,
+    endpoint: &str,
+    inode: u64
+) {
     let capture_id = format!("capture_{suffix}");
     store
         .bind_capture(&CaptureBinding {
@@ -32,7 +37,12 @@ fn create_manifest(store: &mut StateStore, suffix: &str, endpoint: &str, inode: 
         .unwrap();
 }
 
-fn get_binding(suffix: &str, endpoint: &str, inode: u64, bytes: u64) -> StagingQuotaBinding {
+fn get_binding(
+    suffix: &str,
+    endpoint: &str,
+    inode: u64,
+    bytes: u64
+) -> StagingQuotaBinding {
     StagingQuotaBinding {
         object_kind: "manifest".into(),
         object_id: format!("manifest_{suffix}"),

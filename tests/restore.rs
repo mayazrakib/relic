@@ -200,7 +200,10 @@ fn staging_path_replacement_cannot_redirect_published_content() {
     }
 
     impl Read for ReplacingReader<'_> {
-        fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        fn read(
+            &mut self,
+            buffer: &mut [u8]
+        ) -> std::io::Result<usize> {
             if !self.is_replaced {
                 let staging = fs::read_dir(self.parent)?.next().unwrap()?.path();
                 assert_eq!(fs::metadata(&staging)?.permissions().mode() & 0o777, 0o700);

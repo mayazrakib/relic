@@ -59,7 +59,10 @@ fn get_limits() -> ArchiveManifestLimits {
     }
 }
 
-fn create_input(path: &[&str], content: Option<&[u8]>) -> Input {
+fn create_input(
+    path: &[&str],
+    content: Option<&[u8]>
+) -> Input {
     Input {
         entry: ManifestEntry {
             source_id: "documents".into(),
@@ -132,7 +135,10 @@ fn get_expected(inputs: &[Input]) -> ManifestArtifact {
     }
 }
 
-fn create_sorter(root: &Path, guard: &StageGuard) -> EncryptedManifestSort {
+fn create_sorter(
+    root: &Path,
+    guard: &StageGuard
+) -> EncryptedManifestSort {
     let runs = root.join("runs");
     fs::create_dir_all(&runs).unwrap();
     fs::set_permissions(&runs, fs::Permissions::from_mode(0o700)).unwrap();

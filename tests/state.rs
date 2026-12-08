@@ -1,7 +1,10 @@
 use relic::state::{CaptureBinding, StateError, StateStore};
 use serde_json::json;
 
-fn prepare_capture(store: &mut StateStore, binding: &serde_json::Value) {
+fn prepare_capture(
+    store: &mut StateStore,
+    binding: &serde_json::Value
+) {
     let key = &binding["commit_key"];
     let capture = CaptureBinding {
         authority_id: key["authority_id"].as_str().unwrap().into(),

@@ -185,7 +185,11 @@ impl Fixture {
         capture.finish().unwrap()
     }
 
-    fn publish_manifest(&self, state: &mut StateStore, sorter: &mut EncryptedManifestSort) {
+    fn publish_manifest(
+        &self,
+        state: &mut StateStore,
+        sorter: &mut EncryptedManifestSort
+    ) {
         let binding = ManifestArtifactBinding {
             artifact_id: "one".into(),
             capture_id: self.capture.capture_id.clone(),
@@ -213,7 +217,10 @@ impl Fixture {
             .unwrap();
     }
 
-    fn write_pair<'a>(&'a self, state: &mut StateStore) -> PayloadStage<'a> {
+    fn write_pair<'a>(
+        &'a self,
+        state: &mut StateStore
+    ) -> PayloadStage<'a> {
         let mut result = self.write_payload(state);
         self.publish_manifest(state, &mut result.metadata);
 
@@ -500,7 +507,10 @@ fn refuses_changed_sealed_ciphertext_before_republication() {
     struct Discard;
 
     impl ManifestSink for Discard {
-        fn append_entry(&mut self, _entry: &ManifestEntry) -> Result<(), ScanError> {
+        fn append_entry(
+            &mut self,
+            _entry: &ManifestEntry
+        ) -> Result<(), ScanError> {
             Ok(())
         }
     }

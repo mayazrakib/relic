@@ -9,7 +9,10 @@ use tokio::net::UnixStream;
 use tokio::sync::oneshot;
 use tokio::time::sleep;
 
-fn get_request(method: &str, params: Value) -> Value {
+fn get_request(
+    method: &str,
+    params: Value
+) -> Value {
     json!({"jsonrpc": "2.0", "id": "request_1", "method": method, "params": params})
 }
 

@@ -6,7 +6,11 @@ use relic::identity::{
     PublicationBinding, SourceViewId
 };
 
-fn binding(destination: &str, occurrence: &str, capture: &str) -> PublicationBinding {
+fn binding(
+    destination: &str,
+    occurrence: &str,
+    capture: &str
+) -> PublicationBinding {
     PublicationBinding {
         commit_key: CommitKey {
             authority_id: AuthorityId("local".into()),

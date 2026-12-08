@@ -19,7 +19,10 @@ fn capture(id: &str) -> CaptureBinding {
     }
 }
 
-fn payload(id: &str, capture_id: &str) -> PayloadArtifactBinding {
+fn payload(
+    id: &str,
+    capture_id: &str
+) -> PayloadArtifactBinding {
     PayloadArtifactBinding {
         artifact_id: id.into(),
         capture_id: capture_id.into(),
@@ -41,7 +44,10 @@ fn seal() -> PayloadArtifactSeal {
     }
 }
 
-fn seal_manifest(store: &mut StateStore, capture_id: &str) {
+fn seal_manifest(
+    store: &mut StateStore,
+    capture_id: &str
+) {
     let binding = ManifestArtifactBinding {
         artifact_id: "same".into(),
         capture_id: capture_id.into(),

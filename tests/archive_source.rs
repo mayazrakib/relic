@@ -33,7 +33,10 @@ fn get_binding() -> CaptureBinding {
     }
 }
 
-fn create_file_entry(path: &[&str], bytes: &[u8]) -> ManifestEntry {
+fn create_file_entry(
+    path: &[&str],
+    bytes: &[u8]
+) -> ManifestEntry {
     ManifestEntry {
         source_id: "documents".into(),
         path_encoding: "unix_bytes".into(),
@@ -71,7 +74,10 @@ fn get_spool_limits() -> SpoolLimits {
     }
 }
 
-fn create_frozen_entry(bytes: &[u8], key: &Zeroizing<[u8; 32]>) -> FrozenArchiveEntry {
+fn create_frozen_entry(
+    bytes: &[u8],
+    key: &Zeroizing<[u8; 32]>
+) -> FrozenArchiveEntry {
     let entry = create_file_entry(&["folder", "file.txt"], bytes);
     let ciphertext = encrypt_archive_file(
         &entry,

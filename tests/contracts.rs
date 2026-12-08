@@ -32,7 +32,10 @@ fn create_registry() -> Registry<'static> {
     registry.prepare().expect("prepare offline registry")
 }
 
-fn validate(reference: &str, instance: &Value) -> bool {
+fn validate(
+    reference: &str,
+    instance: &Value
+) -> bool {
     let registry = create_registry();
     let reference_schema = json!({"$ref": reference});
     let validator = jsonschema::options()
@@ -44,7 +47,11 @@ fn validate(reference: &str, instance: &Value) -> bool {
     validator.is_valid(instance)
 }
 
-fn calculate_digest(domain: &str, values: &[Value], is_framed: bool) -> String {
+fn calculate_digest(
+    domain: &str,
+    values: &[Value],
+    is_framed: bool
+) -> String {
     let mut hasher = Sha256::new();
     hasher.update(domain.as_bytes());
     hasher.update([0]);
