@@ -38,14 +38,14 @@ mod unix {
     struct Cursor {
         after: String,
         expires: Instant,
-        owner: u32,
+        owner: u32
     }
 
     struct Context {
         directory: PathBuf,
         node_id: String,
         owner: u32,
-        cursors: Mutex<HashMap<String, Cursor>>,
+        cursors: Mutex<HashMap<String, Cursor>>
     }
 
     fn invalid(message: &'static str) -> io::Error {
@@ -95,7 +95,7 @@ mod unix {
         if stream.peer_cred()?.uid() != owner {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "unauthorized peer",
+                "unauthorized peer"
             ));
         }
         let hello = read_frame(stream).await?;
@@ -119,13 +119,13 @@ mod unix {
         if stream.peer_cred()?.uid() != owner {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "unauthorized daemon",
+                "unauthorized daemon"
             ));
         }
         let client_nonce = get_nonce();
         write_frame(
             stream,
-            &json!({"protocol": 1, "client_nonce": client_nonce}),
+            &json!({"protocol": 1, "client_nonce": client_nonce})
         )
         .await?;
         let challenge = read_frame(stream).await?;
@@ -168,7 +168,7 @@ mod unix {
         if method == "get_status" {
             return success(
                 id,
-                json!({"schema_version": 1, "node_id": context.node_id, "ready": false, "quorum": "not_applicable", "correlation_id": correlation, "protection": {"state": "unconfigured", "unknown_count": "0", "breached_count": "0", "at_risk_count": "0", "unprotected_count": "0"}}),
+                json!({"schema_version": 1, "node_id": context.node_id, "ready": false, "quorum": "not_applicable", "correlation_id": correlation, "protection": {"state": "unconfigured", "unknown_count": "0", "breached_count": "0", "at_risk_count": "0", "unprotected_count": "0"}})
             );
         }
         if method == "validate_job" {
@@ -180,7 +180,7 @@ mod unix {
             };
             return success(
                 id,
-                json!({"schema_version": 1, "valid": is_valid, "errors": errors, "correlation_id": correlation}),
+                json!({"schema_version": 1, "valid": is_valid, "errors": errors, "correlation_id": correlation})
             );
         }
         if !["create_job", "update_job", "get_job", "list_jobs"].contains(&method) {
@@ -188,7 +188,7 @@ mod unix {
         }
         let mut store = match StateStore::open(&context.directory) {
             Ok(store) => store,
-            Err(_) => return failure("INTERNAL", "State is unavailable."),
+            Err(_) => return failure("INTERNAL", "State is unavailable.")
         };
         match method {
             "create_job" | "update_job" => {
@@ -205,20 +205,20 @@ mod unix {
                     store.put_job_idempotent(
                         &job,
                         None,
-                        params["idempotency_key"].as_str().unwrap(),
+                        params["idempotency_key"].as_str().unwrap()
                     )
                 } else {
                     store.put_job(
                         &job,
                         params["expected_revision"]
                             .as_u64()
-                            .map(|value| value as u32),
+                            .map(|value| value as u32)
                     )
                 };
                 match result {
                     Ok(record) => success(
                         id,
-                        json!({"schema_version": 1, "job_id": record.job_id, "revision": record.revision, "correlation_id": correlation}),
+                        json!({"schema_version": 1, "job_id": record.job_id, "revision": record.revision, "correlation_id": correlation})
                     ),
                     Err(StateError::RevisionConflict) => {
                         failure("REVISION_CONFLICT", "Job revision conflicts.")
@@ -226,19 +226,19 @@ mod unix {
                     Err(StateError::IdempotencyConflict) => {
                         failure("IDEMPOTENCY_CONFLICT", "Idempotency key conflicts.")
                     }
-                    Err(_) => failure("INTERNAL", "State is unavailable."),
+                    Err(_) => failure("INTERNAL", "State is unavailable.")
                 }
             }
             "get_job" => match store.get_job(params["job_id"].as_str().unwrap()) {
                 Ok(Some(record)) => success(
                     id,
-                    json!({"schema_version": 1, "job": record.definition, "correlation_id": correlation}),
+                    json!({"schema_version": 1, "job": record.definition, "correlation_id": correlation})
                 ),
                 Ok(None) => failure("NOT_FOUND", "Job was not found."),
-                Err(_) => failure("INTERNAL", "State is unavailable."),
+                Err(_) => failure("INTERNAL", "State is unavailable.")
             },
             "list_jobs" => list_jobs(context, &store, &id, correlation, params),
-            _ => failure("UNSUPPORTED_CAPABILITY", "Operation is unavailable."),
+            _ => failure("UNSUPPORTED_CAPABILITY", "Operation is unavailable.")
         }
     }
 
@@ -247,7 +247,7 @@ mod unix {
         store: &StateStore,
         id: &Value,
         correlation: &str,
-        params: &Value,
+        params: &Value
     ) -> Value {
         let mut cursors = context.cursors.lock().unwrap();
         cursors.retain(|_, cursor| cursor.expires > Instant::now());
@@ -259,7 +259,7 @@ mod unix {
                         id.clone(),
                         Some(correlation),
                         "INVALID_CURSOR",
-                        "Cursor is invalid or expired.",
+                        "Cursor is invalid or expired."
                     );
                 }
             }
@@ -280,7 +280,7 @@ mod unix {
                         id.clone(),
                         Some(correlation),
                         "INTERNAL",
-                        "State is unavailable.",
+                        "State is unavailable."
                     );
                 }
             };
@@ -297,7 +297,7 @@ mod unix {
                         id.clone(),
                         Some(correlation),
                         "RESOURCE_EXHAUSTED",
-                        "Job detail exceeds frame capacity.",
+                        "Job detail exceeds frame capacity."
                     );
                 }
                 more = true;
@@ -316,7 +316,7 @@ mod unix {
                         id.clone(),
                         Some(correlation),
                         "INTERNAL",
-                        "State is unavailable.",
+                        "State is unavailable."
                     );
                 }
             };
@@ -327,7 +327,7 @@ mod unix {
                     id.clone(),
                     Some(correlation),
                     "RESOURCE_EXHAUSTED",
-                    "Cursor capacity is exhausted.",
+                    "Cursor capacity is exhausted."
                 );
             }
             let token = get_nonce();
@@ -336,8 +336,8 @@ mod unix {
                 Cursor {
                     after: last_id,
                     expires: Instant::now() + CURSOR_LIFETIME,
-                    owner: context.owner,
-                },
+                    owner: context.owner
+                }
             );
             Some(token)
         } else {
@@ -345,7 +345,7 @@ mod unix {
         };
         success(
             id.clone(),
-            json!({"schema_version": 1, "items": items, "next_cursor": next_cursor, "correlation_id": correlation}),
+            json!({"schema_version": 1, "items": items, "next_cursor": next_cursor, "correlation_id": correlation})
         )
     }
 
@@ -375,7 +375,7 @@ mod unix {
         {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "invalid lock file",
+                "invalid lock file"
             ));
         }
         let lock: File = OpenOptions::new()
@@ -391,7 +391,7 @@ mod unix {
             if !metadata.file_type().is_socket() || metadata.uid() != owner {
                 return Err(io::Error::new(
                     io::ErrorKind::PermissionDenied,
-                    "invalid existing socket",
+                    "invalid existing socket"
                 ));
             }
             fs::remove_file(&socket_path)?;
@@ -402,7 +402,7 @@ mod unix {
             directory: directory.to_owned(),
             node_id,
             owner,
-            cursors: Mutex::new(HashMap::new()),
+            cursors: Mutex::new(HashMap::new())
         });
         let sessions = Arc::new(Semaphore::new(32));
         let mut workers = tokio::task::JoinSet::new();
@@ -440,7 +440,7 @@ mod unix {
         {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "insecure daemon endpoint",
+                "insecure daemon endpoint"
             ));
         }
         let mut stream = timeout(IO_TIMEOUT, UnixStream::connect(socket_path))
@@ -462,7 +462,7 @@ where
 {
     Err(io::Error::new(
         io::ErrorKind::Unsupported,
-        "native local IPC is unavailable on this platform",
+        "native local IPC is unavailable on this platform"
     ))
 }
 
@@ -470,6 +470,6 @@ where
 pub async fn request(_directory: &Path, _request: Value) -> io::Result<Value> {
     Err(io::Error::new(
         io::ErrorKind::Unsupported,
-        "native local IPC is unavailable on this platform",
+        "native local IPC is unavailable on this platform"
     ))
 }

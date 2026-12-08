@@ -17,7 +17,7 @@ fn main() {
             GatewayWorkerError::RESOURCE => 6,
             GatewayWorkerError::ENGINE => 7,
             GatewayWorkerError::VERIFICATION => 8,
-            GatewayWorkerError::UNSUPPORTED => 9,
+            GatewayWorkerError::UNSUPPORTED => 9
         };
         eprintln!("Gateway worker failed.");
         std::process::exit(code);

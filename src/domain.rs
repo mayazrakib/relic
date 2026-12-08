@@ -14,7 +14,7 @@ pub enum OccurrenceState {
     COMPLETED,
     PARTIALLY_COMPLETED,
     FAILED,
-    CANCELED,
+    CANCELED
 }
 
 #[allow(non_camel_case_types)]
@@ -30,7 +30,7 @@ pub enum AttemptState {
     COMPLETED,
     PARTIALLY_COMPLETED,
     FAILED,
-    CANCELED,
+    CANCELED
 }
 
 #[allow(non_camel_case_types)]
@@ -47,7 +47,7 @@ pub enum DestinationState {
     RECOVERING,
     COMPLETED,
     FAILED,
-    CANCELED,
+    CANCELED
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -59,7 +59,7 @@ pub enum DomainError {
     UncertainOutcome,
     MissingReceipt,
     DuplicateAttempt,
-    InvalidScope,
+    InvalidScope
 }
 
 impl fmt::Display for DomainError {
@@ -76,7 +76,7 @@ pub struct DestinationRun {
     state: DestinationState,
     prior_phase: Option<DestinationState>,
     reason: Option<String>,
-    is_uncertain: bool,
+    is_uncertain: bool
 }
 
 impl DestinationRun {
@@ -86,7 +86,7 @@ impl DestinationRun {
             state: DestinationState::PENDING,
             prior_phase: None,
             reason: None,
-            is_uncertain: false,
+            is_uncertain: false
         }
     }
 
@@ -177,13 +177,13 @@ impl DestinationRun {
 pub struct Attempt {
     pub attempt_id: AttemptId,
     pub selected: BTreeSet<DestinationId>,
-    state: AttemptState,
+    state: AttemptState
 }
 
 impl Attempt {
     pub fn new(
         attempt_id: AttemptId,
-        selected: BTreeSet<DestinationId>,
+        selected: BTreeSet<DestinationId>
     ) -> Result<Self, DomainError> {
         if selected.is_empty() {
             return Err(DomainError::InvalidScope);
@@ -192,7 +192,7 @@ impl Attempt {
         Ok(Self {
             attempt_id,
             selected,
-            state: AttemptState::PREPARING,
+            state: AttemptState::PREPARING
         })
     }
 
@@ -218,7 +218,7 @@ impl Attempt {
         &mut self,
         succeeded: usize,
         has_uncertain: bool,
-        is_canceled: bool,
+        is_canceled: bool
     ) -> Result<(), DomainError> {
         if has_uncertain {
             return Err(DomainError::UncertainOutcome);
@@ -260,7 +260,7 @@ pub struct Occurrence {
     bindings: BTreeMap<DestinationId, PublicationBinding>,
     receipts: BTreeSet<DestinationId>,
     uncertain: BTreeSet<DestinationId>,
-    attempts: BTreeSet<AttemptId>,
+    attempts: BTreeSet<AttemptId>
 }
 
 impl Occurrence {
@@ -268,7 +268,7 @@ impl Occurrence {
         occurrence_id: OccurrenceId,
         capture_id: CaptureId,
         scope: BTreeSet<DestinationId>,
-        predecessor: Option<OccurrenceId>,
+        predecessor: Option<OccurrenceId>
     ) -> Result<Self, DomainError> {
         if scope.is_empty() || predecessor.as_ref() == Some(&occurrence_id) {
             return Err(DomainError::InvalidScope);
@@ -283,7 +283,7 @@ impl Occurrence {
             bindings: BTreeMap::new(),
             receipts: BTreeSet::new(),
             uncertain: BTreeSet::new(),
-            attempts: BTreeSet::new(),
+            attempts: BTreeSet::new()
         })
     }
 

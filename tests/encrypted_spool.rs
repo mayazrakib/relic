@@ -2,7 +2,7 @@ use std::io::{Cursor, Read, Write};
 
 use relic::encrypted_spool::{
     EncryptedSpoolReader, EncryptedSpoolWriter, SpoolError, SpoolLimits, decrypt_spool,
-    encrypt_spool,
+    encrypt_spool
 };
 use relic::resources::StageGuard;
 use zeroize::Zeroizing;
@@ -10,7 +10,7 @@ use zeroize::Zeroizing;
 fn get_limits() -> SpoolLimits {
     SpoolLimits {
         plaintext_bytes: 1_000_000,
-        ciphertext_bytes: 1_010_000,
+        ciphertext_bytes: 1_010_000
     }
 }
 
@@ -22,7 +22,7 @@ fn encrypt(bytes: &[u8], key: &Zeroizing<[u8; 32]>) -> Vec<u8> {
         key,
         b"job-1/manifest",
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     output
@@ -36,7 +36,7 @@ fn decrypt(bytes: &[u8], key: &Zeroizing<[u8; 32]>, context: &[u8]) -> Result<Ve
         key,
         context,
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )?;
     Ok(output)
 }
@@ -85,7 +85,7 @@ fn enforces_quotas_and_cancellation() {
     let key = Zeroizing::new([15_u8; 32]);
     let limits = SpoolLimits {
         plaintext_bytes: 2,
-        ciphertext_bytes: 1000,
+        ciphertext_bytes: 1000
     };
     let mut output = Vec::new();
     let result = encrypt_spool(
@@ -94,7 +94,7 @@ fn enforces_quotas_and_cancellation() {
         &key,
         b"purpose",
         limits,
-        &StageGuard::default(),
+        &StageGuard::default()
     );
     assert!(matches!(result, Err(SpoolError::BUDGET_EXCEEDED)));
     let guard = StageGuard::default();
@@ -106,14 +106,14 @@ fn enforces_quotas_and_cancellation() {
         &key,
         b"purpose",
         get_limits(),
-        &guard,
+        &guard
     );
     assert!(matches!(result, Err(SpoolError::RESOURCE)));
     assert!(output.is_empty());
     let encrypted = encrypt(b"example", &key);
     let limits = SpoolLimits {
         plaintext_bytes: 100,
-        ciphertext_bytes: 30,
+        ciphertext_bytes: 30
     };
     let result = decrypt_spool(
         &mut Cursor::new(encrypted),
@@ -121,7 +121,7 @@ fn enforces_quotas_and_cancellation() {
         &key,
         b"job-1/manifest",
         limits,
-        &StageGuard::default(),
+        &StageGuard::default()
     );
     assert!(matches!(result, Err(SpoolError::BUDGET_EXCEEDED)));
 }
@@ -135,7 +135,7 @@ fn streaming_writer_round_trips_and_requires_finish() {
         &key,
         b"job-1/manifest",
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
 
@@ -153,7 +153,7 @@ fn streaming_writer_round_trips_and_requires_finish() {
             &key,
             b"job-1/manifest",
             get_limits(),
-            &StageGuard::default(),
+            &StageGuard::default()
         )
         .unwrap();
         writer.write_all(b"not finalized").unwrap();
@@ -186,9 +186,9 @@ fn streaming_writer_poisoned_after_quota_or_sink_failure() {
         b"purpose",
         SpoolLimits {
             plaintext_bytes: 2,
-            ciphertext_bytes: 1000,
+            ciphertext_bytes: 1000
         },
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     assert!(writer.write_all(b"abc").is_err());
@@ -199,7 +199,7 @@ fn streaming_writer_poisoned_after_quota_or_sink_failure() {
         &key,
         b"purpose",
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     assert!(writer.write_all(&vec![42; 65_536]).is_err());
@@ -216,7 +216,7 @@ fn streaming_reader_authenticates_final_before_eof() {
         &key,
         b"job-1/manifest",
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     let mut restored = Vec::new();
@@ -239,7 +239,7 @@ fn streaming_reader_authenticates_final_before_eof() {
         &key,
         b"job-1/manifest",
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     partial.read_exact(&mut [0_u8; 7]).unwrap();
@@ -255,7 +255,7 @@ fn streaming_reader_poisoned_on_missing_or_corrupt_final() {
         &key,
         b"job-1/manifest",
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     let mut output = Vec::new();
@@ -271,7 +271,7 @@ fn streaming_reader_poisoned_on_missing_or_corrupt_final() {
         &key,
         b"job-1/manifest",
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     assert!(reader.finish().is_err());

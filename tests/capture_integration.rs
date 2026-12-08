@@ -26,14 +26,14 @@ fn get_sort_limits() -> SortLimits {
         max_runs: 4,
         max_fan_in: 4,
         max_cipher_bytes: 2 * 1024 * 1024,
-        max_memory_bytes: 8 * 1024 * 1024,
+        max_memory_bytes: 8 * 1024 * 1024
     }
 }
 
 fn get_spool_limits() -> SpoolLimits {
     SpoolLimits {
         plaintext_bytes: 512 * 1024,
-        ciphertext_bytes: 1024 * 1024,
+        ciphertext_bytes: 1024 * 1024
     }
 }
 
@@ -43,7 +43,7 @@ fn get_payload_limits() -> PayloadLimits {
         max_file_bytes: 1024,
         max_total_bytes: 2048,
         max_depth: 4,
-        spool: get_spool_limits(),
+        spool: get_spool_limits()
     }
 }
 
@@ -62,9 +62,9 @@ fn get_binding(endpoint: &LocalEndpoint) -> CaptureBinding {
                 "endpoint_device": endpoint.identity().device.to_string(),
                 "endpoint_inode": endpoint.identity().inode.to_string(),
                 "selector": "."
-            }),
+            })
         )
-        .unwrap(),
+        .unwrap()
     }
 }
 
@@ -98,7 +98,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
                 streams: 1,
                 ..Demand::default()
             },
-            &guard,
+            &guard
         )
         .unwrap();
     let metadata = fs::metadata(&source).unwrap();
@@ -106,8 +106,8 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         &source,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap();
     let metadata = fs::metadata(&artifact_directory).unwrap();
@@ -115,8 +115,8 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         &artifact_directory,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap();
     let artifacts = ArtifactStore::new(artifact_endpoint, "local_artifacts").unwrap();
@@ -127,7 +127,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         storage_endpoint_id: "local_artifacts".into(),
         storage_identity: artifacts.storage_identity().to_owned(),
         relative_name: "artifact_artifact_1.sealed".into(),
-        key_ref: "key_1".into(),
+        key_ref: "key_1".into()
     };
     let payload_binding = PayloadArtifactBinding {
         artifact_id: "payload_1".into(),
@@ -135,7 +135,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         storage_endpoint_id: "local_artifacts".into(),
         storage_identity: artifacts.storage_identity().to_owned(),
         relative_name: "payload_payload_1.sealed".into(),
-        key_ref: "key_1".into(),
+        key_ref: "key_1".into()
     };
     let mut store = StateStore::open(&state).unwrap();
     store.bind_capture(&binding).unwrap();
@@ -170,7 +170,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         &binding,
         &key,
         get_payload_limits(),
-        &guard,
+        &guard
     )
     .unwrap();
     let (capture, count) = scan_source_pinned(
@@ -182,9 +182,9 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             max_open_files: 7,
             max_entries: 20,
             max_file_bytes: 1024,
-            max_total_bytes: 2048,
+            max_total_bytes: 2048
         },
-        &guard,
+        &guard
     )
     .unwrap();
     assert_eq!(count, 2);
@@ -223,7 +223,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         &mut stage,
         &key,
         get_spool_limits(),
-        &guard,
+        &guard
     )
     .unwrap();
     for path in fs::read_dir(&runs)
@@ -259,7 +259,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         key_ref: "key_1",
         key: &key,
         limits: get_payload_limits(),
-        sorter: &mut verifier,
+        sorter: &mut verifier
     };
     let committed_payload = artifacts
         .commit_payload(payload_stage, &mut store, &mut verification)
@@ -283,8 +283,8 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         &artifact_directory,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap();
     let reopened_artifacts = ArtifactStore::new(reopened_endpoint, "local_artifacts").unwrap();
@@ -296,7 +296,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             "key_1",
             &key,
             get_spool_limits(),
-            &guard,
+            &guard
         )
         .unwrap();
     assert_eq!(reconciled, committed);
@@ -306,7 +306,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         key_ref: "key_1",
         key: &key,
         limits: get_payload_limits(),
-        sorter: &mut verifier,
+        sorter: &mut verifier
     };
     let reconciled_payload = reopened_artifacts
         .reconcile_payload(&mut reopened_state, "payload_1", &mut verification, &guard)

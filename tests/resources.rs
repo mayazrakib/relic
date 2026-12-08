@@ -2,7 +2,7 @@ use std::sync::{Arc, Barrier};
 use std::time::{Duration, Instant};
 
 use relic::resources::{
-    Demand, ResourceClass, ResourceError, ResourcePool, SharedBuffer, StageGuard,
+    Demand, ResourceClass, ResourceError, ResourcePool, SharedBuffer, StageGuard
 };
 
 fn guard() -> StageGuard {
@@ -51,7 +51,7 @@ fn endpoint_limits_preserve_other_endpoint_and_control_capacity() {
                 streams: endpoint_limit.streams,
                 ..Demand::default()
             },
-            &guard(),
+            &guard()
         )
         .unwrap();
     assert!(matches!(
@@ -75,7 +75,7 @@ fn endpoint_limits_preserve_other_endpoint_and_control_capacity() {
                 data_bytes: 1,
                 ..Demand::default()
             },
-            &guard(),
+            &guard()
         )
         .unwrap();
     let control = pool
@@ -154,7 +154,7 @@ fn cancellation_deadline_and_overflow_fail_without_charging() {
                 data_bytes: 1,
                 ..Demand::default()
             },
-            &guard(),
+            &guard()
         )
         .unwrap();
     assert!(matches!(
@@ -192,7 +192,7 @@ fn concurrent_admission_never_oversubscribes() {
                     jobs: 1,
                     ..Demand::default()
                 },
-                &guard(),
+                &guard()
             );
             finish.wait();
             result.is_ok()
@@ -220,7 +220,7 @@ fn releases_interleaved_reservations_without_losing_shared_identity() {
                 streams: 1,
                 ..Demand::default()
             },
-            &guard(),
+            &guard()
         )
         .unwrap();
     let second = pool
@@ -231,7 +231,7 @@ fn releases_interleaved_reservations_without_losing_shared_identity() {
                 streams: 1,
                 ..Demand::default()
             },
-            &guard(),
+            &guard()
         )
         .unwrap();
     let third = pool
@@ -242,7 +242,7 @@ fn releases_interleaved_reservations_without_losing_shared_identity() {
                 streams: 1,
                 ..Demand::default()
             },
-            &guard(),
+            &guard()
         )
         .unwrap();
     drop(first);
@@ -265,7 +265,7 @@ fn active_job_remains_admitted_until_all_stages_are_dropped() {
                 data_bytes: 4096,
                 ..Demand::default()
             },
-            &guard(),
+            &guard()
         )
         .unwrap();
     let other_stage = job
@@ -275,7 +275,7 @@ fn active_job_remains_admitted_until_all_stages_are_dropped() {
                 open_files: 1,
                 ..Demand::default()
             },
-            &guard(),
+            &guard()
         )
         .unwrap();
     assert!(matches!(

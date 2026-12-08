@@ -29,8 +29,8 @@ fn open_store(path: &Path) -> ArtifactStore {
         &path,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap();
 
@@ -45,7 +45,7 @@ fn capture() -> CaptureBinding {
         capture_id: "capture_1".into(),
         source_view_id: "view_1".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: format!("sha256:{}", "a".repeat(64)),
+        source_selection_digest: format!("sha256:{}", "a".repeat(64))
     }
 }
 
@@ -56,21 +56,21 @@ fn build_binding(store: &ArtifactStore) -> ManifestArtifactBinding {
         storage_endpoint_id: "local_artifacts".into(),
         storage_identity: store.storage_identity().into(),
         relative_name: "artifact_one.sealed".into(),
-        key_ref: "manifest_key".into(),
+        key_ref: "manifest_key".into()
     }
 }
 
 fn limits() -> SpoolLimits {
     SpoolLimits {
         plaintext_bytes: 1024 * 1024,
-        ciphertext_bytes: 2 * 1024 * 1024,
+        ciphertext_bytes: 2 * 1024 * 1024
     }
 }
 
 fn write_manifest(
     destination: &mut impl Write,
     key: &Zeroizing<[u8; 32]>,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> ManifestArtifact {
     let mut writer =
         ManifestArtifactWriter::new(&capture(), 1, destination, key, limits(), guard).unwrap();
@@ -361,9 +361,9 @@ fn missing_effect_is_terminal_and_quota_failure_is_not_committed() {
             &other_binding,
             SpoolLimits {
                 plaintext_bytes: 100,
-                ciphertext_bytes: 60,
+                ciphertext_bytes: 60
             },
-            &guard,
+            &guard
         )
         .unwrap();
     assert!(stage.write_all(&[0; 61]).is_err());

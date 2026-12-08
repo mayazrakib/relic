@@ -15,14 +15,14 @@ fn binding() -> CaptureBinding {
         capture_id: "capture_1".into(),
         source_view_id: "view_1".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: format!("sha256:{}", "a".repeat(64)),
+        source_selection_digest: format!("sha256:{}", "a".repeat(64))
     }
 }
 
 fn limits() -> SpoolLimits {
     SpoolLimits {
         plaintext_bytes: 2 * 1024 * 1024,
-        ciphertext_bytes: 3 * 1024 * 1024,
+        ciphertext_bytes: 3 * 1024 * 1024
     }
 }
 
@@ -48,7 +48,7 @@ fn encrypt_raw(bytes: &[u8], binding: &CaptureBinding, key: &Zeroizing<[u8; 32]>
         key,
         &context,
         limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     output
@@ -62,8 +62,8 @@ fn seals_and_authenticates_golden_manifest() {
         relic::manifest_spool::SpoolLimits {
             max_entries: 10,
             max_frame_bytes: 1024 * 1024,
-            max_spool_bytes: 1024 * 1024,
-        },
+            max_spool_bytes: 1024 * 1024
+        }
     )
     .unwrap();
     let entry: ManifestEntry =
@@ -78,7 +78,7 @@ fn seals_and_authenticates_golden_manifest() {
         &mut ciphertext,
         &key,
         limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     assert_eq!(
@@ -190,9 +190,9 @@ fn sorter_failure_never_finishes_artifact_authentication() {
             max_runs: 4,
             max_fan_in: 4,
             max_cipher_bytes: 4 * 1024 * 1024,
-            max_memory_bytes: 8 * 1024 * 1024,
+            max_memory_bytes: 8 * 1024 * 1024
         },
-        &guard,
+        &guard
     )
     .unwrap();
     let entry: ManifestEntry =

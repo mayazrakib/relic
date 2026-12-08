@@ -18,7 +18,7 @@ pub enum GatewayWorkerOperation {
     INITIALIZE,
     INSPECT_INITIALIZATION,
     COPY,
-    VERIFY,
+    VERIFY
 }
 
 #[derive(Serialize, Deserialize)]
@@ -45,7 +45,7 @@ pub struct GatewayWorkerRequest {
     pub target_key_ref: String,
     pub repository_max_bytes: u64,
     pub memory_max_bytes: u64,
-    pub timeout_seconds: u64,
+    pub timeout_seconds: u64
 }
 
 impl Drop for GatewayWorkerRequest {
@@ -70,7 +70,7 @@ pub struct GatewayWorkerReport {
     pub entry_count: u64,
     pub file_count: u64,
     pub payload_bytes: u64,
-    pub repository_bytes: u64,
+    pub repository_bytes: u64
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -83,7 +83,7 @@ pub enum GatewayWorkerError {
     RESOURCE,
     ENGINE,
     VERIFICATION,
-    UNSUPPORTED,
+    UNSUPPORTED
 }
 
 impl fmt::Display for GatewayWorkerError {
@@ -96,7 +96,7 @@ impl fmt::Display for GatewayWorkerError {
             Self::RESOURCE => "gateway worker resource limit reached",
             Self::ENGINE => "gateway repository operation failed",
             Self::VERIFICATION => "gateway repository verification failed",
-            Self::UNSUPPORTED => "gateway worker execution unavailable",
+            Self::UNSUPPORTED => "gateway worker execution unavailable"
         })
     }
 }
@@ -141,7 +141,7 @@ fn scrub_json(value: &mut serde_json::Value) {
 
 pub fn write_report(
     mut writer: impl Write,
-    report: &GatewayWorkerReport,
+    report: &GatewayWorkerReport
 ) -> Result<(), GatewayWorkerError> {
     let bytes = serde_json::to_vec(report).map_err(|_| GatewayWorkerError::INVALID)?;
     if bytes.len() > MAX_REPORT_BYTES {
@@ -158,7 +158,7 @@ pub fn write_report(
 
 /// Execute one journal-bound operation inside the verified worker envelope.
 pub fn execute_gateway(
-    request: &GatewayWorkerRequest,
+    request: &GatewayWorkerRequest
 ) -> Result<GatewayWorkerReport, GatewayWorkerError> {
     #[cfg(target_os = "linux")]
     {
@@ -175,7 +175,7 @@ pub fn execute_gateway(
 mod linux {
     use super::{
         GatewayWorkerError as Error, GatewayWorkerOperation as Operation, GatewayWorkerReport,
-        GatewayWorkerRequest,
+        GatewayWorkerRequest
     };
     use crate::local_endpoint::{FileIdentity, LocalEndpoint};
     use crate::resources::StageGuard;
@@ -206,8 +206,8 @@ mod linux {
             path,
             FileIdentity {
                 device: metadata.dev(),
-                inode: metadata.ino(),
-            },
+                inode: metadata.ino()
+            }
         )
         .map_err(|_| Error::STATE)
     }
@@ -218,8 +218,8 @@ mod linux {
             path,
             FileIdentity {
                 device: metadata.dev(),
-                inode: metadata.ino(),
-            },
+                inode: metadata.ino()
+            }
         )
         .map_err(|_| Error::STATE)
     }
@@ -230,7 +230,7 @@ mod linux {
             libc::openat(
                 root.directory().as_raw_fd(),
                 c".relic-owner.lock".as_ptr(),
-                libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
         if fd < 0 {
@@ -265,7 +265,7 @@ mod linux {
                 root.directory().as_raw_fd(),
                 c".relic-owner.lock".as_ptr(),
                 slot.as_mut_ptr(),
-                libc::AT_SYMLINK_NOFOLLOW,
+                libc::AT_SYMLINK_NOFOLLOW
             )
         } != 0
         {
@@ -288,7 +288,7 @@ mod linux {
             libc::openat(
                 parent.as_raw_fd(),
                 name.as_ptr(),
-                libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
         if fd < 0 {
@@ -314,7 +314,7 @@ mod linux {
     fn sync_repository(
         endpoint: &LocalEndpoint,
         maximum_bytes: u64,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<u64, Error> {
         use std::os::fd::FromRawFd;
         use std::os::unix::ffi::OsStrExt;
@@ -334,7 +334,7 @@ mod linux {
         fn check_entry(
             parent: &fs::File,
             name: &std::ffi::CStr,
-            expected: &fs::Metadata,
+            expected: &fs::Metadata
         ) -> Result<(), Error> {
             let mut value = std::mem::MaybeUninit::<libc::stat>::uninit();
             // SAFETY: the pinned parent, single component, and output storage remain live.
@@ -343,7 +343,7 @@ mod linux {
                     parent.as_raw_fd(),
                     name.as_ptr(),
                     value.as_mut_ptr(),
-                    libc::AT_SYMLINK_NOFOLLOW,
+                    libc::AT_SYMLINK_NOFOLLOW
                 )
             } != 0
             {
@@ -366,7 +366,7 @@ mod linux {
             count: &mut u64,
             total_bytes: &mut u64,
             maximum_bytes: u64,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<(), Error> {
             if depth > 4 {
                 return Err(Error::RESOURCE);
@@ -390,7 +390,7 @@ mod linux {
                         libc::openat(
                             directory.as_raw_fd(),
                             name.as_ptr(),
-                            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
                         )
                     };
                     if fd < 0 {
@@ -410,7 +410,7 @@ mod linux {
                         count,
                         total_bytes,
                         maximum_bytes,
-                        guard,
+                        guard
                     )?;
                     check_entry(directory, &name, &metadata)?;
                 } else if kind.is_file() {
@@ -437,7 +437,7 @@ mod linux {
             directory.sync_all().map_err(|_| Error::IO)?;
             check_generation(
                 &directory_before,
-                &directory.metadata().map_err(|_| Error::IO)?,
+                &directory.metadata().map_err(|_| Error::IO)?
             )
         }
         endpoint.revalidate().map_err(|_| Error::IO)?;
@@ -450,7 +450,7 @@ mod linux {
             &mut count,
             &mut total_bytes,
             maximum_bytes,
-            guard,
+            guard
         )?;
         endpoint.revalidate().map_err(|_| Error::IO)?;
         Ok(total_bytes)
@@ -459,7 +459,7 @@ mod linux {
     fn check_lock_slot(
         parent: &LocalEndpoint,
         name: &std::ffi::CStr,
-        held: &File,
+        held: &File
     ) -> Result<(), Error> {
         parent.revalidate().map_err(|_| Error::STATE)?;
         let expected = held.metadata().map_err(|_| Error::IO)?;
@@ -483,10 +483,10 @@ mod linux {
         run: &crate::state::NativeRunRecord,
         scratch: &LocalEndpoint,
         scratch_path: &Path,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<crate::archive_manifest::ArchiveManifestReport, Error> {
         use crate::archive_manifest::{
-            ArchiveManifestLimits, ArchiveManifestProjection, verify_snapshot,
+            ArchiveManifestLimits, ArchiveManifestProjection, verify_snapshot
         };
         use crate::encrypted_manifest_sort::{EncryptedManifestSort, SortLimits};
         use crate::manifest_artifact::ManifestArtifact;
@@ -550,14 +550,14 @@ mod linux {
                 max_runs: 64,
                 max_fan_in: 4,
                 max_cipher_bytes: available,
-                max_memory_bytes: 8 * 1024 * 1024,
+                max_memory_bytes: 8 * 1024 * 1024
             },
-            guard,
+            guard
         )
         .map_err(|_| Error::RESOURCE)?;
         let expected = ManifestArtifact {
             digest: run.manifest_digest.clone(),
-            entry_count: count,
+            entry_count: count
         };
         let result = verify_snapshot(
             repository,
@@ -566,16 +566,16 @@ mod linux {
                 binding: capture,
                 expected: &expected,
                 virtual_prefix: Path::new("sources"),
-                source_encodings: &encodings,
+                source_encodings: &encodings
             },
             &mut sorter,
             ArchiveManifestLimits {
                 max_entries: count,
                 max_file_bytes: bytes.max(1),
                 max_total_bytes: bytes.max(1),
-                max_depth: 32,
+                max_depth: 32
             },
-            guard,
+            guard
         )
         .map_err(|_| Error::VERIFICATION)?;
         if result.file_count.to_string() != run.file_count
@@ -589,7 +589,7 @@ mod linux {
     fn get_snapshot_candidate(
         snapshots: &[rustic_core::repofile::SnapshotFile],
         admission: &crate::gateway_state::GatewayAdmissionRecord,
-        execution: &crate::gateway_state::GatewayExecutionRecord,
+        execution: &crate::gateway_state::GatewayExecutionRecord
     ) -> Result<Option<usize>, Error> {
         let tags = [
             format!("relic-admission-{}", admission.binding.admission_id),
@@ -597,7 +597,7 @@ mod linux {
             format!("relic-payload-{}", admission.binding.payload_hash),
             format!("relic-execution-{}", execution.ordinal),
             format!("relic-epoch-{}", execution.receiver_epoch),
-            format!("relic-fence-{}", execution.fence_generation),
+            format!("relic-fence-{}", execution.fence_generation)
         ];
         let mut result = None;
         for (index, snapshot) in snapshots.iter().enumerate() {
@@ -612,7 +612,7 @@ mod linux {
                         "relic-payload-",
                         "relic-execution-",
                         "relic-epoch-",
-                        "relic-fence-",
+                        "relic-fence-"
                     ]
                     .iter()
                     .any(|prefix| tag.starts_with(prefix))
@@ -633,7 +633,7 @@ mod linux {
         resource: &crate::gateway_state::GatewayResourceRecord,
         root: &LocalEndpoint,
         scratch: &LocalEndpoint,
-        owner: &File,
+        owner: &File
     ) -> Result<GatewayWorkerReport, Error> {
         use crate::archive_backend::ArchiveBudgetBackend;
         use crate::archive_snapshot::{SnapshotLimits, get_snapshots_checked};
@@ -712,9 +712,9 @@ mod linux {
             SnapshotLimits {
                 max_snapshots: 1024,
                 max_ciphertext_bytes: 16 * 1024 * 1024,
-                max_metadata_bytes: 8 * 1024 * 1024,
+                max_metadata_bytes: 8 * 1024 * 1024
             },
-            &guard,
+            &guard
         )
         .map_err(|_| Error::VERIFICATION)?;
         let existing = get_snapshot_candidate(&before, &admission, &execution)?;
@@ -761,7 +761,7 @@ mod linux {
                 entry_count: 0,
                 file_count: 0,
                 payload_bytes: 0,
-                repository_bytes,
+                repository_bytes
             });
         }
         let before_ids: BTreeSet<String> = before
@@ -799,7 +799,7 @@ mod linux {
                         parent.identity().device,
                         parent.identity().inode
                     )
-                    .as_str(),
+                    .as_str()
                 )
                 || run.repository_identity.as_deref()
                     != Some(
@@ -808,7 +808,7 @@ mod linux {
                             source.identity().device,
                             source.identity().inode
                         )
-                        .as_str(),
+                        .as_str()
                     )
             {
                 return Err(Error::STATE);
@@ -821,7 +821,7 @@ mod linux {
                 || lock_metadata.len() != 0
                 || run.owner_lock_identity.as_deref()
                     != Some(
-                        format!("unix:{}:{}", lock_metadata.dev(), lock_metadata.ino()).as_str(),
+                        format!("unix:{}:{}", lock_metadata.dev(), lock_metadata.ino()).as_str()
                     )
             {
                 return Err(Error::STATE);
@@ -832,7 +832,7 @@ mod linux {
                 crate::physical_registry::PhysicalRootKind::STAGING,
                 &run.binding.storage_endpoint_id,
                 &source,
-                &guard,
+                &guard
             )
             .map_err(|_| Error::STATE)?;
             check_lock_slot(&parent, c"owner.lock", &source_lock)?;
@@ -870,7 +870,7 @@ mod linux {
                 &run,
                 scratch,
                 &request.target_dir.join(".relic-scratch"),
-                &guard,
+                &guard
             )?;
             if existing.is_none() {
                 let mut tagged = snapshot.clone();
@@ -881,7 +881,7 @@ mod linux {
                         "relic-payload-",
                         "relic-execution-",
                         "relic-epoch-",
-                        "relic-fence-",
+                        "relic-fence-"
                     ]
                     .iter()
                     .any(|prefix| tag.starts_with(prefix))
@@ -894,7 +894,7 @@ mod linux {
                     format!("relic-payload-{}", admission.binding.payload_hash),
                     format!("relic-execution-{}", ordinal),
                     format!("relic-epoch-{}", execution.receiver_epoch),
-                    format!("relic-fence-{}", execution.fence_generation),
+                    format!("relic-fence-{}", execution.fence_generation)
                 ] {
                     tagged.tags.add(tag);
                 }
@@ -946,9 +946,9 @@ mod linux {
             SnapshotLimits {
                 max_snapshots: 1024,
                 max_ciphertext_bytes: 16 * 1024 * 1024,
-                max_metadata_bytes: 8 * 1024 * 1024,
+                max_metadata_bytes: 8 * 1024 * 1024
             },
-            &guard,
+            &guard
         )
         .map_err(|_| Error::VERIFICATION)?;
         let after_ids: BTreeSet<String> = after
@@ -980,7 +980,7 @@ mod linux {
             &run,
             scratch,
             &request.target_dir.join(".relic-scratch"),
-            &guard,
+            &guard
         )?;
         drop(target);
         let repository_bytes = sync_repository(root, request.repository_max_bytes, &guard)?;
@@ -1055,12 +1055,12 @@ mod linux {
             entry_count: verified.manifest.entry_count,
             file_count: verified.file_count,
             payload_bytes: verified.payload_bytes,
-            repository_bytes,
+            repository_bytes
         })
     }
 
     pub(super) fn execute_gateway(
-        request: &GatewayWorkerRequest,
+        request: &GatewayWorkerRequest
     ) -> Result<GatewayWorkerReport, Error> {
         crate::worker_runtime::verify_worker_envelope(request.memory_max_bytes)
             .map_err(|_| Error::ENVELOPE)?;
@@ -1084,7 +1084,7 @@ mod linux {
         if root.identity()
             != (FileIdentity {
                 device: request.target_identity.device,
-                inode: request.target_identity.inode,
+                inode: request.target_identity.inode
             })
         {
             return Err(Error::STATE);
@@ -1093,7 +1093,7 @@ mod linux {
         if scratch.identity()
             != (FileIdentity {
                 device: request.scratch_identity.device,
-                inode: request.scratch_identity.inode,
+                inode: request.scratch_identity.inode
             })
         {
             return Err(Error::STATE);
@@ -1119,8 +1119,8 @@ mod linux {
             Operation::COPY | Operation::VERIFY => (
                 "copy",
                 request.admission_id.as_deref().ok_or(Error::STATE)?,
-                request.execution_ordinal.ok_or(Error::STATE)?,
-            ),
+                request.execution_ordinal.ok_or(Error::STATE)?
+            )
         };
         let growth = state
             .get_destination_growth(growth_kind, growth_id, growth_ordinal)
@@ -1151,7 +1151,7 @@ mod linux {
             crate::physical_registry::PhysicalRootKind::GATEWAY,
             &request.resource_id,
             &root,
-            &StageGuard::default(),
+            &StageGuard::default()
         )
         .map_err(|_| Error::STATE)?;
         if layout.owner_identity.as_deref()
@@ -1160,7 +1160,7 @@ mod linux {
                     "unix:{}:{}",
                     request.owner_identity.device, request.owner_identity.inode
                 )
-                .as_str(),
+                .as_str()
             )
             || layout.scratch_identity.as_deref()
                 != Some(
@@ -1168,7 +1168,7 @@ mod linux {
                         "unix:{}:{}",
                         request.scratch_identity.device, request.scratch_identity.inode
                     )
-                    .as_str(),
+                    .as_str()
                 )
         {
             return Err(Error::STATE);
@@ -1189,7 +1189,7 @@ mod linux {
                     return Err(Error::STATE);
                 }
                 crate::worker_runtime::verify_current_worker_identity(
-                    layout.containment.as_ref().ok_or(Error::STATE)?,
+                    layout.containment.as_ref().ok_or(Error::STATE)?
                 )
                 .map_err(|_| Error::ENVELOPE)?;
             } else if !matches!(layout.effect_state.as_str(), "initializing" | "unknown") {
@@ -1239,7 +1239,7 @@ mod linux {
                 }
                 if request.operation == Operation::COPY {
                     crate::worker_runtime::verify_current_worker_identity(
-                        execution.worker_identity.as_ref().ok_or(Error::STATE)?,
+                        execution.worker_identity.as_ref().ok_or(Error::STATE)?
                     )
                     .map_err(|_| Error::ENVELOPE)?;
                 } else {
@@ -1247,7 +1247,7 @@ mod linux {
                         execution
                             .verification_worker_identity
                             .as_ref()
-                            .ok_or(Error::STATE)?,
+                            .ok_or(Error::STATE)?
                     )
                     .map_err(|_| Error::ENVELOPE)?;
                 }
@@ -1274,7 +1274,7 @@ mod linux {
         use rustic_backend::BackendOptions;
         use rustic_core::{
             ConfigOptions, Credentials, KeyOptions, Repository, RepositoryBackends,
-            RepositoryOptions,
+            RepositoryOptions
         };
         use std::sync::Arc;
         use std::time::{Duration, Instant};
@@ -1306,7 +1306,7 @@ mod linux {
                             return Err(Error::STATE);
                         }
                     }
-                    _ => return Err(Error::STATE),
+                    _ => return Err(Error::STATE)
                 }
             }
             if !owner_seen || !scratch_seen {
@@ -1324,7 +1324,7 @@ mod linux {
             native.repository(),
             request.repository_max_bytes,
             is_initialize,
-            guard.clone(),
+            guard.clone()
         )
         .map_err(|_| Error::RESOURCE)?;
         let backends = RepositoryBackends::new(Arc::new(bounded), None);
@@ -1336,7 +1336,7 @@ mod linux {
                 .init(
                     &credentials,
                     &KeyOptions::default(),
-                    &ConfigOptions::default().set_version(2),
+                    &ConfigOptions::default().set_version(2)
                 )
                 .map_err(|_| Error::ENGINE)?;
         }
@@ -1356,9 +1356,9 @@ mod linux {
             SnapshotLimits {
                 max_snapshots: 1024,
                 max_ciphertext_bytes: 16 * 1024 * 1024,
-                max_metadata_bytes: 8 * 1024 * 1024,
+                max_metadata_bytes: 8 * 1024 * 1024
             },
-            &guard,
+            &guard
         )
         .map_err(|_| Error::VERIFICATION)?;
         if !snapshots.is_empty() {
@@ -1376,7 +1376,7 @@ mod linux {
                 root.directory().as_raw_fd(),
                 c".relic-owner.lock".as_ptr(),
                 slot.as_mut_ptr(),
-                libc::AT_SYMLINK_NOFOLLOW,
+                libc::AT_SYMLINK_NOFOLLOW
             )
         } != 0
         {
@@ -1419,7 +1419,7 @@ mod linux {
             entry_count: 0,
             file_count: 0,
             payload_bytes: 0,
-            repository_bytes,
+            repository_bytes
         })
     }
 }

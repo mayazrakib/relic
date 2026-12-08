@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use rustic_core::{
-    ErrorKind, ReadSource, ReadSourceEntry, ReadSourceOpen, RusticError, RusticResult,
+    ErrorKind, ReadSource, ReadSourceEntry, ReadSourceOpen, RusticError, RusticResult
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -19,7 +19,7 @@ use zeroize::Zeroizing;
 use crate::archive_source::{VerifiedArchiveReader, get_file_details, validate_entry};
 use crate::artifact_store::{ArtifactStore, PayloadVerification};
 use crate::encrypted_spool::{
-    EncryptedSpoolReader, EncryptedSpoolWriter, SpoolLimits, encrypt_spool,
+    EncryptedSpoolReader, EncryptedSpoolWriter, SpoolLimits, encrypt_spool
 };
 use crate::local_endpoint::LocalEndpoint;
 use crate::manifest::{ManifestEntry, ManifestHeader, ManifestValidator};
@@ -46,7 +46,7 @@ pub enum ArchiveDiskError {
     STATE,
     STORAGE,
     CONTENT,
-    RECONCILIATION_REQUIRED,
+    RECONCILIATION_REQUIRED
 }
 
 impl fmt::Display for ArchiveDiskError {
@@ -59,7 +59,7 @@ impl fmt::Display for ArchiveDiskError {
             Self::STATE => "archive staging journal rejected the operation",
             Self::STORAGE => "archive staging storage identity or I/O failed",
             Self::CONTENT => "archive staging content verification failed",
-            Self::RECONCILIATION_REQUIRED => "archive staging requires reconciliation",
+            Self::RECONCILIATION_REQUIRED => "archive staging requires reconciliation"
         })
     }
 }
@@ -72,20 +72,20 @@ pub struct ArchiveDiskLimits {
     pub max_entries: u64,
     pub max_file_bytes: u64,
     pub max_ciphertext_bytes: u64,
-    pub max_catalog_bytes: u64,
+    pub max_catalog_bytes: u64
 }
 
 pub struct ArchiveDiskRequest<'a> {
     pub binding: &'a ArchiveStageBinding,
     pub key: &'a Zeroizing<[u8; 32]>,
     pub limits: ArchiveDiskLimits,
-    pub guard: &'a StageGuard,
+    pub guard: &'a StageGuard
 }
 
 struct Storage {
     endpoint: LocalEndpoint,
     endpoint_id: String,
-    identity: String,
+    identity: String
 }
 
 #[derive(Clone)]
@@ -99,7 +99,7 @@ struct FileStamp {
     modified_seconds: i64,
     modified_nanoseconds: i64,
     changed_seconds: i64,
-    changed_nanoseconds: i64,
+    changed_nanoseconds: i64
 }
 
 fn get_stamp(file: &File) -> Result<FileStamp, ArchiveDiskError> {
@@ -122,7 +122,7 @@ fn get_stamp(file: &File) -> Result<FileStamp, ArchiveDiskError> {
         modified_seconds: metadata.mtime(),
         modified_nanoseconds: metadata.mtime_nsec(),
         changed_seconds: metadata.ctime(),
-        changed_nanoseconds: metadata.ctime_nsec(),
+        changed_nanoseconds: metadata.ctime_nsec()
     })
 }
 
@@ -172,7 +172,7 @@ fn get_file_header(entry: &ManifestEntry) -> Result<PayloadFile, ArchiveDiskErro
         source_id: entry.source_id.clone(),
         path_encoding: entry.path_encoding.clone(),
         path: entry.path.clone(),
-        size_bytes: entry.size_bytes.clone().ok_or(ArchiveDiskError::CONTENT)?,
+        size_bytes: entry.size_bytes.clone().ok_or(ArchiveDiskError::CONTENT)?
     })
 }
 
@@ -180,7 +180,7 @@ fn get_file_context(
     binding: &ArchiveStageBinding,
     capture: &CaptureBinding,
     file_id: &str,
-    header: &PayloadFile,
+    header: &PayloadFile
 ) -> Result<[u8; 32], ArchiveDiskError> {
     let bytes = serde_jcs::to_vec(&(binding, capture, file_id, header))
         .map_err(|_| ArchiveDiskError::INVALID)?;
@@ -192,7 +192,7 @@ fn get_file_context(
 
 fn get_catalog_context(
     binding: &ArchiveStageBinding,
-    capture: &CaptureBinding,
+    capture: &CaptureBinding
 ) -> Result<[u8; 32], ArchiveDiskError> {
     let bytes = serde_jcs::to_vec(&(binding, capture)).map_err(|_| ArchiveDiskError::INVALID)?;
     let mut hasher = Sha256::new();
@@ -232,7 +232,7 @@ impl Storage {
                     self.endpoint.directory().as_raw_fd(),
                     name.as_ptr(),
                     flags | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK,
-                    0o600,
+                    0o600
                 )
             };
             if fd >= 0 {
@@ -255,7 +255,7 @@ impl Storage {
                 libc::openat(
                     self.endpoint.directory().as_raw_fd(),
                     name.as_ptr(),
-                    libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                    libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
                 )
             };
             if fd < 0 {
@@ -270,7 +270,7 @@ impl Storage {
             let fd = unsafe {
                 libc::open(
                     proc_path.as_ptr(),
-                    access | libc::O_CLOEXEC | libc::O_NONBLOCK,
+                    access | libc::O_CLOEXEC | libc::O_NONBLOCK
                 )
             };
             if fd < 0 {
@@ -292,7 +292,7 @@ impl Storage {
                     self.endpoint.directory().as_raw_fd(),
                     name.as_ptr(),
                     metadata.as_mut_ptr(),
-                    libc::AT_SYMLINK_NOFOLLOW,
+                    libc::AT_SYMLINK_NOFOLLOW
                 )
             } != 0
             {
@@ -309,7 +309,7 @@ impl Storage {
                 libc::openat(
                     self.endpoint.directory().as_raw_fd(),
                     name.as_ptr(),
-                    access | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK,
+                    access | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK
                 )
             };
             if fd < 0 {
@@ -357,7 +357,7 @@ impl Storage {
                 Ok(file)
             }
             Err(fs::TryLockError::WouldBlock) => Err(ArchiveDiskError::BUSY),
-            Err(fs::TryLockError::Error(_)) => Err(ArchiveDiskError::STORAGE),
+            Err(fs::TryLockError::Error(_)) => Err(ArchiveDiskError::STORAGE)
         }
     }
 }
@@ -369,7 +369,7 @@ struct Lease {
     key: Arc<Zeroizing<[u8; 32]>>,
     guard: StageGuard,
     readers: AtomicUsize,
-    _reservation: StageReservation,
+    _reservation: StageReservation
 }
 
 impl Lease {
@@ -410,7 +410,7 @@ pub struct CheckedArchiveFile {
     read_bytes: u64,
     is_finished: bool,
     is_failed: bool,
-    permit: ReaderPermit,
+    permit: ReaderPermit
 }
 
 impl Read for CheckedArchiveFile {
@@ -463,7 +463,7 @@ impl Read for CheckedArchiveFile {
 #[serde(deny_unknown_fields)]
 struct CatalogEntry {
     entry: ManifestEntry,
-    file_id: Option<String>,
+    file_id: Option<String>
 }
 
 struct ActiveFile {
@@ -471,7 +471,7 @@ struct ActiveFile {
     header: PayloadFile,
     writer: EncryptedSpoolWriter<File>,
     hasher: Sha256,
-    plaintext_bytes: u64,
+    plaintext_bytes: u64
 }
 
 struct CaptureVisitor<'a> {
@@ -483,7 +483,7 @@ struct CaptureVisitor<'a> {
     active: Option<ActiveFile>,
     entries: BTreeMap<PathBuf, CatalogEntry>,
     metadata_bytes: u64,
-    ciphertext_bytes: u64,
+    ciphertext_bytes: u64
 }
 
 impl CaptureVisitor<'_> {
@@ -509,12 +509,12 @@ impl CaptureVisitor<'_> {
                 &self.record.binding.stage_id,
                 &file_id,
                 &get_digest(&header_bytes),
-                plaintext_bytes,
+                plaintext_bytes
             )
             .map_err(|_| ArchiveDiskError::STATE)?;
         let file = self.lease.storage.open_file(
             &get_file_name(&self.record.binding.stage_id, &file_id),
-            libc::O_RDWR | libc::O_CREAT | libc::O_EXCL,
+            libc::O_RDWR | libc::O_CREAT | libc::O_EXCL
         )?;
         let context = get_file_context(&self.record.binding, self.capture, &file_id, header)?;
         let remaining_bytes = self
@@ -528,9 +528,9 @@ impl CaptureVisitor<'_> {
             &context,
             SpoolLimits {
                 plaintext_bytes: self.limits.max_file_bytes,
-                ciphertext_bytes: remaining_bytes,
+                ciphertext_bytes: remaining_bytes
             },
-            &self.lease.guard,
+            &self.lease.guard
         )
         .map_err(|_| ArchiveDiskError::CONTENT)?;
         self.active = Some(ActiveFile {
@@ -539,11 +539,11 @@ impl CaptureVisitor<'_> {
                 source_id: header.source_id.clone(),
                 path_encoding: header.path_encoding.clone(),
                 path: header.path.clone(),
-                size_bytes: header.size_bytes.clone(),
+                size_bytes: header.size_bytes.clone()
             },
             writer,
             hasher: Sha256::new(),
-            plaintext_bytes: 0,
+            plaintext_bytes: 0
         });
         Ok(())
     }
@@ -617,7 +617,7 @@ impl CaptureVisitor<'_> {
             let digest = hash_file(&mut file, &self.lease.guard)?;
             self.lease.storage.check_slot(
                 &get_file_name(&self.record.binding.stage_id, &active.file_id),
-                &stamp,
+                &stamp
             )?;
             self.state
                 .seal_archive_file(
@@ -625,7 +625,7 @@ impl CaptureVisitor<'_> {
                     &active.file_id,
                     &digest,
                     stamp.length_bytes,
-                    &get_identity(&stamp),
+                    &get_identity(&stamp)
                 )
                 .map_err(|_| ArchiveDiskError::STATE)?;
             Some(active.file_id)
@@ -639,8 +639,8 @@ impl CaptureVisitor<'_> {
             path,
             CatalogEntry {
                 entry: entry.clone(),
-                file_id,
-            },
+                file_id
+            }
         );
         Ok(())
     }
@@ -683,7 +683,7 @@ impl ArchiveDiskStore {
         let storage = Storage {
             endpoint,
             endpoint_id: endpoint_id.to_owned(),
-            identity: format!("unix:{}:{}", identity.device, identity.inode),
+            identity: format!("unix:{}:{}", identity.device, identity.inode)
         };
         storage.revalidate()?;
         Ok(Self(Arc::new(storage)))
@@ -715,7 +715,7 @@ impl ArchiveDiskStore {
         &self,
         request: &ArchiveDiskRequest<'_>,
         job: &ActiveJob,
-        can_create_lock: bool,
+        can_create_lock: bool
     ) -> Result<Arc<Lease>, ArchiveDiskError> {
         self.check_request(request)?;
         let limits = request.limits;
@@ -751,7 +751,7 @@ impl ArchiveDiskStore {
                     cpu_workers: 1,
                     ..Demand::default()
                 },
-                request.guard,
+                request.guard
             )
             .map_err(|_| ArchiveDiskError::RESOURCE)?;
         Ok(Arc::new(Lease {
@@ -761,14 +761,14 @@ impl ArchiveDiskStore {
             key: Arc::new(Zeroizing::new(**request.key)),
             guard: request.guard.clone(),
             readers: AtomicUsize::new(0),
-            _reservation: reservation,
+            _reservation: reservation
         }))
     }
 
     fn reserve_quota(
         &self,
         state: &mut StateStore,
-        request: &ArchiveDiskRequest<'_>,
+        request: &ArchiveDiskRequest<'_>
     ) -> Result<(), ArchiveDiskError> {
         request
             .guard
@@ -787,8 +787,8 @@ impl ArchiveDiskStore {
                     .limits
                     .max_ciphertext_bytes
                     .checked_add(CATALOG_CIPHER_BYTES)
-                    .ok_or(ArchiveDiskError::LIMIT)?,
-            },
+                    .ok_or(ArchiveDiskError::LIMIT)?
+            }
         )
         .map_err(|_| ArchiveDiskError::STATE)?;
         Ok(())
@@ -800,7 +800,7 @@ impl ArchiveDiskStore {
         artifacts: &ArtifactStore,
         verification: &mut PayloadVerification<'_>,
         request: ArchiveDiskRequest<'_>,
-        job: &ActiveJob,
+        job: &ActiveJob
     ) -> Result<DiskArchiveSource, ArchiveDiskError> {
         self.check_request(&request)?;
         let _verification_reservation = job
@@ -810,7 +810,7 @@ impl ArchiveDiskStore {
                     data_bytes: 8 * 1024 * 1024,
                     ..Demand::default()
                 },
-                request.guard,
+                request.guard
             )
             .map_err(|_| ArchiveDiskError::RESOURCE)?;
         let record = state
@@ -853,7 +853,7 @@ impl ArchiveDiskStore {
             active: None,
             entries: BTreeMap::new(),
             metadata_bytes: 0,
-            ciphertext_bytes: 0,
+            ciphertext_bytes: 0
         };
         artifacts
             .visit_sealed_payload(
@@ -861,7 +861,7 @@ impl ArchiveDiskStore {
                 &record.binding.payload_artifact_id,
                 verification,
                 request.guard,
-                &mut visitor,
+                &mut visitor
             )
             .map_err(|_| ArchiveDiskError::CONTENT)?;
         if visitor.active.is_some() {
@@ -886,9 +886,9 @@ impl ArchiveDiskStore {
             &context,
             SpoolLimits {
                 plaintext_bytes: request.limits.max_catalog_bytes,
-                ciphertext_bytes: CATALOG_CIPHER_BYTES,
+                ciphertext_bytes: CATALOG_CIPHER_BYTES
             },
-            request.guard,
+            request.guard
         )
         .map_err(|_| ArchiveDiskError::CONTENT)?;
         file.sync_all().map_err(|_| ArchiveDiskError::STORAGE)?;
@@ -903,7 +903,7 @@ impl ArchiveDiskStore {
                 &record.binding.stage_id,
                 &digest,
                 stamp.length_bytes,
-                &get_identity(&stamp),
+                &get_identity(&stamp)
             )
             .map_err(|_| ArchiveDiskError::STATE)?;
         build_source(state, &record, &capture, entries, lease, request.limits)
@@ -913,7 +913,7 @@ impl ArchiveDiskStore {
         &self,
         state: &mut StateStore,
         request: ArchiveDiskRequest<'_>,
-        job: &ActiveJob,
+        job: &ActiveJob
     ) -> Result<DiskArchiveSource, ArchiveDiskError> {
         let mut record = state
             .get_archive_stage(&request.binding.stage_id)
@@ -953,7 +953,7 @@ impl ArchiveDiskStore {
             &capture,
             entries,
             lease.clone(),
-            request.limits,
+            request.limits
         )?;
         let mut buffer = Zeroizing::new([0; CHUNK_BYTES]);
         for item in source.entries() {
@@ -981,7 +981,7 @@ impl ArchiveDiskStore {
                 &record.binding.stage_id,
                 &digest,
                 stamp.length_bytes,
-                &get_identity(&stamp),
+                &get_identity(&stamp)
             )
             .map_err(|_| ArchiveDiskError::STATE)?;
         Ok(source)
@@ -991,7 +991,7 @@ impl ArchiveDiskStore {
         &self,
         state: &StateStore,
         request: ArchiveDiskRequest<'_>,
-        job: &ActiveJob,
+        job: &ActiveJob
     ) -> Result<DiskArchiveSource, ArchiveDiskError> {
         let lease = self.acquire_lease(&request, job, false)?;
         let record = state
@@ -1015,7 +1015,7 @@ fn read_catalog(
     lease: &Arc<Lease>,
     record: &ArchiveStageRecord,
     capture: &CaptureBinding,
-    limits: ArchiveDiskLimits,
+    limits: ArchiveDiskLimits
 ) -> Result<Vec<CatalogEntry>, ArchiveDiskError> {
     let file = open_checked(
         lease,
@@ -1033,7 +1033,7 @@ fn read_catalog(
             .as_deref()
             .ok_or(ArchiveDiskError::STATE)?
             .parse()
-            .map_err(|_| ArchiveDiskError::STATE)?,
+            .map_err(|_| ArchiveDiskError::STATE)?
     )?;
     let context = get_catalog_context(&record.binding, capture)?;
     let mut reader = EncryptedSpoolReader::new(
@@ -1042,9 +1042,9 @@ fn read_catalog(
         &context,
         SpoolLimits {
             plaintext_bytes: limits.max_catalog_bytes,
-            ciphertext_bytes: CATALOG_CIPHER_BYTES,
+            ciphertext_bytes: CATALOG_CIPHER_BYTES
         },
-        &lease.guard,
+        &lease.guard
     )
     .map_err(|_| ArchiveDiskError::CONTENT)?;
     let mut plaintext = Zeroizing::new(Vec::new());
@@ -1062,7 +1062,7 @@ fn validate_catalog(
     entries: &[CatalogEntry],
     record: &ArchiveStageRecord,
     capture: &CaptureBinding,
-    limits: ArchiveDiskLimits,
+    limits: ArchiveDiskLimits
 ) -> Result<(), ArchiveDiskError> {
     if entries.len() as u64 > limits.max_entries
         || entries.len().to_string() != record.manifest_entry_count
@@ -1072,7 +1072,7 @@ fn validate_catalog(
     let mut validator = ManifestValidator::new(&ManifestHeader {
         schema_version: 1,
         capture_id: capture.capture_id.clone(),
-        entry_count: record.manifest_entry_count.clone(),
+        entry_count: record.manifest_entry_count.clone()
     })
     .map_err(|_| ArchiveDiskError::CONTENT)?;
     let mut paths = BTreeMap::new();
@@ -1104,7 +1104,7 @@ fn validate_catalog(
                 }
             }
             (None, "directory") => {}
-            _ => return Err(ArchiveDiskError::CONTENT),
+            _ => return Err(ArchiveDiskError::CONTENT)
         }
         validator
             .add_entry(&item.entry)
@@ -1133,7 +1133,7 @@ fn open_checked(
     name: &str,
     identity: &str,
     digest: &str,
-    ciphertext_bytes: u64,
+    ciphertext_bytes: u64
 ) -> Result<CheckedArchiveFile, ArchiveDiskError> {
     let permit = ReaderPermit::acquire(lease)?;
     let file = lease.storage.open_file(name, libc::O_RDONLY)?;
@@ -1150,13 +1150,13 @@ fn open_checked(
         read_bytes: 0,
         is_finished: false,
         is_failed: false,
-        permit,
+        permit
     })
 }
 
 struct DiskItem {
     path: PathBuf,
-    file: Option<FileLocator>,
+    file: Option<FileLocator>
 }
 
 struct FileLocator {
@@ -1166,7 +1166,7 @@ struct FileLocator {
     ciphertext_digest: String,
     ciphertext_bytes: u64,
     expected_bytes: u64,
-    expected_digest: [u8; 32],
+    expected_digest: [u8; 32]
 }
 
 fn build_source(
@@ -1175,11 +1175,11 @@ fn build_source(
     capture: &CaptureBinding,
     entries: Vec<CatalogEntry>,
     lease: Arc<Lease>,
-    limits: ArchiveDiskLimits,
+    limits: ArchiveDiskLimits
 ) -> Result<DiskArchiveSource, ArchiveDiskError> {
     let mut items = vec![DiskItem {
         path: PathBuf::from("sources"),
-        file: None,
+        file: None
     }];
     let mut ciphertext_bytes = 0_u64;
     for item in entries {
@@ -1225,7 +1225,7 @@ fn build_source(
                 ciphertext_digest,
                 ciphertext_bytes: bytes,
                 expected_bytes,
-                expected_digest,
+                expected_digest
             })
         } else {
             None
@@ -1240,7 +1240,7 @@ fn build_source(
         payload_bytes: record
             .payload_bytes
             .parse()
-            .map_err(|_| ArchiveDiskError::STATE)?,
+            .map_err(|_| ArchiveDiskError::STATE)?
     })
 }
 
@@ -1248,12 +1248,12 @@ pub struct DiskArchiveSource {
     items: Arc<[DiskItem]>,
     lease: Arc<Lease>,
     limits: ArchiveDiskLimits,
-    payload_bytes: u64,
+    payload_bytes: u64
 }
 
 pub struct DiskArchiveIter {
     source: DiskArchiveSource,
-    position: usize,
+    position: usize
 }
 
 pub struct DiskArchiveOpen {
@@ -1265,7 +1265,7 @@ pub struct DiskArchiveOpen {
     ciphertext_bytes: u64,
     expected_bytes: u64,
     expected_digest: [u8; 32],
-    limits: ArchiveDiskLimits,
+    limits: ArchiveDiskLimits
 }
 
 fn get_engine_error() -> Box<RusticError> {
@@ -1281,7 +1281,7 @@ impl ReadSourceOpen for DiskArchiveOpen {
             &self.name,
             &self.identity,
             &self.ciphertext_digest,
-            self.ciphertext_bytes,
+            self.ciphertext_bytes
         )
         .map_err(|_| get_engine_error())?;
         let reader = EncryptedSpoolReader::new(
@@ -1290,15 +1290,15 @@ impl ReadSourceOpen for DiskArchiveOpen {
             &self.context,
             SpoolLimits {
                 plaintext_bytes: self.limits.max_file_bytes,
-                ciphertext_bytes: self.limits.max_ciphertext_bytes,
+                ciphertext_bytes: self.limits.max_ciphertext_bytes
             },
-            &self.lease.guard,
+            &self.lease.guard
         )
         .map_err(|_| get_engine_error())?;
         Ok(VerifiedArchiveReader::new(
             reader,
             self.expected_bytes,
-            self.expected_digest,
+            self.expected_digest
         ))
     }
 }
@@ -1315,10 +1315,10 @@ impl Iterator for DiskArchiveIter {
         let is_directory = item.file.is_none();
         let name = item.path.file_name()?.to_str()?;
         let node = match serde_json::from_value(
-            serde_json::json!({ "name": name, "type": if is_directory { "dir" } else { "file" }, "size": item.file.as_ref().map_or(0, |file| file.expected_bytes), "mode": if is_directory { 0o700 } else { 0o600 } }),
+            serde_json::json!({ "name": name, "type": if is_directory { "dir" } else { "file" }, "size": item.file.as_ref().map_or(0, |file| file.expected_bytes), "mode": if is_directory { 0o700 } else { 0o600 } })
         ) {
             Ok(node) => node,
-            Err(_) => return Some(Err(get_engine_error())),
+            Err(_) => return Some(Err(get_engine_error()))
         };
         let open = item.file.as_ref().map(|file| DiskArchiveOpen {
             lease: self.source.lease.clone(),
@@ -1329,12 +1329,12 @@ impl Iterator for DiskArchiveIter {
             ciphertext_bytes: file.ciphertext_bytes,
             expected_bytes: file.expected_bytes,
             expected_digest: file.expected_digest,
-            limits: self.source.limits,
+            limits: self.source.limits
         });
         Some(Ok(ReadSourceEntry {
             path: item.path.clone(),
             node,
-            open,
+            open
         }))
     }
 }
@@ -1353,9 +1353,9 @@ impl ReadSource for DiskArchiveSource {
                 items: self.items.clone(),
                 lease: self.lease.clone(),
                 limits: self.limits,
-                payload_bytes: self.payload_bytes,
+                payload_bytes: self.payload_bytes
             },
-            position: 0,
+            position: 0
         }
     }
 }

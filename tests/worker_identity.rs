@@ -14,7 +14,7 @@ fn get_limits() -> WorkerLimits {
         max_tasks: 16,
         max_open_files: 32,
         max_runtime: Duration::from_secs(15),
-        max_output_bytes: 4096,
+        max_output_bytes: 4096
     }
 }
 fn create_script(root: &Path, code: &str) -> PathBuf {
@@ -38,7 +38,7 @@ fn quiescing_recorded_scope_before_fork_prevents_delayed_launch() {
         &format!(
             "from pathlib import Path\nPath({:?}).write_text('ran')",
             marker.to_str().unwrap()
-        ),
+        )
     );
     let root = directory.path().to_path_buf();
     let (identity_tx, identity_rx) = mpsc::channel();
@@ -55,7 +55,7 @@ fn quiescing_recorded_scope_before_fork_prevents_delayed_launch() {
                 identity_tx.send(identity.clone()).unwrap();
                 resume_rx.recv().unwrap();
                 Ok(())
-            },
+            }
         )
     });
     let identity = identity_rx.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -82,7 +82,7 @@ fn live_worker_is_killed_only_for_matching_recorded_scope() {
         &format!(
             "from pathlib import Path\nimport time\nPath({:?}).write_text('started')\ntime.sleep(30)",
             marker.to_str().unwrap()
-        ),
+        )
     );
     let root = directory.path().to_path_buf();
     let (identity_tx, identity_rx) = mpsc::channel();
@@ -97,7 +97,7 @@ fn live_worker_is_killed_only_for_matching_recorded_scope() {
             |identity| {
                 identity_tx.send(identity.clone()).unwrap();
                 Ok(())
-            },
+            }
         )
     });
     let identity = identity_rx.recv_timeout(Duration::from_secs(5)).unwrap();

@@ -3,7 +3,7 @@
 use crate::local_endpoint::{
     EndpointError, FileIdentity, LocalEndpoint, PhysicalScopeObservation,
     compare_physical_scope_observations, get_physical_scope_observation,
-    validate_physical_scope_observation,
+    validate_physical_scope_observation
 };
 use crate::resources::StageGuard;
 use crate::state::StateStore;
@@ -31,7 +31,7 @@ pub enum PhysicalRootKind {
     STAGING,
     SOURCE,
     GATEWAY,
-    RESTORE,
+    RESTORE
 }
 impl PhysicalRootKind {
     fn get_name(self) -> &'static str {
@@ -41,7 +41,7 @@ impl PhysicalRootKind {
             Self::STAGING => "staging",
             Self::SOURCE => "source",
             Self::GATEWAY => "gateway",
-            Self::RESTORE => "restore",
+            Self::RESTORE => "restore"
         }
     }
     fn parse(value: &str) -> Result<Self, PhysicalRegistryError> {
@@ -52,7 +52,7 @@ impl PhysicalRootKind {
             "source" => Ok(Self::SOURCE),
             "gateway" => Ok(Self::GATEWAY),
             "restore" => Ok(Self::RESTORE),
-            _ => Err(PhysicalRegistryError::STATE),
+            _ => Err(PhysicalRegistryError::STATE)
         }
     }
     fn is_read_only(self) -> bool {
@@ -62,14 +62,14 @@ impl PhysicalRootKind {
 pub struct PhysicalRootClaim<'a> {
     pub kind: PhysicalRootKind,
     pub owner_id: &'a str,
-    pub endpoint: &'a LocalEndpoint,
+    pub endpoint: &'a LocalEndpoint
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PhysicalRootRecord {
     pub root_id: String,
     pub kind: PhysicalRootKind,
     pub owner_id: String,
-    pub observation: PhysicalScopeObservation,
+    pub observation: PhysicalScopeObservation
 }
 #[allow(non_camel_case_types, clippy::upper_case_acronyms)]
 #[derive(Debug)]
@@ -82,7 +82,7 @@ pub enum PhysicalRegistryError {
     INVENTORY_REQUIRED,
     DRIFT,
     RESOURCE,
-    LIMIT,
+    LIMIT
 }
 impl fmt::Display for PhysicalRegistryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -95,7 +95,7 @@ impl fmt::Display for PhysicalRegistryError {
             Self::INVENTORY_REQUIRED => "physical root inventory is incomplete",
             Self::DRIFT => "physical root observation changed",
             Self::RESOURCE => "physical registry deadline or cancellation",
-            Self::LIMIT => "physical registry bound exceeded",
+            Self::LIMIT => "physical registry bound exceeded"
         })
     }
 }
@@ -134,7 +134,7 @@ fn open_lock(parent: &File, can_create: bool) -> Result<File, PhysicalRegistryEr
                 parent.as_raw_fd(),
                 c".physical-registry.lock".as_ptr(),
                 libc::O_RDWR | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC,
-                0o600,
+                0o600
             )
         };
         if fd >= 0 {
@@ -157,7 +157,7 @@ fn open_lock(parent: &File, can_create: bool) -> Result<File, PhysicalRegistryEr
         libc::openat(
             parent.as_raw_fd(),
             c".physical-registry.lock".as_ptr(),
-            libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+            libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
         )
     };
     if fd < 0 {
@@ -178,7 +178,7 @@ fn get_file_identity(file: &File) -> Result<FileIdentity, PhysicalRegistryError>
         .map_err(|_| PhysicalRegistryError::STORAGE)?;
     Ok(FileIdentity {
         device: m.dev(),
-        inode: m.ino(),
+        inode: m.ino()
     })
 }
 fn check_lock_slot(parent: &File, lock: &File) -> Result<(), PhysicalRegistryError> {
@@ -200,8 +200,8 @@ fn get_state_endpoint(state: &StateStore) -> Result<LocalEndpoint, PhysicalRegis
         parent,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .map_err(|_| PhysicalRegistryError::STORAGE)?;
     check_private(endpoint.directory(), true)?;
@@ -210,7 +210,7 @@ fn get_state_endpoint(state: &StateStore) -> Result<LocalEndpoint, PhysicalRegis
 fn get_root_id(
     kind: PhysicalRootKind,
     owner: &str,
-    observation: &PhysicalScopeObservation,
+    observation: &PhysicalScopeObservation
 ) -> Result<String, PhysicalRegistryError> {
     crate::identity::hash_domain(
         "relic/physical-root/v1",
@@ -218,14 +218,14 @@ fn get_root_id(
             kind.get_name(),
             owner,
             observation.device,
-            observation.inode,
-        ),
+            observation.inode
+        )
     )
     .map_err(|_| PhysicalRegistryError::INVALID)
 }
 fn read_page(
     tx: &Transaction<'_>,
-    after: &str,
+    after: &str
 ) -> Result<Vec<PhysicalRootRecord>, PhysicalRegistryError> {
     let mut statement=tx.prepare("SELECT root_id,kind,owner_id,CASE WHEN length(CAST(observation AS BLOB)) <= 262144 THEN observation ELSE NULL END,physical_identity FROM physical_roots WHERE root_id>?1 ORDER BY root_id LIMIT ?2").map_err(|_|PhysicalRegistryError::STATE)?;
     let rows = statement
@@ -235,7 +235,7 @@ fn read_page(
                 row.get::<_, String>(1)?,
                 row.get::<_, String>(2)?,
                 row.get::<_, Option<String>>(3)?,
-                row.get::<_, String>(4)?,
+                row.get::<_, String>(4)?
             ))
         })
         .map_err(|_| PhysicalRegistryError::STATE)?;
@@ -254,7 +254,7 @@ fn read_page(
             || physical_identity
                 != get_identity_text(FileIdentity {
                     device: observation.device,
-                    inode: observation.inode,
+                    inode: observation.inode
                 })
             || root_id != get_root_id(kind, &owner_id, &observation)?
         {
@@ -264,14 +264,14 @@ fn read_page(
             root_id,
             kind,
             owner_id,
-            observation,
+            observation
         });
     }
     Ok(result)
 }
 fn get_fresh_record(
     record: &PhysicalRootRecord,
-    anchor: &PhysicalScopeObservation,
+    anchor: &PhysicalScopeObservation
 ) -> Result<PhysicalScopeObservation, PhysicalRegistryError> {
     let path = URL_SAFE_NO_PAD
         .decode(&record.observation.path_base64url)
@@ -281,8 +281,8 @@ fn get_fresh_record(
         &path,
         FileIdentity {
             device: record.observation.device,
-            inode: record.observation.inode,
-        },
+            inode: record.observation.inode
+        }
     )
     .map_err(|_| PhysicalRegistryError::DRIFT)?;
     if !record.kind.is_read_only() {
@@ -301,7 +301,7 @@ fn check_overlap(
     left_kind: PhysicalRootKind,
     left: &PhysicalScopeObservation,
     right_kind: PhysicalRootKind,
-    right: &PhysicalScopeObservation,
+    right: &PhysicalScopeObservation
 ) -> Result<(), PhysicalRegistryError> {
     if left_kind.is_read_only() && right_kind.is_read_only() {
         return Ok(());
@@ -313,36 +313,36 @@ fn check_overlap(
     match compare_physical_scope_observations(left, right) {
         Ok(()) => Ok(()),
         Err(EndpointError::OVERLAP) => Err(PhysicalRegistryError::CONFLICT),
-        Err(_) => Err(PhysicalRegistryError::DRIFT),
+        Err(_) => Err(PhysicalRegistryError::DRIFT)
     }
 }
 fn get_lock(
     state_endpoint: &LocalEndpoint,
-    stored: Option<&str>,
+    stored: Option<&str>
 ) -> Result<File, PhysicalRegistryError> {
     let file = open_lock(state_endpoint.directory(), stored.is_none())?;
     match file.try_lock() {
         Ok(()) => {}
         Err(fs::TryLockError::WouldBlock) => return Err(PhysicalRegistryError::BUSY),
-        Err(_) => return Err(PhysicalRegistryError::STORAGE),
+        Err(_) => return Err(PhysicalRegistryError::STORAGE)
     }
     check_lock_slot(state_endpoint.directory(), &file)?;
     Ok(file)
 }
 fn get_stored_coordinator(
-    connection: &Connection,
+    connection: &Connection
 ) -> Result<Option<String>, PhysicalRegistryError> {
     connection
         .query_row(
             "SELECT coordinator_identity FROM physical_registry_meta WHERE singleton=1",
             [],
-            |row| row.get(0),
+            |row| row.get(0)
         )
         .map_err(|_| PhysicalRegistryError::STATE)
 }
 fn ensure_same_snapshot(
     observation: &PhysicalScopeObservation,
-    anchor: &PhysicalScopeObservation,
+    anchor: &PhysicalScopeObservation
 ) -> Result<(), PhysicalRegistryError> {
     if observation.mountinfo_sha256 != anchor.mountinfo_sha256
         || observation.boot_id != anchor.boot_id
@@ -364,14 +364,14 @@ fn validate_claim(claim: &PhysicalRootClaim<'_>) -> Result<(), PhysicalRegistryE
     Ok(())
 }
 fn read_meta(
-    connection: &Connection,
+    connection: &Connection
 ) -> Result<(i64, bool, Option<String>), PhysicalRegistryError> {
     connection.query_row("SELECT generation,inventory_complete,coordinator_identity FROM physical_registry_meta WHERE singleton=1", [], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?))).map_err(|_| PhysicalRegistryError::STATE)
 }
 
 fn compare_claims(
     left: &PhysicalRootRecord,
-    right: &PhysicalRootRecord,
+    right: &PhysicalRootRecord
 ) -> Result<(), PhysicalRegistryError> {
     if left.kind == right.kind
         && left.owner_id == right.owner_id
@@ -393,7 +393,7 @@ fn register_internal(
     state: &mut StateStore,
     claims: &[PhysicalRootClaim<'_>],
     guard: &StageGuard,
-    is_inventory: bool,
+    is_inventory: bool
 ) -> Result<Vec<PhysicalRootRecord>, PhysicalRegistryError> {
     if claims.len() > MAX_CLAIMS {
         return Err(PhysicalRegistryError::LIMIT);
@@ -408,7 +408,7 @@ fn register_internal(
     let endpoint = get_state_endpoint(state)?;
     let coordinator = get_lock(
         &endpoint,
-        get_stored_coordinator(&state.connection)?.as_deref(),
+        get_stored_coordinator(&state.connection)?.as_deref()
     )?;
     let coordinator_id = get_identity_text(get_file_identity(&coordinator)?);
     // WAL read snapshot permits unrelated authoritative writes during slow filesystem I/O.
@@ -435,7 +435,7 @@ fn register_internal(
         root_id: get_root_id(PhysicalRootKind::STATE, "node", &state_observation)?,
         kind: PhysicalRootKind::STATE,
         owner_id: "node".into(),
-        observation: state_observation.clone(),
+        observation: state_observation.clone()
     }];
     for claim in claims {
         check_guard(guard, deadline)?;
@@ -446,7 +446,7 @@ fn register_internal(
             root_id: get_root_id(claim.kind, claim.owner_id, &observation)?,
             kind: claim.kind,
             owner_id: claim.owner_id.into(),
-            observation,
+            observation
         });
     }
     for (index, left) in candidates.iter().enumerate() {
@@ -550,7 +550,7 @@ fn register_internal(
 pub fn check_registered_roots(
     state: &StateStore,
     claims: &[PhysicalRootClaim<'_>],
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<(), PhysicalRegistryError> {
     if claims.len() > MAX_CLAIMS {
         return Err(PhysicalRegistryError::LIMIT);
@@ -588,7 +588,7 @@ pub fn check_registered_roots(
         root_id: get_root_id(PhysicalRootKind::STATE, "node", &anchor)?,
         kind: PhysicalRootKind::STATE,
         owner_id: "node".into(),
-        observation: anchor.clone(),
+        observation: anchor.clone()
     }];
     for claim in claims {
         check_guard(guard, deadline)?;
@@ -599,7 +599,7 @@ pub fn check_registered_roots(
             root_id: get_root_id(claim.kind, claim.owner_id, &observation)?,
             kind: claim.kind,
             owner_id: claim.owner_id.into(),
-            observation,
+            observation
         });
     }
     for (index, left) in candidates.iter().enumerate() {
@@ -674,7 +674,7 @@ pub fn check_registered_access(
     kind: PhysicalRootKind,
     owner_id: &str,
     endpoint: &LocalEndpoint,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<(), PhysicalRegistryError> {
     let deadline = Instant::now()
         .checked_add(Duration::from_secs(MAX_SECONDS))
@@ -715,7 +715,7 @@ pub fn check_registered_access(
             let descendant = kind == PhysicalRootKind::STAGING
                 && fresh.ancestor_identities.contains(&FileIdentity {
                     device: saved.device,
-                    inode: saved.inode,
+                    inode: saved.inode
                 })
                 && fresh
                     .origin_components_base64url
@@ -754,7 +754,7 @@ pub fn check_registered_access(
 pub fn register_roots(
     state: &mut StateStore,
     claims: &[PhysicalRootClaim<'_>],
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<Vec<PhysicalRootRecord>, PhysicalRegistryError> {
     register_internal(state, claims, guard, false)
 }
@@ -762,7 +762,7 @@ pub fn register_roots(
 pub fn seed_inventory_roots(
     state: &mut StateStore,
     claims: &[PhysicalRootClaim<'_>],
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<Vec<PhysicalRootRecord>, PhysicalRegistryError> {
     register_internal(state, claims, guard, true)
 }
@@ -774,7 +774,7 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<(), PhysicalRegistryError> {
         "SELECT count(*) FROM (SELECT 1 FROM archive_stages LIMIT 10001)",
         "SELECT count(*) FROM (SELECT 1 FROM native_runs LIMIT 10001)",
         "SELECT count(*) FROM (SELECT 1 FROM restore_intents LIMIT 10001)",
-        "SELECT count(*) FROM (SELECT 1 FROM gateway_resources LIMIT 10001)",
+        "SELECT count(*) FROM (SELECT 1 FROM gateway_resources LIMIT 10001)"
     ] {
         let count: u32 = tx
             .query_row(query, [], |row| row.get(0))
@@ -791,7 +791,7 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<(), PhysicalRegistryError> {
         OR EXISTS (SELECT 1 FROM native_runs a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='staging' AND r.owner_id=a.storage_endpoint_id AND r.physical_identity=a.storage_identity))
         OR EXISTS (SELECT 1 FROM restore_intents a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='restore' AND r.owner_id=a.target_endpoint_id AND r.physical_identity=a.target_identity))
         OR EXISTS (SELECT 1 FROM gateway_resources a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='gateway' AND r.owner_id=a.resource_id AND r.physical_identity=a.storage_identity))",
-        [], |row| row.get(0),
+        [], |row| row.get(0)
     ).map_err(|_| PhysicalRegistryError::STATE)?;
     if missing {
         return Err(PhysicalRegistryError::INVENTORY_REQUIRED);
@@ -803,7 +803,7 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<(), PhysicalRegistryError> {
 /// Source-view lifecycle and a complete startup object inventory remain separate gates.
 pub fn complete_inventory(
     state: &mut StateStore,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<(), PhysicalRegistryError> {
     let (_, ready, _) = read_meta(&state.connection)?;
     if ready {
@@ -818,7 +818,7 @@ pub fn complete_inventory(
     let endpoint = get_state_endpoint(state)?;
     let coordinator = get_lock(
         &endpoint,
-        get_stored_coordinator(&state.connection)?.as_deref(),
+        get_stored_coordinator(&state.connection)?.as_deref()
     )?;
     let coordinator_id = get_identity_text(get_file_identity(&coordinator)?);
     let snapshot = state
@@ -887,14 +887,14 @@ pub struct CapacityGuard {
     endpoint: LocalEndpoint,
     coordinator: File,
     coordinator_identity: String,
-    deadline: Instant,
+    deadline: Instant
 }
 
 impl CapacityGuard {
     pub fn check(
         &self,
         state: &StateStore,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<(), PhysicalRegistryError> {
         check_guard(guard, self.deadline)?;
         let (_, ready, saved) = read_meta(&state.connection)?;
@@ -914,7 +914,7 @@ impl CapacityGuard {
 
 pub fn acquire_capacity_guard(
     state: &StateStore,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<CapacityGuard, PhysicalRegistryError> {
     let deadline = Instant::now()
         .checked_add(Duration::from_secs(MAX_SECONDS))
@@ -935,7 +935,7 @@ pub fn acquire_capacity_guard(
         endpoint,
         coordinator,
         coordinator_identity: saved,
-        deadline,
+        deadline
     };
     result.check(state, guard)?;
     Ok(result)

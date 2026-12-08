@@ -18,8 +18,8 @@ fn endpoint(path: &Path) -> LocalEndpoint {
         &path,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap()
 }
@@ -65,11 +65,11 @@ fn bindings_use_colon_endpoints_and_keep_generated_ids_strict() {
         storage_endpoint_id: "files:primary".into(),
         storage_identity: artifacts.storage_identity().into(),
         relative_name: "artifact_one.sealed".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     };
     let spool_limits = SpoolLimits {
         plaintext_bytes: 1024,
-        ciphertext_bytes: 2048,
+        ciphertext_bytes: 2048
     };
     assert!(matches!(
         artifacts.begin(&mut state, &artifact, spool_limits, &StageGuard::default()),
@@ -97,13 +97,13 @@ fn bindings_use_colon_endpoints_and_keep_generated_ids_strict() {
         payload_artifact_id: "payload".into(),
         target_endpoint_id: "files:primary".into(),
         target_identity: restores.get_storage_identity().into(),
-        relative_name: "recovered".into(),
+        relative_name: "recovered".into()
     };
     let restore_limits = RestoreLimits {
         max_entries: 10,
         max_payload_bytes: 1024,
         max_depth: 4,
-        max_open_files: 12,
+        max_open_files: 12
     };
     assert!(matches!(
         restores.begin(&mut state, &restore, restore_limits, &StageGuard::default()),

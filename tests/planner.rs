@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use relic::identity::{DestinationId, EndpointId, JobId, NodeId};
 use relic::planner::{
     DestinationEvidence, EndpointEvidence, GrantEvidence, PlanError, PreflightEvidence,
-    ScopeEvidence, SourceEvidence, SourceId, plan_job,
+    ScopeEvidence, SourceEvidence, SourceId, plan_job
 };
 use relic::resources::Demand;
 use serde_json::Value;
@@ -19,11 +19,11 @@ fn endpoint(alias: &str, identity: &str, scope: &str) -> EndpointEvidence {
             endpoint_id: EndpointId(identity.to_owned()),
             can_read: true,
             can_write: true,
-            is_revoked: false,
+            is_revoked: false
         },
         scope: ScopeEvidence {
             domain: "filesystem_1".into(),
-            components: vec![scope.to_owned()],
+            components: vec![scope.to_owned()]
         },
         methods: BTreeSet::from(["archive".into()]),
         metadata: BTreeSet::new(),
@@ -31,7 +31,7 @@ fn endpoint(alias: &str, identity: &str, scope: &str) -> EndpointEvidence {
         verification: BTreeSet::from(["metadata_verified".into()]),
         can_enforce_budget: true,
         minimum_memory_bytes: 65_536,
-        minimum_spool_bytes: 0,
+        minimum_spool_bytes: 0
     }
 }
 
@@ -45,11 +45,11 @@ fn fixture() -> (Value, PreflightEvidence) {
         sources: vec![SourceEvidence {
             source_id: SourceId("documents".into()),
             endpoint: endpoint("documents_source", "source_1", "source"),
-            resolved_snapshot_id: None,
+            resolved_snapshot_id: None
         }],
         destinations: vec![DestinationEvidence {
             destination_id: DestinationId("remote_archive".into()),
-            endpoint: endpoint("object_archive", "destination_1", "repository"),
+            endpoint: endpoint("object_archive", "destination_1", "repository")
         }],
         required_metadata: BTreeSet::new(),
         secret_refs: vec!["local_archive_key".into()],
@@ -73,7 +73,7 @@ fn fixture() -> (Value, PreflightEvidence) {
         },
         available_parallelism: 8,
         spool_available_bytes: 1_073_741_824,
-        spool_capacity_bytes: 1_073_741_824,
+        spool_capacity_bytes: 1_073_741_824
     };
     (policy["job"].clone(), evidence)
 }

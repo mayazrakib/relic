@@ -5,7 +5,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use relic::encrypted_spool::{SpoolLimits, encrypt_spool};
 use relic::manifest::ManifestEntry;
 use relic::payload_capture::{
-    PayloadCapture, PayloadError, PayloadFile, PayloadLimits, PayloadVisitor, visit_payload,
+    PayloadCapture, PayloadError, PayloadFile, PayloadLimits, PayloadVisitor, visit_payload
 };
 use relic::resources::StageGuard;
 use relic::source_scan::{ManifestSink, ScanError};
@@ -29,7 +29,7 @@ impl ManifestSink for Entries {
 struct Recovery {
     entries: Vec<ManifestEntry>,
     files: Vec<Vec<u8>>,
-    max_chunk_bytes: usize,
+    max_chunk_bytes: usize
 }
 
 impl PayloadVisitor for Recovery {
@@ -61,7 +61,7 @@ fn binding() -> CaptureBinding {
         capture_id: "capture_1".into(),
         source_view_id: "view_1".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: format!("sha256:{}", "a".repeat(64)),
+        source_selection_digest: format!("sha256:{}", "a".repeat(64))
     }
 }
 
@@ -73,8 +73,8 @@ fn limits() -> PayloadLimits {
         max_depth: 8,
         spool: SpoolLimits {
             plaintext_bytes: 5 * 1024 * 1024,
-            ciphertext_bytes: 6 * 1024 * 1024,
-        },
+            ciphertext_bytes: 6 * 1024 * 1024
+        }
     }
 }
 
@@ -93,7 +93,7 @@ fn file_entry(name: &str, bytes: &[u8]) -> ManifestEntry {
                 .collect::<String>()
         )),
         link_target_base64url: None,
-        metadata: Vec::new(),
+        metadata: Vec::new()
     }
 }
 
@@ -105,7 +105,7 @@ fn capture(bytes: &[u8]) -> Vec<u8> {
         &binding(),
         &key,
         limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     let entry = file_entry("private_file", bytes);
@@ -137,8 +137,8 @@ fn raw_file(bytes: &[u8], entry: &ManifestEntry) -> Vec<u8> {
             "source_id": entry.source_id,
             "path_encoding": entry.path_encoding,
             "path": entry.path,
-            "size_bytes": entry.size_bytes,
-        }),
+            "size_bytes": entry.size_bytes
+        })
     );
     output.extend_from_slice(bytes);
     frame(&mut output, 3, entry);
@@ -148,8 +148,8 @@ fn raw_file(bytes: &[u8], entry: &ManifestEntry) -> Vec<u8> {
         &json!({
             "entry_count": "1",
             "file_count": "1",
-            "payload_bytes": entry.size_bytes,
-        }),
+            "payload_bytes": entry.size_bytes
+        })
     );
 
     output
@@ -166,7 +166,7 @@ fn encrypt_raw(bytes: &[u8]) -> Vec<u8> {
         &Zeroizing::new([7; 32]),
         &hasher.finalize(),
         limits().spool,
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
 
@@ -185,7 +185,7 @@ fn recovers_empty_small_and_multirecord_payloads_with_bounded_chunks() {
             &Zeroizing::new([7; 32]),
             limits(),
             &StageGuard::default(),
-            &mut recovery,
+            &mut recovery
         )
         .unwrap();
         assert_eq!(summary.payload_bytes, length as u64);
@@ -215,9 +215,9 @@ fn rejects_wrong_binding_key_corruption_truncation_and_trailing_bytes() {
         (
             &ciphertext[..ciphertext.len() - 1],
             binding(),
-            Zeroizing::new([7; 32]),
+            Zeroizing::new([7; 32])
         ),
-        (&trailing[..], binding(), Zeroizing::new([7; 32])),
+        (&trailing[..], binding(), Zeroizing::new([7; 32]))
     ] {
         assert!(
             visit_payload(
@@ -226,7 +226,7 @@ fn rejects_wrong_binding_key_corruption_truncation_and_trailing_bytes() {
                 &key,
                 limits(),
                 &StageGuard::default(),
-                &mut Recovery::default(),
+                &mut Recovery::default()
             )
             .is_err()
         );
@@ -245,8 +245,8 @@ fn rejects_authenticated_semantic_corruption_and_invalid_counts() {
             "source_id": entry.source_id,
             "path_encoding": entry.path_encoding,
             "path": entry.path,
-            "size_bytes": entry.size_bytes,
-        }),
+            "size_bytes": entry.size_bytes
+        })
     );
     wrong_trailer.extend_from_slice(b"good");
     let mut other_entry = entry.clone();
@@ -265,7 +265,7 @@ fn rejects_authenticated_semantic_corruption_and_invalid_counts() {
         mismatched_digest,
         wrong_trailer,
         wrong_summary,
-        extra_plaintext,
+        extra_plaintext
     ] {
         assert!(
             visit_payload(
@@ -274,7 +274,7 @@ fn rejects_authenticated_semantic_corruption_and_invalid_counts() {
                 &Zeroizing::new([7; 32]),
                 limits(),
                 &StageGuard::default(),
-                &mut Recovery::default(),
+                &mut Recovery::default()
             )
             .is_err()
         );
@@ -288,7 +288,7 @@ fn rejects_unbounded_lengths_and_traversal_before_consumer_effects() {
     for (path, size_bytes) in [
         (vec!["Li4"], "0"),
         (vec!["YQ"], "18446744073709551615"),
-        (vec!["YQ"], "00"),
+        (vec!["YQ"], "00")
     ] {
         let mut bytes = b"relic/source-payload/v1\0".to_vec();
         frame(
@@ -298,8 +298,8 @@ fn rejects_unbounded_lengths_and_traversal_before_consumer_effects() {
                 "source_id": "documents",
                 "path_encoding": "unix_bytes",
                 "path": path,
-                "size_bytes": size_bytes,
-            }),
+                "size_bytes": size_bytes
+            })
         );
         malicious.push(bytes);
     }
@@ -318,7 +318,7 @@ fn rejects_unbounded_lengths_and_traversal_before_consumer_effects() {
                 &Zeroizing::new([7; 32]),
                 limits(),
                 &StageGuard::default(),
-                &mut recovery,
+                &mut recovery
             )
             .is_err()
         );
@@ -339,7 +339,7 @@ fn refuses_finalization_after_incomplete_file_or_any_capture_failure() {
             &binding(),
             &key,
             limits(),
-            &StageGuard::default(),
+            &StageGuard::default()
         )
         .unwrap();
         capture.begin_file("documents", &entry.path, 4).unwrap();
@@ -368,7 +368,7 @@ fn refuses_finalization_after_incomplete_file_or_any_capture_failure() {
                         .is_err()
                 );
             }
-            _ => unreachable!(),
+            _ => unreachable!()
         }
 
         assert!(capture.finish().is_err());
@@ -479,7 +479,7 @@ fn does_not_accept_provisional_payload_without_final_authentication() {
             &Zeroizing::new([7; 32]),
             limits(),
             &StageGuard::default(),
-            &mut recovery,
+            &mut recovery
         )
         .is_err()
     );
@@ -501,7 +501,7 @@ fn enforces_aggregate_byte_entry_and_ciphertext_limits() {
         PayloadLimits {
             max_entries: 1,
             ..limits()
-        },
+        }
     ] {
         let mut capture = PayloadCapture::new(
             Entries::default(),
@@ -509,7 +509,7 @@ fn enforces_aggregate_byte_entry_and_ciphertext_limits() {
             &binding(),
             &key,
             constrained,
-            &guard,
+            &guard
         )
         .unwrap();
         capture.begin_file("documents", &entry.path, 2).unwrap();
@@ -536,7 +536,7 @@ fn enforces_aggregate_byte_entry_and_ciphertext_limits() {
                 ..limits()
             },
             &guard,
-            &mut recovery,
+            &mut recovery
         )
         .is_err()
     );
@@ -549,7 +549,7 @@ fn enforces_aggregate_byte_entry_and_ciphertext_limits() {
         &binding(),
         &key,
         constrained,
-        &guard,
+        &guard
     )
     .unwrap();
     let entry = file_entry("private_file", b"");
@@ -586,9 +586,9 @@ mod unix {
                 max_runs: 4,
                 max_fan_in: 4,
                 max_cipher_bytes: 4 * 1024 * 1024,
-                max_memory_bytes: 8 * 1024 * 1024,
+                max_memory_bytes: 8 * 1024 * 1024
             },
-            guard,
+            guard
         )
         .unwrap()
     }
@@ -624,7 +624,7 @@ mod unix {
                     streams: 1,
                     ..Demand::default()
                 },
-                &guard,
+                &guard
             )
             .unwrap();
         let metadata = fs::metadata(&source).unwrap();
@@ -632,8 +632,8 @@ mod unix {
             &source,
             FileIdentity {
                 device: metadata.dev(),
-                inode: metadata.ino(),
-            },
+                inode: metadata.ino()
+            }
         )
         .unwrap();
         let binding = binding();
@@ -652,7 +652,7 @@ mod unix {
             &binding,
             &Zeroizing::new([7; 32]),
             limits(),
-            &guard,
+            &guard
         )
         .unwrap();
         let (capture, count) = scan_source_pinned(
@@ -664,9 +664,9 @@ mod unix {
                 max_open_files: 12,
                 max_entries: 16,
                 max_file_bytes: 2 * 1024 * 1024,
-                max_total_bytes: 4 * 1024 * 1024,
+                max_total_bytes: 4 * 1024 * 1024
             },
-            &guard,
+            &guard
         )
         .unwrap();
         let mut result = capture.finish().unwrap();
@@ -677,7 +677,7 @@ mod unix {
                 .metadata
                 .visit_sorted(&binding.capture_id, |_| Ok(()))
                 .unwrap(),
-            entry_count: count,
+            entry_count: count
         };
         assert_eq!(count, 4);
         assert_eq!(result.summary.file_count, 2);
@@ -694,7 +694,7 @@ mod unix {
             limits(),
             &guard,
             &mut verified_sorter,
-            &expected,
+            &expected
         )
         .unwrap();
         assert_eq!(verified.payload_bytes, original.len() as u64);
@@ -705,7 +705,7 @@ mod unix {
             &Zeroizing::new([7; 32]),
             limits(),
             &guard,
-            &mut recovery,
+            &mut recovery
         )
         .unwrap();
         let root_handle = File::open(&restored).unwrap();
@@ -734,7 +734,7 @@ mod unix {
                     bytes.len() as u64,
                     Sha256::digest(bytes).into(),
                     limits().max_file_bytes,
-                    || false,
+                    || false
                 )
                 .unwrap();
             }
@@ -774,7 +774,7 @@ mod unix {
             &binding(),
             &key,
             limits(),
-            &guard,
+            &guard
         )
         .unwrap();
 
@@ -795,7 +795,7 @@ mod unix {
                 &ManifestArtifact {
                     digest: format!("sha256:{}", "a".repeat(64)),
                     entry_count: 2
-                },
+                }
             ),
             Err(PayloadError::SINK)
         ));
@@ -810,7 +810,7 @@ mod unix {
                 &ManifestArtifact {
                     digest: format!("sha256:{}", "a".repeat(64)),
                     entry_count: 1
-                },
+                }
             ),
             Err(PayloadError::INVALID)
         ));
@@ -821,7 +821,7 @@ mod unix {
         struct MutatingSink<S> {
             sink: S,
             source: std::path::PathBuf,
-            has_changed: bool,
+            has_changed: bool
         }
 
         impl<S: ManifestSink> ManifestSink for MutatingSink<S> {
@@ -829,7 +829,7 @@ mod unix {
                 &mut self,
                 source_id: &str,
                 path: &[String],
-                size_bytes: u64,
+                size_bytes: u64
             ) -> Result<(), ScanError> {
                 self.sink.begin_file(source_id, path, size_bytes)
             }
@@ -864,8 +864,8 @@ mod unix {
             &source,
             FileIdentity {
                 device: metadata.dev(),
-                inode: metadata.ino(),
-            },
+                inode: metadata.ino()
+            }
         )
         .unwrap();
         let mut ciphertext = Vec::new();
@@ -877,7 +877,7 @@ mod unix {
             &binding(),
             &key,
             limits(),
-            &guard,
+            &guard
         )
         .unwrap();
         let result = scan_source_pinned(
@@ -886,16 +886,16 @@ mod unix {
             MutatingSink {
                 sink: capture,
                 source: file_path,
-                has_changed: false,
+                has_changed: false
             },
             ScanLimits {
                 max_depth: 8,
                 max_open_files: 12,
                 max_entries: 16,
                 max_file_bytes: 2 * 1024 * 1024,
-                max_total_bytes: 4 * 1024 * 1024,
+                max_total_bytes: 4 * 1024 * 1024
             },
-            &guard,
+            &guard
         );
         assert!(matches!(result, Err(ScanError::CHANGED)));
         assert!(

@@ -1,6 +1,6 @@
 use relic::state::{
     ArchiveStageBinding, CaptureBinding, ManifestArtifactBinding, NativeRunBinding,
-    PayloadArtifactBinding, PayloadArtifactSeal, StateError, StateStore,
+    PayloadArtifactBinding, PayloadArtifactSeal, StateError, StateStore
 };
 
 fn get_digest(value: char) -> String {
@@ -14,7 +14,7 @@ fn get_stage(id: &str) -> ArchiveStageBinding {
         payload_artifact_id: "payload".into(),
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     }
 }
 
@@ -27,7 +27,7 @@ fn create_capture(store: &mut StateStore) {
             capture_id: "capture".into(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: get_digest('a'),
+            source_selection_digest: get_digest('a')
         })
         .unwrap();
 }
@@ -40,7 +40,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
         relative_name: "artifact_manifest.sealed".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     };
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
@@ -52,7 +52,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
         relative_name: "payload_payload.sealed".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     };
     store.prepare_payload_artifact(&payload).unwrap();
     store
@@ -64,8 +64,8 @@ fn create_sealed_capture(store: &mut StateStore) {
                 manifest_digest: get_digest('c'),
                 manifest_entry_count: 5,
                 file_count: 2,
-                payload_bytes: 42,
-            },
+                payload_bytes: 42
+            }
         )
         .unwrap();
 }
@@ -97,7 +97,7 @@ fn get_run(id: &str) -> NativeRunBinding {
         storage_endpoint_id: "native_endpoint".into(),
         storage_identity: "unix:1:3".into(),
         relative_name: format!("native_{id}"),
-        repository_key_ref: "repository_key".into(),
+        repository_key_ref: "repository_key".into()
     }
 }
 
@@ -281,7 +281,7 @@ fn get_worker_identity(inode: u64) -> relic::worker_identity::WorkerIdentity {
         group_path: format!("/scope/worker_{}", "a".repeat(32)),
         group_inode: inode,
         parent_path: "/scope".into(),
-        parent_inode: 11,
+        parent_inode: 11
     }
 }
 

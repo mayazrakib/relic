@@ -7,7 +7,7 @@ use bytes::Bytes;
 use relic::archive_backend::ArchiveBudgetBackend;
 use relic::resources::StageGuard;
 use rustic_core::{
-    BytesList, ErrorKind, FileType, Id, ReadBackend, RusticError, RusticResult, WriteBackend,
+    BytesList, ErrorKind, FileType, Id, ReadBackend, RusticError, RusticResult, WriteBackend
 };
 
 #[derive(Default)]
@@ -15,7 +15,7 @@ struct TestBackend {
     writes: AtomicU64,
     creates: AtomicU64,
     removes: AtomicU64,
-    should_fail: AtomicBool,
+    should_fail: AtomicBool
 }
 
 impl ReadBackend for TestBackend {
@@ -34,7 +34,7 @@ impl ReadBackend for TestBackend {
         _id: &Id,
         _cacheable: bool,
         _offset: u32,
-        _length: u32,
+        _length: u32
     ) -> RusticResult<Bytes> {
         Ok(Bytes::from_static(b"readable"))
     }
@@ -54,13 +54,13 @@ impl WriteBackend for TestBackend {
         _tpe: FileType,
         _id: &Id,
         _cacheable: bool,
-        _content: BytesList,
+        _content: BytesList
     ) -> RusticResult<()> {
         self.writes.fetch_add(1, Ordering::AcqRel);
         if self.should_fail.load(Ordering::Acquire) {
             return Err(RusticError::new(
                 ErrorKind::InputOutput,
-                "secret backend detail",
+                "secret backend detail"
             ));
         }
         Ok(())
@@ -190,7 +190,7 @@ fn rejects_invalid_limits_and_bounds_write_count() {
                 FileType::Pack,
                 &Id::default(),
                 false,
-                Vec::<u8>::new().into(),
+                Vec::<u8>::new().into()
             )
             .unwrap();
     }

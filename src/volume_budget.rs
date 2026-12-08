@@ -23,13 +23,13 @@ pub struct GrowthBinding {
     pub volume_identity: String,
     pub receiver_epoch: u64,
     pub fence_generation: u64,
-    pub max_bytes: u64,
+    pub max_bytes: u64
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GrowthRecord {
     pub binding: GrowthBinding,
-    pub effect_state: String,
+    pub effect_state: String
 }
 
 fn is_canonical_number(value: &str) -> bool {
@@ -60,7 +60,7 @@ fn validate_binding(binding: &GrowthBinding) -> Result<(), StateError> {
         || !match binding.operation_kind.as_str() {
             "initialization" => binding.ordinal == 0 && binding.operation_id == binding.resource_id,
             "copy" => (1..=3).contains(&binding.ordinal),
-            _ => false,
+            _ => false
         }
     {
         return Err(StateError::InvalidInput);
@@ -72,12 +72,12 @@ fn read_growth(
     connection: &Connection,
     kind: &str,
     id: &str,
-    ordinal: u32,
+    ordinal: u32
 ) -> Result<Option<GrowthRecord>, StateError> {
     let row = connection.query_row(
         "SELECT resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state FROM destination_growth WHERE operation_kind=?1 AND operation_id=?2 AND ordinal=?3",
         params![kind,id,ordinal],
-        |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,r.get::<_,String>(3)?,r.get::<_,String>(4)?,r.get::<_,i64>(5)?,r.get::<_,String>(6)?)),
+        |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,r.get::<_,String>(3)?,r.get::<_,String>(4)?,r.get::<_,i64>(5)?,r.get::<_,String>(6)?))
     ).optional()?;
     row.map(
         |(
@@ -87,7 +87,7 @@ fn read_growth(
             epoch,
             fence,
             max_bytes,
-            effect_state,
+            effect_state
         )| {
             if !is_canonical_number(&epoch) || !is_canonical_number(&fence) {
                 return Err(StateError::EffectConflict);
@@ -101,7 +101,7 @@ fn read_growth(
                 volume_identity,
                 receiver_epoch: epoch.parse().map_err(|_| StateError::EffectConflict)?,
                 fence_generation: fence.parse().map_err(|_| StateError::EffectConflict)?,
-                max_bytes: u64::try_from(max_bytes).map_err(|_| StateError::EffectConflict)?,
+                max_bytes: u64::try_from(max_bytes).map_err(|_| StateError::EffectConflict)?
             };
             validate_binding(&binding)?;
             if effect_state != "held" && effect_state != "released" {
@@ -109,9 +109,9 @@ fn read_growth(
             }
             Ok(GrowthRecord {
                 binding,
-                effect_state,
+                effect_state
             })
-        },
+        }
     )
     .transpose()
 }
@@ -138,7 +138,7 @@ pub(crate) fn get_total_held_growth(connection: &Connection) -> Result<u64, Stat
     get_sum(
         connection,
         "SELECT max_bytes FROM destination_growth WHERE effect_state='held'",
-        None,
+        None
     )
 }
 
@@ -147,18 +147,18 @@ pub(crate) fn get_total_held_growth(connection: &Connection) -> Result<u64, Stat
 enum JournalCheck {
     START,
     RELEASE,
-    INVENTORY,
+    INVENTORY
 }
 
 fn check_journal(
     tx: &Transaction<'_>,
     binding: &GrowthBinding,
-    mode: JournalCheck,
+    mode: JournalCheck
 ) -> Result<(), StateError> {
     let mode = match mode {
         JournalCheck::START => 0,
         JournalCheck::RELEASE => 1,
-        JournalCheck::INVENTORY => 2,
+        JournalCheck::INVENTORY => 2
     };
     let matches: bool = if binding.operation_kind == "initialization" {
         tx.query_row("SELECT EXISTS(SELECT 1 FROM gateway_resources r JOIN gateway_layouts l USING(resource_id) WHERE r.resource_id=?1 AND r.storage_identity=?2 AND r.receiver_epoch=?3 AND r.fence_generation=?4 AND l.initialization_epoch=?3 AND l.initialization_fence=?4 AND l.initialization_attempts=1 AND ((?5=0 AND l.effect_state='initializing') OR (?5=1 AND l.effect_state='initialized') OR (?5=2 AND l.effect_state IN ('initializing','unknown'))))", params![binding.resource_id,binding.storage_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),mode], |r|r.get(0))?
@@ -176,7 +176,7 @@ impl StateStore {
         &self,
         kind: &str,
         id: &str,
-        ordinal: u32,
+        ordinal: u32
     ) -> Result<Option<GrowthRecord>, StateError> {
         read_growth(&self.connection, kind, id, ordinal)
     }
@@ -184,7 +184,7 @@ impl StateStore {
         Ok(self.connection.query_row(
             "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
             [],
-            |r| r.get(0),
+            |r| r.get(0)
         )?)
     }
     /// Informational only; per-device totals are not independent capacity domains.
@@ -192,7 +192,7 @@ impl StateStore {
         get_sum(
             &self.connection,
             "SELECT max_bytes FROM destination_growth WHERE volume_identity=?1 AND effect_state='held'",
-            Some(volume),
+            Some(volume)
         )
     }
 
@@ -206,7 +206,7 @@ impl StateStore {
     /// This records an existing obligation; it does not admit a new native effect.
     pub fn record_destination_growth_inventory(
         &mut self,
-        binding: &GrowthBinding,
+        binding: &GrowthBinding
     ) -> Result<GrowthRecord, StateError> {
         validate_binding(binding)?;
         let tx = self
@@ -215,7 +215,7 @@ impl StateStore {
         let ready: bool = tx.query_row(
             "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
             [],
-            |r| r.get(0),
+            |r| r.get(0)
         )?;
         if ready {
             return Err(StateError::EffectConflict);
@@ -225,7 +225,7 @@ impl StateStore {
             &tx,
             &binding.operation_kind,
             &binding.operation_id,
-            binding.ordinal,
+            binding.ordinal
         )? {
             if saved.binding != *binding || saved.effect_state != "held" {
                 return Err(StateError::IdempotencyConflict);
@@ -242,7 +242,7 @@ impl StateStore {
         tx.commit()?;
         Ok(GrowthRecord {
             binding: binding.clone(),
-            effect_state: "held".into(),
+            effect_state: "held".into()
         })
     }
 
@@ -255,7 +255,7 @@ impl StateStore {
         let staging_ready: bool = tx.query_row(
             "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton=1",
             [],
-            |r| r.get(0),
+            |r| r.get(0)
         )?;
         if !staging_ready {
             return Err(StateError::InventoryRequired);
@@ -283,7 +283,7 @@ impl StateStore {
         get_total_held_growth(&tx)?;
         tx.execute(
             "UPDATE destination_growth_metadata SET inventory_complete=1 WHERE singleton=1",
-            [],
+            []
         )?;
         tx.commit()?;
         Ok(())
@@ -295,7 +295,7 @@ pub(crate) fn reserve_growth_in_transaction(
     tx: &Transaction<'_>,
     binding: &GrowthBinding,
     capacity: u64,
-    available: u64,
+    available: u64
 ) -> Result<GrowthRecord, StateError> {
     validate_binding(binding)?;
     if capacity == 0 || available > capacity {
@@ -304,12 +304,12 @@ pub(crate) fn reserve_growth_in_transaction(
     let ready: bool = tx.query_row(
         "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
         [],
-        |r| r.get(0),
+        |r| r.get(0)
     )?;
     let staging_ready: bool = tx.query_row(
         "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton=1",
         [],
-        |r| r.get(0),
+        |r| r.get(0)
     )?;
     if !ready || !staging_ready {
         return Err(StateError::InventoryRequired);
@@ -319,7 +319,7 @@ pub(crate) fn reserve_growth_in_transaction(
         tx,
         &binding.operation_kind,
         &binding.operation_id,
-        binding.ordinal,
+        binding.ordinal
     )?;
     if previous
         .as_ref()
@@ -352,14 +352,14 @@ pub(crate) fn reserve_growth_in_transaction(
     tx.execute("INSERT INTO destination_growth(operation_kind,operation_id,ordinal,resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,'held')",params![binding.operation_kind,binding.operation_id,binding.ordinal,binding.resource_id,binding.storage_identity,binding.volume_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),binding.max_bytes as i64])?;
     Ok(GrowthRecord {
         binding: binding.clone(),
-        effect_state: "held".into(),
+        effect_state: "held".into()
     })
 }
 
 /// Called only after physical quiescence and verified/negative journal transition.
 pub(crate) fn release_growth_in_transaction(
     tx: &Transaction<'_>,
-    binding: &GrowthBinding,
+    binding: &GrowthBinding
 ) -> Result<(), StateError> {
     validate_binding(binding)?;
     check_journal(tx, binding, JournalCheck::RELEASE)?;
@@ -367,7 +367,7 @@ pub(crate) fn release_growth_in_transaction(
         tx,
         &binding.operation_kind,
         &binding.operation_id,
-        binding.ordinal,
+        binding.ordinal
     )?
     .ok_or(StateError::EffectConflict)?;
     if record.binding != *binding {

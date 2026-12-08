@@ -12,7 +12,7 @@ pub struct GatewayResourceBinding {
     pub authority_id: String,
     pub storage_endpoint_id: String,
     pub storage_identity: String,
-    pub repository_key_ref: String,
+    pub repository_key_ref: String
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GatewayResourceRecord {
@@ -20,7 +20,7 @@ pub struct GatewayResourceRecord {
     pub receiver_epoch: u64,
     pub fence_generation: u64,
     pub effect_state: String,
-    pub repository_id: Option<String>,
+    pub repository_id: Option<String>
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -34,7 +34,7 @@ pub struct GatewayAdmissionBinding {
     pub capture_id: String,
     pub manifest_digest: String,
     pub owner: String,
-    pub effective_policy: Value,
+    pub effective_policy: Value
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GatewayAdmissionRecord {
@@ -42,7 +42,7 @@ pub struct GatewayAdmissionRecord {
     pub receiver_epoch: u64,
     pub fence_generation: u64,
     pub request_type: String,
-    pub admission_decision: String,
+    pub admission_decision: String
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GatewayExecutionRecord {
@@ -55,7 +55,7 @@ pub struct GatewayExecutionRecord {
     pub native_result_id: Option<String>,
     pub worker_identity: Option<crate::worker_identity::WorkerIdentity>,
     pub verify_attempts: u32,
-    pub verification_worker_identity: Option<crate::worker_identity::WorkerIdentity>,
+    pub verification_worker_identity: Option<crate::worker_identity::WorkerIdentity>
 }
 fn is_identifier(value: &str) -> bool {
     valid_identifier_text(value)
@@ -82,7 +82,7 @@ fn check_epoch(record: &GatewayResourceRecord, epoch: u64, fence: u64) -> Result
 }
 fn read_resource(
     connection: &rusqlite::Connection,
-    id: &str,
+    id: &str
 ) -> Result<Option<GatewayResourceRecord>, StateError> {
     let row: Option<(String,String,String,String,Option<String>)> = connection.query_row("SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id FROM gateway_resources WHERE resource_id=?1", [id], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).optional()?;
     row.map(|(binding, epoch, fence, effect_state, repository_id)| {
@@ -91,18 +91,18 @@ fn read_resource(
             receiver_epoch: parse_counter(&epoch)?,
             fence_generation: parse_counter(&fence)?,
             effect_state,
-            repository_id,
+            repository_id
         })
     })
     .transpose()
 }
 fn read_admission(
     connection: &rusqlite::Connection,
-    id: &str,
+    id: &str
 ) -> Result<Option<GatewayAdmissionRecord>, StateError> {
     let row: Option<(String, String, String, String, String)> = connection.query_row(
         "SELECT binding,receiver_epoch,fence_generation,request_type,admission_decision FROM gateway_admissions WHERE admission_id=?1",
-        [id], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?,row.get(4)?)),
+        [id], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?,row.get(4)?))
     ).optional()?;
     row.map(
         |(binding, epoch, fence, request_type, admission_decision)| {
@@ -114,16 +114,16 @@ fn read_admission(
                 receiver_epoch: parse_counter(&epoch)?,
                 fence_generation: parse_counter(&fence)?,
                 request_type,
-                admission_decision,
+                admission_decision
             })
-        },
+        }
     )
     .transpose()
 }
 fn read_execution(
     connection: &rusqlite::Connection,
     id: &str,
-    ordinal: u32,
+    ordinal: u32
 ) -> Result<Option<GatewayExecutionRecord>, StateError> {
     type ExecutionRow = (
         String,
@@ -133,7 +133,7 @@ fn read_execution(
         Option<String>,
         Option<String>,
         u32,
-        Option<String>,
+        Option<String>
     );
     let row: Option<ExecutionRow> = connection.query_row("SELECT resource_id,receiver_epoch,fence_generation,effect_state,native_result_id,worker_identity,verify_attempts,verification_worker_identity FROM gateway_executions WHERE admission_id=?1 AND ordinal=?2", params![id,ordinal], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?,r.get(7)?))).optional()?;
     row.map(
@@ -145,7 +145,7 @@ fn read_execution(
             native_result_id,
             worker_identity,
             verify_attempts,
-            verification_worker_identity,
+            verification_worker_identity
         )| {
             Ok(GatewayExecutionRecord {
                 admission_id: id.into(),
@@ -163,28 +163,28 @@ fn read_execution(
                 worker_identity: worker_identity
                     .as_deref()
                     .map(serde_json::from_str)
-                    .transpose()?,
+                    .transpose()?
             })
-        },
+        }
     )
     .transpose()
 }
 impl StateStore {
     pub fn get_gateway_resource(
         &self,
-        id: &str,
+        id: &str
     ) -> Result<Option<GatewayResourceRecord>, StateError> {
         read_resource(&self.connection, id)
     }
     pub fn prepare_gateway_resource(
         &mut self,
-        binding: &GatewayResourceBinding,
+        binding: &GatewayResourceBinding
     ) -> Result<GatewayResourceRecord, StateError> {
         if ![
             &binding.resource_id,
             &binding.authority_id,
             &binding.storage_endpoint_id,
-            &binding.repository_key_ref,
+            &binding.repository_key_ref
         ]
         .into_iter()
         .all(|v| is_identifier(v))
@@ -223,7 +223,7 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64,
-        repository_id: &str,
+        repository_id: &str
     ) -> Result<GatewayResourceRecord, StateError> {
         if !is_identifier(repository_id) {
             return Err(StateError::InvalidInput);
@@ -237,7 +237,7 @@ impl StateStore {
             .query_row(
                 "SELECT effect_state FROM gateway_layouts WHERE resource_id=?1",
                 [id],
-                |row| row.get(0),
+                |row| row.get(0)
             )
             .optional()?;
         if layout_state.is_some_and(|state| state != "initialized") {
@@ -260,7 +260,7 @@ impl StateStore {
         &mut self,
         id: &str,
         epoch: u64,
-        fence: u64,
+        fence: u64
     ) -> Result<GatewayResourceRecord, StateError> {
         let tx = self
             .connection
@@ -269,7 +269,7 @@ impl StateStore {
         check_epoch(&record, epoch, fence)?;
         tx.execute(
             "UPDATE gateway_resources SET effect_state='blocked' WHERE resource_id=?1",
-            [id],
+            [id]
         )?;
         let result = read_resource(&tx, id)?.ok_or(StateError::EffectConflict)?;
         tx.commit()?;
@@ -282,7 +282,7 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         new_epoch: u64,
-        new_fence: u64,
+        new_fence: u64
     ) -> Result<GatewayResourceRecord, StateError> {
         let tx = self
             .connection
@@ -307,7 +307,7 @@ impl StateStore {
     }
     pub fn get_gateway_admission(
         &self,
-        id: &str,
+        id: &str
     ) -> Result<Option<GatewayAdmissionRecord>, StateError> {
         read_admission(&self.connection, id)
     }
@@ -315,7 +315,7 @@ impl StateStore {
         &mut self,
         binding: &GatewayAdmissionBinding,
         epoch: u64,
-        fence: u64,
+        fence: u64
     ) -> Result<GatewayAdmissionRecord, StateError> {
         if ![
             &binding.resource_id,
@@ -323,7 +323,7 @@ impl StateStore {
             &binding.native_run_id,
             &binding.native_snapshot_id,
             &binding.capture_id,
-            &binding.owner,
+            &binding.owner
         ]
         .into_iter()
         .all(|v| is_identifier(v))
@@ -340,7 +340,7 @@ impl StateStore {
             "source_bindings",
             "secret_refs",
             "security_policy_revision",
-            "verification",
+            "verification"
         ];
         if policy.len() != fields.len()
             || fields.iter().any(|field| !policy.contains_key(*field))
@@ -414,7 +414,7 @@ impl StateStore {
                 "verified".into(),
                 binding.capture_id.clone(),
                 binding.manifest_digest.clone(),
-                Some(binding.native_snapshot_id.clone()),
+                Some(binding.native_snapshot_id.clone())
             ))
         {
             return Err(StateError::EffectConflict);
@@ -430,7 +430,7 @@ impl StateStore {
         &mut self,
         id: &str,
         epoch: u64,
-        fence: u64,
+        fence: u64
     ) -> Result<GatewayExecutionRecord, StateError> {
         self.start_gateway_execution_inner(id, epoch, fence, None)
     }
@@ -442,7 +442,7 @@ impl StateStore {
         fence: u64,
         binding: &crate::volume_budget::GrowthBinding,
         capacity: u64,
-        available: u64,
+        available: u64
     ) -> Result<GatewayExecutionRecord, StateError> {
         self.start_gateway_execution_inner(id, epoch, fence, Some((binding, capacity, available)))
     }
@@ -451,7 +451,7 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64,
-        growth: Option<(&crate::volume_budget::GrowthBinding, u64, u64)>,
+        growth: Option<(&crate::volume_budget::GrowthBinding, u64, u64)>
     ) -> Result<GatewayExecutionRecord, StateError> {
         let tx = self
             .connection
@@ -471,7 +471,7 @@ impl StateStore {
         let ordinal = match last {
             None => 1,
             Some((n, state)) if state == "proven_unpublished" && n < 3 => n + 1,
-            _ => return Err(StateError::EffectConflict),
+            _ => return Err(StateError::EffectConflict)
         };
         if let Some((binding, _, _)) = growth
             && (binding.operation_kind != "copy"
@@ -498,7 +498,7 @@ impl StateStore {
         ordinal: u32,
         epoch: u64,
         fence: u64,
-        identity: &crate::worker_identity::WorkerIdentity,
+        identity: &crate::worker_identity::WorkerIdentity
     ) -> Result<GatewayExecutionRecord, StateError> {
         let encoded = serde_json::to_string(identity)?;
         if encoded.len() > 16384 {
@@ -535,7 +535,7 @@ impl StateStore {
         id: &str,
         ordinal: u32,
         epoch: u64,
-        fence: u64,
+        fence: u64
     ) -> Result<GatewayExecutionRecord, StateError> {
         let tx = self
             .connection
@@ -569,7 +569,7 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         attempt: u32,
-        identity: &crate::worker_identity::WorkerIdentity,
+        identity: &crate::worker_identity::WorkerIdentity
     ) -> Result<GatewayExecutionRecord, StateError> {
         let encoded = serde_json::to_string(identity)?;
         if encoded.len() > 16384 || attempt == 0 {
@@ -613,7 +613,7 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         next: &str,
-        native: Option<&str>,
+        native: Option<&str>
     ) -> Result<GatewayExecutionRecord, StateError> {
         self.transition_gateway_execution_inner(id, ordinal, epoch, fence, next, native, None)
     }
@@ -627,7 +627,7 @@ impl StateStore {
         fence: u64,
         next: &str,
         native: Option<&str>,
-        binding: &crate::volume_budget::GrowthBinding,
+        binding: &crate::volume_budget::GrowthBinding
     ) -> Result<GatewayExecutionRecord, StateError> {
         if next != "proven_unpublished" || native.is_some() {
             return Err(StateError::InvalidInput);
@@ -639,7 +639,7 @@ impl StateStore {
             fence,
             next,
             native,
-            Some(binding),
+            Some(binding)
         )
     }
     #[allow(clippy::too_many_arguments)]
@@ -651,7 +651,7 @@ impl StateStore {
         fence: u64,
         next: &str,
         native: Option<&str>,
-        growth: Option<&crate::volume_budget::GrowthBinding>,
+        growth: Option<&crate::volume_budget::GrowthBinding>
     ) -> Result<GatewayExecutionRecord, StateError> {
         let tx = self
             .connection
@@ -695,7 +695,7 @@ impl StateStore {
             &read_admission(&tx, id)?
                 .ok_or(StateError::EffectConflict)?
                 .binding
-                .commit_key,
+                .commit_key
         )?;
         if next == "unknown" {
             tx.execute("UPDATE publication_intents SET effect_state='unknown' WHERE commit_key=?1 AND effect_state='admitted'",[&key])?;
@@ -717,7 +717,7 @@ impl StateStore {
         ordinal: u32,
         epoch: u64,
         fence: u64,
-        receipt: &Value,
+        receipt: &Value
     ) -> Result<Value, StateError> {
         self.record_gateway_receipt_inner(id, ordinal, epoch, fence, receipt, None)
     }
@@ -730,7 +730,7 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         receipt: &Value,
-        binding: &crate::volume_budget::GrowthBinding,
+        binding: &crate::volume_budget::GrowthBinding
     ) -> Result<Value, StateError> {
         self.record_gateway_receipt_inner(id, ordinal, epoch, fence, receipt, Some(binding))
     }
@@ -742,7 +742,7 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         receipt: &Value,
-        growth: Option<&crate::volume_budget::GrowthBinding>,
+        growth: Option<&crate::volume_budget::GrowthBinding>
     ) -> Result<Value, StateError> {
         crate::contracts::validate_record(receipt).map_err(|_| StateError::InvalidInput)?;
         let tx = self
@@ -765,7 +765,7 @@ impl StateStore {
         if old.effect_state == "verified" {
             let existing: Option<String> = tx.query_row(
                 "SELECT receipt FROM publication_intents WHERE commit_key=?1 AND effect_state='verified'",
-                [encode_canonical(&item.binding.commit_key)?], |row| row.get(0),
+                [encode_canonical(&item.binding.commit_key)?], |row| row.get(0)
             ).optional()?.flatten();
             let existing: Value =
                 serde_json::from_str(existing.as_deref().ok_or(StateError::EffectConflict)?)?;
@@ -812,7 +812,7 @@ impl StateStore {
                 "destination_config_revision",
                 "manifest_digest",
                 "policy_digest",
-                "source_view_id",
+                "source_view_id"
             ]
             .iter()
             .any(|field| receipt[*field] != binding[*field])
@@ -821,7 +821,7 @@ impl StateStore {
         }
         tx.execute(
             "UPDATE publication_intents SET effect_state='verified',receipt=?1 WHERE commit_key=?2",
-            params![serde_json::to_string(receipt)?, key],
+            params![serde_json::to_string(receipt)?, key]
         )?;
         tx.execute("UPDATE gateway_executions SET effect_state='verified' WHERE admission_id=?1 AND ordinal=?2",params![id,ordinal])?;
         if let Some(binding) = growth {
@@ -832,7 +832,7 @@ impl StateStore {
     }
     pub fn list_gateway_executions(
         &self,
-        id: &str,
+        id: &str
     ) -> Result<Vec<GatewayExecutionRecord>, StateError> {
         let mut result = Vec::new();
         for ordinal in 1..=3 {
@@ -846,7 +846,7 @@ impl StateStore {
         &self,
         resource_id: &str,
         after: &str,
-        limit: u32,
+        limit: u32
     ) -> Result<Vec<GatewayAdmissionRecord>, StateError> {
         if !(1..=1000).contains(&limit)
             || !is_identifier(resource_id)

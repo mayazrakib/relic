@@ -1,6 +1,6 @@
 use relic::state::{
     ArchiveStageBinding, CaptureBinding, ManifestArtifactBinding, PayloadArtifactBinding,
-    PayloadArtifactSeal, StateError, StateStore,
+    PayloadArtifactSeal, StateError, StateStore
 };
 
 fn get_digest(value: char) -> String {
@@ -15,7 +15,7 @@ fn get_capture() -> CaptureBinding {
         capture_id: "capture".into(),
         source_view_id: "view".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: get_digest('a'),
+        source_selection_digest: get_digest('a')
     }
 }
 
@@ -26,7 +26,7 @@ fn get_stage(id: &str) -> ArchiveStageBinding {
         payload_artifact_id: "payload".into(),
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     }
 }
 
@@ -38,7 +38,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
         relative_name: "artifact_manifest.sealed".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     };
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
@@ -50,7 +50,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
         relative_name: "payload_payload.sealed".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     };
     store.prepare_payload_artifact(&payload).unwrap();
     store
@@ -62,8 +62,8 @@ fn create_sealed_capture(store: &mut StateStore) {
                 manifest_digest: get_digest('c'),
                 manifest_entry_count: 2,
                 file_count: 1,
-                payload_bytes: 4,
-            },
+                payload_bytes: 4
+            }
         )
         .unwrap();
 }

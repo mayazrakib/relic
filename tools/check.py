@@ -15,7 +15,7 @@ def verify_envelope() -> None:
     memberships = Path("/proc/self/cgroup").read_text().splitlines()
     membership = next(
         (line[3:] for line in memberships if line.startswith("0::")),
-        None,
+        None
     )
 
     if membership is None:
@@ -38,7 +38,7 @@ def verify_envelope() -> None:
 
     print(
         f"Relic memory guard: memory.max={maximum}, memory.high={high}, memory.swap.max={swap}",
-        flush=True,
+        flush=True
     )
 
 
@@ -80,7 +80,7 @@ def run_check(arguments: list[str]) -> int:
     if is_inside:
         os.execv(
             cargo,
-            [cargo, *arguments],
+            [cargo, *arguments]
         )
 
     systemd_run = shutil.which("systemd-run")
@@ -109,7 +109,7 @@ def run_check(arguments: list[str]) -> int:
         "--setenv=RUST_TEST_THREADS=1",
         "--setenv=RAYON_NUM_THREADS=1",
         "--setenv=GOMAXPROCS=1",
-        "--setenv=GOMEMLIMIT=128MiB",
+        "--setenv=GOMEMLIMIT=128MiB"
     ]
 
     for name in ("RELIC_TEST_RESTIC", "RELIC_TEST_RUSTIC"):
@@ -120,7 +120,7 @@ def run_check(arguments: list[str]) -> int:
 
     return subprocess.call(
         command,
-        cwd=root,
+        cwd=root
     )
 
 
@@ -130,6 +130,6 @@ if __name__ == "__main__":
     except (OSError, RuntimeError, ValueError) as error:
         print(
             f"Relic memory guard: {error}",
-            file=sys.stderr,
+            file=sys.stderr
         )
         sys.exit(2)

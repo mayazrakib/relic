@@ -3,7 +3,7 @@ use chrono_tz::Australia::Sydney;
 use relic::identity::{JobId, TriggerId};
 use relic::scheduler::{
     CalendarProjection, CronSchedule, FoldPolicy, GapPolicy, MissedPolicy, ScheduleError,
-    select_catch_up,
+    select_catch_up
 };
 
 fn date(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> chrono::NaiveDateTime {
@@ -21,7 +21,7 @@ fn projector() -> CalendarProjection {
         timezone: Sydney,
         timezone_database_version: "test".into(),
         gap_policy: GapPolicy::FIRST_VALID,
-        fold_policy: FoldPolicy::FIRST,
+        fold_policy: FoldPolicy::FIRST
     }
 }
 
@@ -62,7 +62,7 @@ fn sydney_fold_and_catch_up() {
             date(2026, 4, 5, 2, 0),
             date(2026, 4, 5, 3, 0),
             60,
-            10,
+            10
         )
         .unwrap();
     assert_eq!(results.len(), 2);
@@ -77,7 +77,7 @@ fn sydney_fold_and_catch_up() {
         results[1].intended_utc_instant,
         Duration::hours(24),
         10,
-        MissedPolicy::RUN_LATEST,
+        MissedPolicy::RUN_LATEST
     )
     .unwrap();
     assert_eq!(selected.selected, vec![results[1].clone()]);
@@ -125,7 +125,7 @@ fn limits_and_fold_choices_are_explicit() {
         results[0].intended_utc_instant + Duration::hours(25),
         Duration::hours(24),
         10,
-        MissedPolicy::RUN_ALL_BOUNDED,
+        MissedPolicy::RUN_ALL_BOUNDED
     )
     .unwrap();
     assert!(selected.selected.is_empty());

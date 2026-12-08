@@ -7,7 +7,7 @@ use std::sync::Arc;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use relic::archive_source::{
-    ArchiveSourceLimits, FrozenArchiveEntry, FrozenArchiveSource, encrypt_archive_file,
+    ArchiveSourceLimits, FrozenArchiveEntry, FrozenArchiveSource, encrypt_archive_file
 };
 use relic::encrypted_spool::SpoolLimits;
 use relic::manifest::{ManifestEntry, MetadataValue};
@@ -16,7 +16,7 @@ use relic::state::CaptureBinding;
 use rustic_backend::BackendOptions;
 use rustic_core::{
     BackupOptions, ConfigOptions, Credentials, KeyOptions, ParentOptions, ReadSource,
-    ReadSourceOpen, Repository, RepositoryOptions, SnapshotOptions,
+    ReadSourceOpen, Repository, RepositoryOptions, SnapshotOptions
 };
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
@@ -29,7 +29,7 @@ fn get_binding() -> CaptureBinding {
         capture_id: "capture_1".into(),
         source_view_id: "view_1".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: format!("sha256:{}", "a".repeat(64)),
+        source_selection_digest: format!("sha256:{}", "a".repeat(64))
     }
 }
 
@@ -51,7 +51,7 @@ fn create_file_entry(path: &[&str], bytes: &[u8]) -> ManifestEntry {
                 .collect::<String>()
         )),
         link_target_base64url: None,
-        metadata: Vec::new(),
+        metadata: Vec::new()
     }
 }
 
@@ -60,14 +60,14 @@ fn get_limits() -> ArchiveSourceLimits {
         max_entries: 32,
         max_file_bytes: 4096,
         max_ciphertext_bytes: 8192,
-        max_metadata_bytes: 8192,
+        max_metadata_bytes: 8192
     }
 }
 
 fn get_spool_limits() -> SpoolLimits {
     SpoolLimits {
         plaintext_bytes: 4096,
-        ciphertext_bytes: 8192,
+        ciphertext_bytes: 8192
     }
 }
 
@@ -79,12 +79,12 @@ fn create_frozen_entry(bytes: &[u8], key: &Zeroizing<[u8; 32]>) -> FrozenArchive
         &mut Cursor::new(bytes),
         key,
         get_spool_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     FrozenArchiveEntry {
         entry,
-        ciphertext: Some(ciphertext),
+        ciphertext: Some(ciphertext)
     }
 }
 
@@ -96,7 +96,7 @@ fn yields_hierarchy_and_authenticated_frozen_file() {
         &get_binding(),
         &key,
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     let mut entries = source.entries();
@@ -140,7 +140,7 @@ fn rejects_invalid_entries_quotas_and_content() {
     bad.metadata.push(MetadataValue {
         namespace: "unix".into(),
         name: "mode".into(),
-        value_base64url: "NjQ0".into(),
+        value_base64url: "NjQ0".into()
     });
     assert!(
         encrypt_archive_file(
@@ -168,7 +168,7 @@ fn rejects_invalid_entries_quotas_and_content() {
     let one = create_frozen_entry(b"content", &key);
     let two = FrozenArchiveEntry {
         entry: one.entry.clone(),
-        ciphertext: one.ciphertext.clone(),
+        ciphertext: one.ciphertext.clone()
     };
     assert!(
         FrozenArchiveSource::new(
@@ -215,7 +215,7 @@ fn rejects_wrong_key_tampering_and_cancel() {
         &get_binding(),
         &other,
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     let mut reader = source
@@ -238,7 +238,7 @@ fn rejects_wrong_key_tampering_and_cancel() {
         &get_binding(),
         &key,
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     let mut reader = source
@@ -280,7 +280,7 @@ fn rustic_can_publish_staging_snapshot_after_source_read_failure() {
         .init(
             &credentials,
             &KeyOptions::default(),
-            &ConfigOptions::default(),
+            &ConfigOptions::default()
         )
         .unwrap()
         .to_indexed_ids()
@@ -296,7 +296,7 @@ fn rustic_can_publish_staging_snapshot_after_source_read_failure() {
         &get_binding(),
         &key,
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     let mut backup_options = BackupOptions::default();
@@ -306,7 +306,7 @@ fn rustic_can_publish_staging_snapshot_after_source_read_failure() {
         &backup_options,
         &source,
         snapshot,
-        &[PathBuf::from("sources")],
+        &[PathBuf::from("sources")]
     );
     assert!(
         result.is_ok(),

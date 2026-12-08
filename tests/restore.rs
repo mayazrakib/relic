@@ -41,7 +41,7 @@ fn traverses_and_creates_only_bounded_directories() {
     let root = File::open(temporary.path()).unwrap();
     let components = [
         RestoreName::new(b"first").unwrap(),
-        RestoreName::new(b"second").unwrap(),
+        RestoreName::new(b"second").unwrap()
     ];
     let nested = open_restore_directory(&root, &components, true, || false).unwrap();
     let name = RestoreName::new(b"file").unwrap();
@@ -52,7 +52,7 @@ fn traverses_and_creates_only_bounded_directories() {
         6,
         digest(b"nested"),
         6,
-        || false,
+        || false
     )
     .unwrap();
     assert_eq!(
@@ -87,7 +87,7 @@ fn rejects_symlink_directory_component() {
     let root = File::open(temporary.path()).unwrap();
     let components = [
         RestoreName::new(b"link").unwrap(),
-        RestoreName::new(b"child").unwrap(),
+        RestoreName::new(b"child").unwrap()
     ];
     assert!(open_restore_directory(&root, &components, true, || false).is_err());
     assert!(!outside.path().join("child").exists());
@@ -106,7 +106,7 @@ fn verifies_content_and_publishes_without_replacing() {
         bytes.len() as u64,
         digest(&bytes),
         bytes.len() as u64,
-        || false,
+        || false
     )
     .unwrap();
     let target = temporary.path().join("item");
@@ -122,7 +122,7 @@ fn verifies_content_and_publishes_without_replacing() {
         7,
         digest(b"changed"),
         7,
-        || false,
+        || false
     );
     assert!(
         matches!(result, Err(RestoreError::IO(error)) if error.kind() == std::io::ErrorKind::AlreadyExists)
@@ -138,7 +138,7 @@ fn rejects_links_and_parent_traversal() {
     fs::write(outside.path().join("original"), b"original").unwrap();
     symlink(
         outside.path().join("original"),
-        temporary.path().join("final"),
+        temporary.path().join("final")
     )
     .unwrap();
     symlink(outside.path(), temporary.path().join("parent")).unwrap();
@@ -151,7 +151,7 @@ fn rejects_links_and_parent_traversal() {
         3,
         digest(b"new"),
         3,
-        || false,
+        || false
     );
     assert!(
         matches!(result, Err(RestoreError::IO(error)) if error.kind() == std::io::ErrorKind::AlreadyExists)
@@ -183,7 +183,7 @@ fn pinned_handle_is_not_redirected_by_path_replacement() {
         4,
         digest(b"data"),
         4,
-        || false,
+        || false
     )
     .unwrap();
     assert_eq!(fs::read(moved.join("item")).unwrap(), b"data");
@@ -196,7 +196,7 @@ fn staging_path_replacement_cannot_redirect_published_content() {
         parent: &'a Path,
         outside: &'a Path,
         is_replaced: bool,
-        bytes: Cursor<&'static [u8]>,
+        bytes: Cursor<&'static [u8]>
     }
 
     impl Read for ReplacingReader<'_> {
@@ -222,7 +222,7 @@ fn staging_path_replacement_cannot_redirect_published_content() {
         parent: temporary.path(),
         outside: outside.path(),
         is_replaced: false,
-        bytes: Cursor::new(b"verified".as_slice()),
+        bytes: Cursor::new(b"verified".as_slice())
     };
     let result = restore_file(
         &directory,
@@ -231,7 +231,7 @@ fn staging_path_replacement_cannot_redirect_published_content() {
         8,
         digest(b"verified"),
         8,
-        || false,
+        || false
     );
     assert!(matches!(result, Err(RestoreError::OUTCOME_UNKNOWN(_))));
     assert_eq!(
@@ -258,7 +258,7 @@ fn cleans_up_failed_or_cancelled_staging() {
         3,
         digest(b"wrong"),
         3,
-        || false,
+        || false
     );
     assert!(matches!(result, Err(RestoreError::DIGEST_MISMATCH)));
     let result = restore_file(
@@ -268,7 +268,7 @@ fn cleans_up_failed_or_cancelled_staging() {
         4,
         digest(b"abc"),
         4,
-        || false,
+        || false
     );
     assert!(matches!(result, Err(RestoreError::SIZE_MISMATCH)));
     let result = restore_file(
@@ -278,7 +278,7 @@ fn cleans_up_failed_or_cancelled_staging() {
         3,
         digest(b"abc"),
         2,
-        || false,
+        || false
     );
     assert!(matches!(result, Err(RestoreError::BUDGET_EXCEEDED)));
     let calls = Cell::new(0);
@@ -292,7 +292,7 @@ fn cleans_up_failed_or_cancelled_staging() {
         || {
             calls.set(calls.get() + 1);
             calls.get() >= 3
-        },
+        }
     );
     assert!(matches!(result, Err(RestoreError::CANCELLED)));
     assert!(!temporary.path().join("item").exists());

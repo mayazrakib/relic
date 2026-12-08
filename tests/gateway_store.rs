@@ -14,7 +14,7 @@ struct Fixture {
     directory: tempfile::TempDir,
     state: StateStore,
     store: LocalGatewayStore,
-    binding: GatewayResourceBinding,
+    binding: GatewayResourceBinding
 }
 fn get_endpoint(path: &Path) -> LocalEndpoint {
     let metadata = fs::metadata(path).unwrap();
@@ -22,8 +22,8 @@ fn get_endpoint(path: &Path) -> LocalEndpoint {
         path,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap()
 }
@@ -41,13 +41,13 @@ fn create_fixture() -> Fixture {
         authority_id: "authority".into(),
         storage_endpoint_id: "endpoint".into(),
         storage_identity: store.storage_identity().into(),
-        repository_key_ref: "target_key".into(),
+        repository_key_ref: "target_key".into()
     };
     Fixture {
         directory,
         state,
         store,
-        binding,
+        binding
     }
 }
 fn get_limits() -> WorkerLimits {
@@ -57,7 +57,7 @@ fn get_limits() -> WorkerLimits {
         max_tasks: 16,
         max_open_files: 64,
         max_runtime: Duration::from_secs(60),
-        max_output_bytes: 16388,
+        max_output_bytes: 16388
     }
 }
 #[test]
@@ -124,9 +124,9 @@ fn gateway_preparation_respects_registered_physical_roots() {
         &[PhysicalRootClaim {
             kind: PhysicalRootKind::STAGING,
             owner_id: "staging_endpoint",
-            endpoint: &staging_endpoint,
+            endpoint: &staging_endpoint
         }],
-        &guard,
+        &guard
     )
     .unwrap();
 
@@ -140,7 +140,7 @@ fn gateway_preparation_respects_registered_physical_roots() {
     for (id, path) in [
         ("nested_gateway", &nested),
         ("state_gateway", &state_path),
-        ("staging_gateway", &staging_nested),
+        ("staging_gateway", &staging_nested)
     ] {
         let store = LocalGatewayStore::new(get_endpoint(path), path, "endpoint").unwrap();
         let binding = GatewayResourceBinding {
@@ -148,7 +148,7 @@ fn gateway_preparation_respects_registered_physical_roots() {
             authority_id: "authority".into(),
             storage_endpoint_id: "endpoint".into(),
             storage_identity: store.storage_identity().into(),
-            repository_key_ref: "target_key".into(),
+            repository_key_ref: "target_key".into()
         };
         assert!(store.prepare(&mut fixture.state, &binding, &guard).is_err());
         assert!(fixture.state.get_gateway_resource(id).unwrap().is_none());
@@ -165,7 +165,7 @@ fn gateway_preparation_respects_registered_physical_roots() {
         authority_id: "authority".into(),
         storage_endpoint_id: "endpoint".into(),
         storage_identity: store.storage_identity().into(),
-        repository_key_ref: "target_key".into(),
+        repository_key_ref: "target_key".into()
     };
     assert_eq!(
         store
@@ -240,7 +240,7 @@ fn wrong_key_and_cancellation_do_not_record_initialization_attempts() {
         repository_max_bytes: 32 * 1024 * 1024,
         worker_limits: get_limits(),
         job: &job,
-        guard: &guard,
+        guard: &guard
     };
     assert!(matches!(
         fixture
@@ -273,7 +273,7 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
         directory,
         mut state,
         store,
-        binding,
+        binding
     } = create_fixture();
     let guard = StageGuard::default();
     store.prepare(&mut state, &binding, &guard).unwrap();
@@ -289,7 +289,7 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
         repository_max_bytes: 32 * 1024 * 1024,
         worker_limits: get_limits(),
         job: &job,
-        guard: &guard,
+        guard: &guard
     };
     let resource = store.initialize(&mut state, "resource", &context).unwrap();
     assert_eq!(resource.effect_state, "ready");
@@ -350,7 +350,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         directory,
         mut state,
         store,
-        binding,
+        binding
     } = create_fixture();
     let guard = StageGuard::default();
     store.prepare(&mut state, &binding, &guard).unwrap();
@@ -361,9 +361,9 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         &[PhysicalRootClaim {
             kind: PhysicalRootKind::EXECUTABLE,
             owner_id: "gateway_worker_binary",
-            endpoint: &executable_endpoint,
+            endpoint: &executable_endpoint
         }],
-        &guard,
+        &guard
     )
     .unwrap();
     let scratch = get_endpoint(&directory.path().join("target/.relic-scratch"));
@@ -380,8 +380,8 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
                 scratch.identity().inode
             ),
             volume_identity: format!("unix:{}", scratch.identity().device),
-            max_bytes: 8 * 1024 * 1024,
-        },
+            max_bytes: 8 * 1024 * 1024
+        }
     )
     .unwrap();
     drop(scratch);
@@ -397,7 +397,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         ),
         receiver_epoch: 1,
         fence_generation: 1,
-        max_bytes: 32 * 1024 * 1024,
+        max_bytes: 32 * 1024 * 1024
     };
     state
         .start_gateway_initialization_with_growth(
@@ -406,7 +406,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
             1,
             &growth,
             16 * 1024 * 1024 * 1024,
-            16 * 1024 * 1024 * 1024,
+            16 * 1024 * 1024 * 1024
         )
         .unwrap();
     let target = directory.path().join("target");
@@ -429,7 +429,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
             max_tasks: 16,
             max_open_files: 32,
             max_runtime: Duration::from_secs(30),
-            max_output_bytes: 4096,
+            max_output_bytes: 4096
         };
         execute_worker_recorded(
             &script,
@@ -445,7 +445,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
                     .unwrap();
                 bound_tx.send(()).unwrap();
                 Ok(())
-            },
+            }
         )
     });
     bound_rx.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -464,7 +464,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         repository_max_bytes: 32 * 1024 * 1024,
         worker_limits: get_limits(),
         job: &job,
-        guard: &guard,
+        guard: &guard
     };
     // The orphan made no repository; inspection fails closed after quiescing it.
     let result = store.reconcile_initialization(&mut state, "resource", &context);

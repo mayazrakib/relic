@@ -16,7 +16,7 @@ const MIN_FREE_RESERVE: u64 = 512 * 1024 * 1024;
 #[derive(Clone, Debug)]
 pub struct ScopeEvidence {
     pub domain: String,
-    pub components: Vec<String>,
+    pub components: Vec<String>
 }
 
 #[derive(Clone, Debug)]
@@ -25,7 +25,7 @@ pub struct GrantEvidence {
     pub endpoint_id: EndpointId,
     pub can_read: bool,
     pub can_write: bool,
-    pub is_revoked: bool,
+    pub is_revoked: bool
 }
 
 #[derive(Clone, Debug)]
@@ -42,7 +42,7 @@ pub struct EndpointEvidence {
     pub verification: BTreeSet<String>,
     pub can_enforce_budget: bool,
     pub minimum_memory_bytes: u64,
-    pub minimum_spool_bytes: u64,
+    pub minimum_spool_bytes: u64
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -52,13 +52,13 @@ pub struct SourceId(pub String);
 pub struct SourceEvidence {
     pub source_id: SourceId,
     pub endpoint: EndpointEvidence,
-    pub resolved_snapshot_id: Option<String>,
+    pub resolved_snapshot_id: Option<String>
 }
 
 #[derive(Clone, Debug)]
 pub struct DestinationEvidence {
     pub destination_id: DestinationId,
-    pub endpoint: EndpointEvidence,
+    pub endpoint: EndpointEvidence
 }
 
 #[derive(Clone, Debug)]
@@ -76,14 +76,14 @@ pub struct PreflightEvidence {
     pub hard_budget: Demand,
     pub available_parallelism: usize,
     pub spool_available_bytes: u64,
-    pub spool_capacity_bytes: u64,
+    pub spool_capacity_bytes: u64
 }
 
 #[derive(Clone, Debug)]
 pub struct DestinationPolicy {
     pub destination_id: DestinationId,
     pub binding: Value,
-    pub digest: String,
+    pub digest: String
 }
 
 #[derive(Clone, Debug)]
@@ -94,7 +94,7 @@ pub struct ExecutionPlan {
     pub resolved_snapshots: Vec<(SourceId, String)>,
     pub requested_budget: Demand,
     pub job: Value,
-    pub evidence: PreflightEvidence,
+    pub evidence: PreflightEvidence
 }
 
 #[allow(non_camel_case_types)]
@@ -106,7 +106,7 @@ pub enum PlanError {
     UNSUPPORTED_CAPABILITY,
     OVERLAP,
     RESOURCE_EXHAUSTED,
-    IDENTITY_ERROR,
+    IDENTITY_ERROR
 }
 
 impl fmt::Display for PlanError {
@@ -118,7 +118,7 @@ impl fmt::Display for PlanError {
             Self::UNSUPPORTED_CAPABILITY => "required capability is unavailable",
             Self::OVERLAP => "source and destination scopes overlap",
             Self::RESOURCE_EXHAUSTED => "requested resources exceed available capacity",
-            Self::IDENTITY_ERROR => "policy digest could not be produced",
+            Self::IDENTITY_ERROR => "policy digest could not be produced"
         })
     }
 }
@@ -171,7 +171,7 @@ fn check_endpoint(
     node: &NodeId,
     is_source: bool,
     method: &str,
-    metadata: &BTreeSet<String>,
+    metadata: &BTreeSet<String>
 ) -> Result<(), PlanError> {
     if !is_id(&endpoint.alias.0)
         || !is_id(&endpoint.identity.0)
@@ -279,7 +279,7 @@ pub fn plan_job(job: &Value, evidence: &PreflightEvidence) -> Result<ExecutionPl
         "balanced" => ResourceClass::BALANCED,
         "low" => ResourceClass::LOW,
         "throughput" => return Err(PlanError::UNSUPPORTED_CAPABILITY),
-        _ => return Err(PlanError::INVALID_INPUT),
+        _ => return Err(PlanError::INVALID_INPUT)
     };
     let class_caps = ResourceCaps::for_class(class, evidence.available_parallelism);
     if !fits_budget(budget, class_caps.global) || !fits_budget(budget, class_caps.job) {
@@ -378,13 +378,13 @@ pub fn plan_job(job: &Value, evidence: &PreflightEvidence) -> Result<ExecutionPl
             &evidence.node_id,
             true,
             method,
-            &evidence.required_metadata,
+            &evidence.required_metadata
         )?;
         let required = match job["consistency"]["policy"].as_str() {
             Some("require_application_consistent") => "application_consistent",
             Some("require_snapshot") => "snapshot",
             Some("prefer_snapshot") | Some("best_effort") => "best_effort",
-            _ => return Err(PlanError::INVALID_INPUT),
+            _ => return Err(PlanError::INVALID_INPUT)
         };
         let consistency = &selected.endpoint.consistency;
         let has_consistency = consistency.contains(required)
@@ -439,7 +439,7 @@ pub fn plan_job(job: &Value, evidence: &PreflightEvidence) -> Result<ExecutionPl
             &evidence.node_id,
             false,
             method,
-            &evidence.required_metadata,
+            &evidence.required_metadata
         )?;
         if !selected.endpoint.verification.contains(publication) {
             return Err(PlanError::UNSUPPORTED_CAPABILITY);
@@ -472,7 +472,7 @@ pub fn plan_job(job: &Value, evidence: &PreflightEvidence) -> Result<ExecutionPl
         policies.push(DestinationPolicy {
             destination_id: DestinationId(id.to_owned()),
             binding,
-            digest,
+            digest
         });
     }
     Ok(ExecutionPlan {
@@ -482,6 +482,6 @@ pub fn plan_job(job: &Value, evidence: &PreflightEvidence) -> Result<ExecutionPl
         resolved_snapshots: snapshots,
         requested_budget: evidence.requested_budget,
         job: job.clone(),
-        evidence: evidence.clone(),
+        evidence: evidence.clone()
     })
 }

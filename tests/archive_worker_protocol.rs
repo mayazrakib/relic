@@ -5,7 +5,7 @@ use std::io::Cursor;
 use relic::archive_disk::ArchiveDiskLimits;
 use relic::archive_worker::{
     ArchiveWorkerOperation, ArchiveWorkerReport, ArchiveWorkerRequest, WorkerDirectoryIdentity,
-    read_request, write_report,
+    read_request, write_report
 };
 use relic::state::ArchiveStageBinding;
 
@@ -18,12 +18,12 @@ fn get_request() -> ArchiveWorkerRequest {
         scratch_dir: "/scratch".into(),
         scratch_identity: WorkerDirectoryIdentity {
             device: 1,
-            inode: 3,
+            inode: 3
         },
         owner_lock: "/owner.lock".into(),
         owner_lock_identity: WorkerDirectoryIdentity {
             device: 1,
-            inode: 4,
+            inode: 4
         },
         repository_max_bytes: 16 * 1024 * 1024,
         state_dir: "/state".into(),
@@ -35,22 +35,22 @@ fn get_request() -> ArchiveWorkerRequest {
             payload_artifact_id: "payload_1".into(),
             storage_endpoint_id: "disk".into(),
             storage_identity: "unix:1:2".into(),
-            key_ref: "key_1".into(),
+            key_ref: "key_1".into()
         },
         archive_key: [7; 32],
         source_limits: ArchiveDiskLimits {
             max_entries: 20,
             max_file_bytes: 1024,
             max_ciphertext_bytes: 4096,
-            max_catalog_bytes: 4096,
+            max_catalog_bytes: 4096
         },
         repository_identity: WorkerDirectoryIdentity {
             device: 1,
-            inode: 2,
+            inode: 2
         },
         repository_password: "test-only-password".into(),
         memory_max_bytes: 1024 * 1024 * 1024,
-        timeout_seconds: 30,
+        timeout_seconds: 30
     }
 }
 
@@ -104,7 +104,7 @@ fn writes_length_framed_bounded_report() {
         manifest_digest: "sha256:example".into(),
         entry_count: 2,
         file_count: 1,
-        payload_bytes: 4,
+        payload_bytes: 4
     };
     let mut bytes = Vec::new();
     write_report(&mut bytes, &report).unwrap();

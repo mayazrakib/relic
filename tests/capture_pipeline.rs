@@ -32,7 +32,7 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
                 streams: 1,
                 ..Demand::default()
             },
-            &guard,
+            &guard
         )
         .unwrap();
     let state_path = temporary.path().join("state");
@@ -56,9 +56,9 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         consistency: publication["consistency"].as_str().unwrap().into(),
         source_selection_digest: hash_domain(
             "relic/source-selection/v1",
-            &policy["source_bindings"],
+            &policy["source_bindings"]
         )
-        .unwrap(),
+        .unwrap()
     };
     store.bind_capture(&binding).unwrap();
     assert!(matches!(
@@ -70,8 +70,8 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         SpoolLimits {
             max_entries: 10,
             max_frame_bytes: 1024 * 1024,
-            max_spool_bytes: 1024 * 1024,
-        },
+            max_spool_bytes: 1024 * 1024
+        }
     )
     .unwrap();
     let entry: ManifestEntry =
@@ -89,7 +89,7 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
     let key = Zeroizing::new([19_u8; 32]);
     let limits = relic::encrypted_spool::SpoolLimits {
         plaintext_bytes: 1024 * 1024,
-        ciphertext_bytes: 2 * 1024 * 1024,
+        ciphertext_bytes: 2 * 1024 * 1024
     };
     let sealed = seal_manifest(&spool, &binding, &mut artifact_file, &key, limits, &guard).unwrap();
     artifact_file.sync_all().unwrap();
@@ -101,7 +101,7 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         &key,
         limits,
         &guard,
-        &sealed.digest,
+        &sealed.digest
     )
     .unwrap();
     assert_eq!(verified, sealed);

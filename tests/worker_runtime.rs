@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use relic::resources::StageGuard;
 use relic::worker_runtime::{
-    WorkerError, WorkerLimits, WorkerStopReason, execute_worker, verify_worker_envelope,
+    WorkerError, WorkerLimits, WorkerStopReason, execute_worker, verify_worker_envelope
 };
 
 fn get_limits() -> WorkerLimits {
@@ -17,7 +17,7 @@ fn get_limits() -> WorkerLimits {
         max_tasks: 16,
         max_open_files: 32,
         max_runtime: Duration::from_secs(5),
-        max_output_bytes: 4096,
+        max_output_bytes: 4096
     }
 }
 
@@ -70,7 +70,7 @@ fn contains_child_below_the_verified_parent_and_closes_secret_input() {
     let directory = tempfile::tempdir().unwrap();
     let script = create_script(
         directory.path(),
-        "from pathlib import Path\nimport sys\nmember=next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))\nroot=Path('/sys/fs/cgroup')/member.lstrip('/')\nassert root.name.startswith('worker_')\nassert (root/'memory.max').read_text().strip()=='33554432'\nassert (root/'memory.swap.max').read_text().strip()=='0'\nassert (root.parent/'memory.max').read_text().strip()=='1073741824'\nassert (root.parent/'memory.high').read_text().strip()=='805306368'\nassert sys.stdin.buffer.read()==b'bounded private input'\nimport resource\nassert resource.getrlimit(resource.RLIMIT_CORE)==(0,0)\nassert (root/'cpu.max').read_text().strip()=='100000 100000'\nstatus=Path('/proc/self/status').read_text()\nassert 'NoNewPrivs:\t1' in status\nassert all(int(line.split()[1],16)==0 for line in status.splitlines() if line.startswith(('CapEff:','CapPrm:','CapAmb:')))\nsys.stdout.buffer.write(b'verified')",
+        "from pathlib import Path\nimport sys\nmember=next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))\nroot=Path('/sys/fs/cgroup')/member.lstrip('/')\nassert root.name.startswith('worker_')\nassert (root/'memory.max').read_text().strip()=='33554432'\nassert (root/'memory.swap.max').read_text().strip()=='0'\nassert (root.parent/'memory.max').read_text().strip()=='1073741824'\nassert (root.parent/'memory.high').read_text().strip()=='805306368'\nassert sys.stdin.buffer.read()==b'bounded private input'\nimport resource\nassert resource.getrlimit(resource.RLIMIT_CORE)==(0,0)\nassert (root/'cpu.max').read_text().strip()=='100000 100000'\nstatus=Path('/proc/self/status').read_text()\nassert 'NoNewPrivs:\t1' in status\nassert all(int(line.split()[1],16)==0 for line in status.splitlines() if line.startswith(('CapEff:','CapPrm:','CapAmb:')))\nsys.stdout.buffer.write(b'verified')"
     );
     let output = execute_worker(
         &script,
@@ -78,7 +78,7 @@ fn contains_child_below_the_verified_parent_and_closes_secret_input() {
         &[],
         &[],
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     assert_eq!(output.stdout, b"verified");
@@ -94,7 +94,7 @@ fn kills_descendants_holding_pipes_without_waiting_for_eof() {
     let directory = tempfile::tempdir().unwrap();
     let script = create_script(
         directory.path(),
-        "import os,time\nif os.fork()==0:\n    time.sleep(30)\nelse:\n    os._exit(0)",
+        "import os,time\nif os.fork()==0:\n    time.sleep(30)\nelse:\n    os._exit(0)"
     );
     let started = Instant::now();
     let result = execute_worker(&script, b"", &[], &[], get_limits(), &StageGuard::default());
@@ -110,7 +110,7 @@ fn bounds_output_and_never_blocks_writing_to_an_unread_pipe() {
     let directory = tempfile::tempdir().unwrap();
     let script = create_script(
         directory.path(),
-        "import sys\nwhile True:\n    sys.stdout.buffer.write(b'x'*4096)\n    sys.stdout.buffer.flush()",
+        "import sys\nwhile True:\n    sys.stdout.buffer.write(b'x'*4096)\n    sys.stdout.buffer.flush()"
     );
     assert!(
         matches!(execute_worker(&script, b"", &[], &[], get_limits(), &StageGuard::default()), Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason==WorkerStopReason::OUTPUT_LIMIT)
@@ -129,7 +129,7 @@ fn enforces_physical_memory_and_parent_driven_cancellation() {
     let directory = tempfile::tempdir().unwrap();
     let script = create_script(
         directory.path(),
-        "buffers=[]\nwhile True:\n    buffers.append(bytearray(1024*1024))",
+        "buffers=[]\nwhile True:\n    buffers.append(bytearray(1024*1024))"
     );
     let limits = WorkerLimits {
         memory_max_bytes: 16 * 1024 * 1024,
@@ -143,7 +143,7 @@ fn enforces_physical_memory_and_parent_driven_cancellation() {
         "{}",
         match &result {
             Err(error) => format!("{error:?}"),
-            Ok(_) => "unexpected success".into(),
+            Ok(_) => "unexpected success".into()
         }
     );
     let script = create_script(directory.path(), "import time\ntime.sleep(30)");
@@ -200,7 +200,7 @@ fn grants_repository_writes_while_preserving_readonly_sources() {
         std::slice::from_ref(&source),
         std::slice::from_ref(&repository),
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     assert_eq!(output.stdout, b"roles verified\n");
@@ -259,7 +259,7 @@ fn retains_recovery_handle_until_worker_termination_is_proved() {
             max_runtime: Duration::from_secs(1),
             ..get_limits()
         },
-        &StageGuard::default(),
+        &StageGuard::default()
     );
     let control = observer.join().unwrap();
     // Restore the kill control before any assertions, including a failing result assertion.

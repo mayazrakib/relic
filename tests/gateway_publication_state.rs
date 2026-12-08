@@ -11,7 +11,7 @@ fn get_resource() -> GatewayResourceBinding {
         authority_id: "authority".into(),
         storage_endpoint_id: "endpoint".into(),
         storage_identity: "unix:1:10".into(),
-        repository_key_ref: "key".into(),
+        repository_key_ref: "key".into()
     }
 }
 fn get_identity(inode: u64) -> WorkerIdentity {
@@ -22,7 +22,7 @@ fn get_identity(inode: u64) -> WorkerIdentity {
         group_path: format!("/scope/worker_{}", "a".repeat(32)),
         group_inode: inode,
         parent_path: "/scope".into(),
-        parent_inode: 2,
+        parent_inode: 2
     }
 }
 fn create_execution(path: &Path) -> StateStore {
@@ -41,7 +41,7 @@ fn get_scratch() -> StagingQuotaBinding {
         storage_endpoint_id: "endpoint".into(),
         storage_identity: "unix:1:12".into(),
         volume_identity: "unix:1".into(),
-        max_bytes: SCRATCH,
+        max_bytes: SCRATCH
     }
 }
 fn create_bound_scratch(store: &mut StateStore) {
@@ -173,7 +173,7 @@ fn schema_ten_bound_scratch_closes_inventory_until_trusted_inventory() {
             capture_id: "capture".into(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: format!("sha256:{}", "a".repeat(64)),
+            source_selection_digest: format!("sha256:{}", "a".repeat(64))
         })
         .unwrap();
     store
@@ -183,7 +183,7 @@ fn schema_ten_bound_scratch_closes_inventory_until_trusted_inventory() {
             storage_endpoint_id: "endpoint".into(),
             storage_identity: "unix:1:20".into(),
             relative_name: "artifact_manifest.sealed".into(),
-            key_ref: "key".into(),
+            key_ref: "key".into()
         })
         .unwrap();
     let legacy = StagingQuotaBinding {
@@ -192,7 +192,7 @@ fn schema_ten_bound_scratch_closes_inventory_until_trusted_inventory() {
         storage_endpoint_id: "endpoint".into(),
         storage_identity: "unix:1:20".into(),
         volume_identity: "unix:1".into(),
-        max_bytes: 99,
+        max_bytes: 99
     };
     store
         .reserve_staging_quota(&legacy, 4_000_000_000, 4_000_000_000)
@@ -213,7 +213,7 @@ fn schema_ten_bound_scratch_closes_inventory_until_trusted_inventory() {
          INSERT INTO staging_quota SELECT * FROM staging_quota_future;
          DROP TABLE staging_quota_future;
          CREATE INDEX staging_quota_volume ON staging_quota(volume_identity);
-         DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; ALTER TABLE native_runs DROP COLUMN worker_identity; ALTER TABLE native_runs DROP COLUMN operation_token; ALTER TABLE native_runs DROP COLUMN scope_protocol; PRAGMA user_version=10;",
+         DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; ALTER TABLE native_runs DROP COLUMN worker_identity; ALTER TABLE native_runs DROP COLUMN operation_token; ALTER TABLE native_runs DROP COLUMN scope_protocol; PRAGMA user_version=10;"
     ).unwrap();
     drop(db);
     let mut store = StateStore::open(&path).unwrap();

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rustic_core::{
-    ErrorKind, ReadSource, ReadSourceEntry, ReadSourceOpen, RusticError, RusticResult,
+    ErrorKind, ReadSource, ReadSourceEntry, ReadSourceOpen, RusticError, RusticResult
 };
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -36,7 +36,7 @@ pub enum ArchiveSourceError {
     LIMIT,
     CONTENT,
     RESOURCE,
-    IO,
+    IO
 }
 
 impl fmt::Display for ArchiveSourceError {
@@ -46,7 +46,7 @@ impl fmt::Display for ArchiveSourceError {
             Self::LIMIT => "frozen archive source capacity unavailable",
             Self::CONTENT => "frozen archive source content or authentication failed",
             Self::RESOURCE => "frozen archive source resource guard stopped the operation",
-            Self::IO => "frozen archive source I/O failed",
+            Self::IO => "frozen archive source I/O failed"
         })
     }
 }
@@ -58,25 +58,25 @@ pub struct ArchiveSourceLimits {
     pub max_entries: u64,
     pub max_file_bytes: u64,
     pub max_ciphertext_bytes: u64,
-    pub max_metadata_bytes: usize,
+    pub max_metadata_bytes: usize
 }
 
 pub struct FrozenArchiveEntry {
     pub entry: ManifestEntry,
-    pub ciphertext: Option<Arc<[u8]>>,
+    pub ciphertext: Option<Arc<[u8]>>
 }
 
 struct CatalogItem {
     path: PathBuf,
     is_directory: bool,
-    data: Option<FileData>,
+    data: Option<FileData>
 }
 
 struct FileData {
     ciphertext: Arc<[u8]>,
     context: [u8; 32],
     expected_bytes: u64,
-    expected_digest: [u8; 32],
+    expected_digest: [u8; 32]
 }
 
 pub struct FrozenArchiveSource {
@@ -84,7 +84,7 @@ pub struct FrozenArchiveSource {
     key: Arc<Zeroizing<[u8; 32]>>,
     guard: StageGuard,
     max_file_bytes: u64,
-    max_ciphertext_bytes: u64,
+    max_ciphertext_bytes: u64
 }
 
 fn check_limits(limits: ArchiveSourceLimits) -> Result<(), ArchiveSourceError> {
@@ -177,7 +177,7 @@ fn get_path(entry: &ManifestEntry) -> Result<PathBuf, ArchiveSourceError> {
 
 pub(crate) fn validate_entry(
     entry: &ManifestEntry,
-    binding: &CaptureBinding,
+    binding: &CaptureBinding
 ) -> Result<(PathBuf, usize), ArchiveSourceError> {
     validate_capture_binding(binding).map_err(|_| ArchiveSourceError::INVALID)?;
 
@@ -197,7 +197,7 @@ pub(crate) fn validate_entry(
             entry
                 .path
                 .iter()
-                .fold(0_usize, |total, value| total.saturating_add(value.len())),
+                .fold(0_usize, |total, value| total.saturating_add(value.len()))
         )
         .saturating_add(entry.size_bytes.as_ref().map_or(0, String::len))
         .saturating_add(entry.content_digest.as_ref().map_or(0, String::len));
@@ -210,7 +210,7 @@ pub(crate) fn validate_entry(
     let mut validator = ManifestValidator::new(&ManifestHeader {
         schema_version: 1,
         capture_id: binding.capture_id.clone(),
-        entry_count: "1".to_owned(),
+        entry_count: "1".to_owned()
     })
     .map_err(|_| ArchiveSourceError::INVALID)?;
     validator
@@ -224,7 +224,7 @@ pub(crate) fn validate_entry(
 
 fn get_context(
     entry: &ManifestEntry,
-    binding: &CaptureBinding,
+    binding: &CaptureBinding
 ) -> Result<[u8; 32], ArchiveSourceError> {
     let bytes = serde_jcs::to_vec(&(binding, entry)).map_err(|_| ArchiveSourceError::INVALID)?;
     let mut digest = Sha256::new();
@@ -234,7 +234,7 @@ fn get_context(
 }
 
 pub(crate) fn get_file_details(
-    entry: &ManifestEntry,
+    entry: &ManifestEntry
 ) -> Result<(u64, [u8; 32]), ArchiveSourceError> {
     let text = entry
         .size_bytes
@@ -278,7 +278,7 @@ struct CountingReader<'a, R> {
     source: &'a mut R,
     read_bytes: u64,
     max_bytes: u64,
-    digest: Sha256,
+    digest: Sha256
 }
 
 impl<R: Read> Read for CountingReader<'_, R> {
@@ -304,7 +304,7 @@ pub fn encrypt_archive_file<R: Read>(
     source: &mut R,
     key: &Zeroizing<[u8; 32]>,
     limits: SpoolLimits,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<Arc<[u8]>, ArchiveSourceError> {
     validate_entry(entry, binding)?;
 
@@ -326,7 +326,7 @@ pub fn encrypt_archive_file<R: Read>(
         source,
         read_bytes: 0,
         max_bytes: expected_bytes,
-        digest: Sha256::new(),
+        digest: Sha256::new()
     };
     let reserved_bytes = expected_bytes
         .checked_add(SPOOL_FIXED_BYTES)
@@ -334,7 +334,7 @@ pub fn encrypt_archive_file<R: Read>(
             bytes.checked_add(
                 expected_bytes
                     .div_ceil(BUFFER_BYTES as u64)
-                    .checked_mul(SPOOL_RECORD_BYTES)?,
+                    .checked_mul(SPOOL_RECORD_BYTES)?
             )
         })
         .ok_or(ArchiveSourceError::LIMIT)?;
@@ -382,7 +382,7 @@ impl FrozenArchiveSource {
         binding: &CaptureBinding,
         key: &Zeroizing<[u8; 32]>,
         limits: ArchiveSourceLimits,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<Self, ArchiveSourceError> {
         check_limits(limits)?;
         validate_capture_binding(binding).map_err(|_| ArchiveSourceError::INVALID)?;
@@ -401,8 +401,8 @@ impl FrozenArchiveSource {
             CatalogItem {
                 path: PathBuf::from("sources"),
                 is_directory: true,
-                data: None,
-            },
+                data: None
+            }
         );
 
         for frozen in entries {
@@ -436,8 +436,8 @@ impl FrozenArchiveSource {
                         CatalogItem {
                             path: ancestor.to_path_buf(),
                             is_directory: true,
-                            data: None,
-                        },
+                            data: None
+                        }
                     );
                 }
 
@@ -477,7 +477,7 @@ impl FrozenArchiveSource {
                     ciphertext,
                     context: get_context(&frozen.entry, binding)?,
                     expected_bytes,
-                    expected_digest,
+                    expected_digest
                 })
             };
             catalog.insert(
@@ -485,8 +485,8 @@ impl FrozenArchiveSource {
                 CatalogItem {
                     path,
                     is_directory,
-                    data,
-                },
+                    data
+                }
             );
 
             if catalog.len() as u64 > limits.max_entries
@@ -514,7 +514,7 @@ impl FrozenArchiveSource {
             key: Arc::new(Zeroizing::new(**key)),
             guard: guard.clone(),
             max_file_bytes: limits.max_file_bytes,
-            max_ciphertext_bytes: limits.max_ciphertext_bytes,
+            max_ciphertext_bytes: limits.max_ciphertext_bytes
         })
     }
 }
@@ -526,7 +526,7 @@ pub struct FrozenArchiveOpen {
     expected_digest: [u8; 32],
     key: Arc<Zeroizing<[u8; 32]>>,
     guard: StageGuard,
-    limits: SpoolLimits,
+    limits: SpoolLimits
 }
 
 pub struct VerifiedArchiveReader<R: Read> {
@@ -536,7 +536,7 @@ pub struct VerifiedArchiveReader<R: Read> {
     actual_bytes: u64,
     digest: Sha256,
     is_verified: bool,
-    is_failed: bool,
+    is_failed: bool
 }
 
 fn get_rustic_error() -> Box<RusticError> {
@@ -552,13 +552,13 @@ impl ReadSourceOpen for FrozenArchiveOpen {
             &self.key,
             &self.context,
             self.limits,
-            &self.guard,
+            &self.guard
         )
         .map_err(|_| get_rustic_error())?;
         Ok(VerifiedArchiveReader::new(
             reader,
             self.expected_bytes,
-            self.expected_digest,
+            self.expected_digest
         ))
     }
 }
@@ -567,7 +567,7 @@ impl<R: Read> VerifiedArchiveReader<R> {
     pub(crate) fn new(
         reader: EncryptedSpoolReader<R>,
         expected_bytes: u64,
-        expected_digest: [u8; 32],
+        expected_digest: [u8; 32]
     ) -> Self {
         Self {
             reader,
@@ -576,7 +576,7 @@ impl<R: Read> VerifiedArchiveReader<R> {
             actual_bytes: 0,
             digest: Sha256::new(),
             is_verified: false,
-            is_failed: false,
+            is_failed: false
         }
     }
 }
@@ -631,7 +631,7 @@ pub struct FrozenArchiveIter {
     key: Arc<Zeroizing<[u8; 32]>>,
     guard: StageGuard,
     max_file_bytes: u64,
-    max_ciphertext_bytes: u64,
+    max_ciphertext_bytes: u64
 }
 
 impl Iterator for FrozenArchiveIter {
@@ -650,11 +650,11 @@ impl Iterator for FrozenArchiveIter {
             "name": name,
             "type": if item.is_directory { "dir" } else { "file" },
             "size": item.data.as_ref().map_or(0, |data| data.expected_bytes),
-            "mode": if item.is_directory { DIRECTORY_MODE } else { FILE_MODE },
+            "mode": if item.is_directory { DIRECTORY_MODE } else { FILE_MODE }
         }));
         let node = match node {
             Ok(node) => node,
-            Err(_) => return Some(Err(get_rustic_error())),
+            Err(_) => return Some(Err(get_rustic_error()))
         };
         let open = item.data.as_ref().map(|data| FrozenArchiveOpen {
             ciphertext: data.ciphertext.clone(),
@@ -665,13 +665,13 @@ impl Iterator for FrozenArchiveIter {
             guard: self.guard.clone(),
             limits: SpoolLimits {
                 plaintext_bytes: self.max_file_bytes,
-                ciphertext_bytes: self.max_ciphertext_bytes,
-            },
+                ciphertext_bytes: self.max_ciphertext_bytes
+            }
         });
         Some(Ok(ReadSourceEntry {
             path: item.path.clone(),
             node,
-            open,
+            open
         }))
     }
 }
@@ -701,7 +701,7 @@ impl ReadSource for FrozenArchiveSource {
             key: self.key.clone(),
             guard: self.guard.clone(),
             max_file_bytes: self.max_file_bytes,
-            max_ciphertext_bytes: self.max_ciphertext_bytes,
+            max_ciphertext_bytes: self.max_ciphertext_bytes
         }
     }
 }

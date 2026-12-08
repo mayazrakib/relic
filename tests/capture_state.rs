@@ -8,7 +8,7 @@ fn capture() -> CaptureBinding {
         capture_id: "capture_1".into(),
         source_view_id: "view_1".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: format!("sha256:{}", "a".repeat(64)),
+        source_selection_digest: format!("sha256:{}", "a".repeat(64))
     }
 }
 

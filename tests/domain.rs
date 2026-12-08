@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use relic::domain::{Attempt, DomainError, Occurrence, OccurrenceState};
 use relic::identity::{
     AttemptId, AuthorityId, CaptureId, CommitKey, DestinationId, JobId, OccurrenceId,
-    PublicationBinding, SourceViewId,
+    PublicationBinding, SourceViewId
 };
 
 fn binding(destination: &str, occurrence: &str, capture: &str) -> PublicationBinding {
@@ -12,14 +12,14 @@ fn binding(destination: &str, occurrence: &str, capture: &str) -> PublicationBin
             authority_id: AuthorityId("local".into()),
             job_id: JobId("job".into()),
             occurrence_id: OccurrenceId(occurrence.into()),
-            destination_id: DestinationId(destination.into()),
+            destination_id: DestinationId(destination.into())
         },
         capture_id: CaptureId(capture.into()),
         source_view_id: SourceViewId("view".into()),
         consistency: "crash_consistent".into(),
         destination_config_revision: "1".into(),
         manifest_digest: "manifest".into(),
-        policy_digest: "policy".into(),
+        policy_digest: "policy".into()
     }
 }
 
@@ -30,7 +30,7 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
         OccurrenceId("one".into()),
         CaptureId("capture".into()),
         destinations.clone(),
-        None,
+        None
     )
     .unwrap();
     occurrence.set_ready().unwrap();
@@ -47,9 +47,9 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
         .admit_attempt(
             &Attempt::new(
                 AttemptId("second".into()),
-                BTreeSet::from([DestinationId("b".into())]),
+                BTreeSet::from([DestinationId("b".into())])
             )
-            .unwrap(),
+            .unwrap()
         )
         .unwrap();
     let second = binding("b", "one", "capture");
@@ -74,7 +74,7 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
         OccurrenceId("two".into()),
         CaptureId("new".into()),
         BTreeSet::from([DestinationId("a".into())]),
-        Some(OccurrenceId("one".into())),
+        Some(OccurrenceId("one".into()))
     )
     .unwrap();
     assert!(canceled.get_receipts().is_empty());
@@ -83,9 +83,9 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
         .admit_attempt(
             &Attempt::new(
                 AttemptId("third".into()),
-                BTreeSet::from([DestinationId("a".into())]),
+                BTreeSet::from([DestinationId("a".into())])
             )
-            .unwrap(),
+            .unwrap()
         )
         .unwrap();
     let bound = binding("a", "two", "new");

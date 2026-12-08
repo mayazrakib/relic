@@ -27,7 +27,7 @@ identifier!(
     CaptureId,
     SourceViewId,
     EventId,
-    CommitId,
+    CommitId
 );
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -36,7 +36,7 @@ pub struct CommitKey {
     pub authority_id: AuthorityId,
     pub job_id: JobId,
     pub occurrence_id: OccurrenceId,
-    pub destination_id: DestinationId,
+    pub destination_id: DestinationId
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -47,7 +47,7 @@ pub struct CalendarOccurrence {
     pub trigger_id: TriggerId,
     pub intended_local_time: String,
     pub intended_utc_instant: String,
-    pub fold_ordinal: u8,
+    pub fold_ordinal: u8
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -59,7 +59,7 @@ pub struct PublicationBinding {
     pub consistency: String,
     pub destination_config_revision: String,
     pub manifest_digest: String,
-    pub policy_digest: String,
+    pub policy_digest: String
 }
 
 #[derive(Debug)]
@@ -67,7 +67,7 @@ pub enum IdentityError {
     InvalidInput(&'static str),
     Canonicalization(serde_json::Error),
     FrameTooLarge,
-    EntryCountMismatch,
+    EntryCountMismatch
 }
 
 impl fmt::Display for IdentityError {
@@ -76,7 +76,7 @@ impl fmt::Display for IdentityError {
             Self::InvalidInput(message) => write!(formatter, "invalid identity input: {message}"),
             Self::Canonicalization(error) => write!(formatter, "canonicalization failed: {error}"),
             Self::FrameTooLarge => write!(formatter, "canonical frame exceeds 1 MiB"),
-            Self::EntryCountMismatch => write!(formatter, "frame count does not match declaration"),
+            Self::EntryCountMismatch => write!(formatter, "frame count does not match declaration")
         }
     }
 }
@@ -140,7 +140,7 @@ impl CalendarOccurrence {
 
         Ok(OccurrenceId(hash_domain(
             "relic/occurrence/calendar/v1",
-            self,
+            self
         )?))
     }
 }
@@ -159,14 +159,14 @@ impl PublicationBinding {
 pub struct FramedDigest {
     hasher: Sha256,
     expected_entries: u64,
-    actual_entries: u64,
+    actual_entries: u64
 }
 
 impl FramedDigest {
     pub fn new<T: Serialize>(
         domain: &str,
         header: &T,
-        expected_entries: u64,
+        expected_entries: u64
     ) -> Result<Self, IdentityError> {
         let mut hasher = Sha256::new();
         hasher.update(domain.as_bytes());
@@ -174,7 +174,7 @@ impl FramedDigest {
         let mut digest = Self {
             hasher,
             expected_entries,
-            actual_entries: 0,
+            actual_entries: 0
         };
         digest.write_frame(header)?;
 

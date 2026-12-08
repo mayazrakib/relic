@@ -26,7 +26,7 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
         executable: PathBuf::from(restic),
         repository: directory.path().join("repository"),
         password_file: password.clone(),
-        timeout: Duration::from_secs(30),
+        timeout: Duration::from_secs(30)
     };
     archive.initialize().unwrap();
     let snapshot = archive.backup(&source, "ab12", "cd34").unwrap();

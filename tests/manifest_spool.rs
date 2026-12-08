@@ -20,7 +20,7 @@ fn limits() -> SpoolLimits {
     SpoolLimits {
         max_entries: 10,
         max_frame_bytes: 1024 * 1024,
-        max_spool_bytes: 1024 * 1024,
+        max_spool_bytes: 1024 * 1024
     }
 }
 
@@ -48,7 +48,7 @@ fn sorts_decoded_bytes_and_enforces_limits() {
         SpoolLimits {
             max_entries: 2,
             ..limits()
-        },
+        }
     )
     .unwrap();
     let mut first = entry();
@@ -124,7 +124,7 @@ fn disk_exhaustion_poisoning_prevents_finalization() {
         SpoolLimits {
             max_spool_bytes: 8192,
             ..limits()
-        },
+        }
     )
     .unwrap();
     let mut item = entry();
@@ -138,7 +138,7 @@ fn disk_exhaustion_poisoning_prevents_finalization() {
         Err(SpoolError::DATABASE(rusqlite::Error::SqliteFailure(error, _))) => {
             assert_eq!(error.code, rusqlite::ErrorCode::DiskFull)
         }
-        result => panic!("expected SQLITE_FULL, received {result:?}"),
+        result => panic!("expected SQLITE_FULL, received {result:?}")
     }
     assert!(matches!(
         spool.finish("capture_1"),

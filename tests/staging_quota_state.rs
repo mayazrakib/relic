@@ -17,7 +17,7 @@ fn create_manifest(store: &mut StateStore, suffix: &str, endpoint: &str, inode: 
             capture_id: capture_id.clone(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: get_digest(),
+            source_selection_digest: get_digest()
         })
         .unwrap();
     store
@@ -27,7 +27,7 @@ fn create_manifest(store: &mut StateStore, suffix: &str, endpoint: &str, inode: 
             storage_endpoint_id: endpoint.into(),
             storage_identity: format!("unix:1:{inode}"),
             relative_name: format!("artifact_manifest_{suffix}.sealed"),
-            key_ref: "key".into(),
+            key_ref: "key".into()
         })
         .unwrap();
 }
@@ -39,7 +39,7 @@ fn get_binding(suffix: &str, endpoint: &str, inode: u64, bytes: u64) -> StagingQ
         storage_endpoint_id: endpoint.into(),
         storage_identity: format!("unix:1:{inode}"),
         volume_identity: "unix:1".into(),
-        max_bytes: bytes,
+        max_bytes: bytes
     }
 }
 
@@ -71,7 +71,7 @@ fn reserves_once_and_preserves_abandoned_charge_after_restart() {
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     db.execute(
         "UPDATE destination_growth_metadata SET inventory_complete=0",
-        [],
+        []
     )
     .unwrap();
     assert!(matches!(
@@ -81,7 +81,7 @@ fn reserves_once_and_preserves_abandoned_charge_after_restart() {
     assert_eq!(store.get_staging_quota_usage().unwrap(), 100);
     db.execute(
         "UPDATE destination_growth_metadata SET inventory_complete=1",
-        [],
+        []
     )
     .unwrap();
     drop(db);
@@ -114,7 +114,7 @@ fn aliases_share_volume_free_space_reserve_and_failed_admission_does_not_charge(
         .reserve_staging_quota(
             &get_binding("a", "alias_a", 11, 300 * 1024 * 1024),
             capacity,
-            available,
+            available
         )
         .unwrap();
     let second = get_binding("b", "alias_b", 22, 250 * 1024 * 1024);
@@ -156,7 +156,7 @@ fn separate_connections_cannot_admit_more_than_global_cap() {
                 .reserve_staging_quota(
                     &get_binding(suffix, alias, inode, 700 * 1024 * 1024),
                     8 * MAX_STAGING_BYTES,
-                    8 * MAX_STAGING_BYTES,
+                    8 * MAX_STAGING_BYTES
                 )
                 .is_ok()
         }));
@@ -181,7 +181,7 @@ fn migration_blocks_until_trusted_inventory_is_complete() {
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     connection
         .execute_batch(
-            "DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; DROP TABLE gateway_layouts; DROP TABLE gateway_executions; DROP TABLE gateway_admissions; DROP TABLE gateway_resources; DROP TABLE staging_quota; DROP TABLE staging_quota_metadata; ALTER TABLE native_runs DROP COLUMN worker_identity; ALTER TABLE native_runs DROP COLUMN operation_token; ALTER TABLE native_runs DROP COLUMN scope_protocol; PRAGMA user_version = 7;",
+            "DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; DROP TABLE gateway_layouts; DROP TABLE gateway_executions; DROP TABLE gateway_admissions; DROP TABLE gateway_resources; DROP TABLE staging_quota; DROP TABLE staging_quota_metadata; ALTER TABLE native_runs DROP COLUMN worker_identity; ALTER TABLE native_runs DROP COLUMN operation_token; ALTER TABLE native_runs DROP COLUMN scope_protocol; PRAGMA user_version = 7;"
         )
         .unwrap();
     drop(connection);
@@ -241,7 +241,7 @@ fn validates_owner_and_pages_without_unbounded_results() {
     ));
     for binding in [
         get_binding("a", "alias_a", 11, 1),
-        get_binding("b", "alias_b", 22, 2),
+        get_binding("b", "alias_b", 22, 2)
     ] {
         store
             .reserve_staging_quota(&binding, MAX_STAGING_BYTES * 2, MAX_STAGING_BYTES * 2)
@@ -271,7 +271,7 @@ fn staging_admission_counts_destination_growth_on_a_different_observed_device() 
             authority_id: "authority".into(),
             storage_endpoint_id: "target".into(),
             storage_identity: "unix:2:20".into(),
-            repository_key_ref: "key".into(),
+            repository_key_ref: "key".into()
         })
         .unwrap();
     store.prepare_gateway_layout("gateway").unwrap();
@@ -287,7 +287,7 @@ fn staging_admission_counts_destination_growth_on_a_different_observed_device() 
         volume_identity: "unix:2".into(),
         receiver_epoch: 1,
         fence_generation: 1,
-        max_bytes: 128,
+        max_bytes: 128
     };
     store
         .start_gateway_initialization_with_growth(
@@ -296,7 +296,7 @@ fn staging_admission_counts_destination_growth_on_a_different_observed_device() 
             1,
             &growth,
             4 * MAX_STAGING_BYTES,
-            4 * MAX_STAGING_BYTES,
+            4 * MAX_STAGING_BYTES
         )
         .unwrap();
     let binding = get_binding("a", "alias_a", 11, 100);

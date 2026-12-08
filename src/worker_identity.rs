@@ -12,5 +12,5 @@ pub struct WorkerIdentity {
     pub group_path: String,
     pub group_inode: u64,
     pub parent_path: String,
-    pub parent_inode: u64,
+    pub parent_inode: u64
 }

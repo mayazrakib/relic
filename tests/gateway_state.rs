@@ -1,7 +1,7 @@
 use relic::gateway_state::{GatewayAdmissionBinding, GatewayResourceBinding};
 use relic::state::{
     ArchiveStageBinding, CaptureBinding, ManifestArtifactBinding, NativeRunBinding,
-    PayloadArtifactBinding, PayloadArtifactSeal, StateError, StateStore,
+    PayloadArtifactBinding, PayloadArtifactSeal, StateError, StateStore
 };
 use serde_json::json;
 
@@ -16,7 +16,7 @@ fn get_stage(id: &str) -> ArchiveStageBinding {
         payload_artifact_id: "payload".into(),
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     }
 }
 
@@ -29,7 +29,7 @@ fn create_capture(store: &mut StateStore) {
             capture_id: "capture".into(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: get_digest('a'),
+            source_selection_digest: get_digest('a')
         })
         .unwrap();
 }
@@ -42,7 +42,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
         relative_name: "artifact_manifest.sealed".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     };
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
@@ -54,7 +54,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
         relative_name: "payload_payload.sealed".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     };
     store.prepare_payload_artifact(&payload).unwrap();
     store
@@ -66,8 +66,8 @@ fn create_sealed_capture(store: &mut StateStore) {
                 manifest_digest: get_digest('c'),
                 manifest_entry_count: 5,
                 file_count: 2,
-                payload_bytes: 42,
-            },
+                payload_bytes: 42
+            }
         )
         .unwrap();
 }
@@ -99,7 +99,7 @@ fn get_run(id: &str) -> NativeRunBinding {
         storage_endpoint_id: "native_endpoint".into(),
         storage_identity: "unix:1:3".into(),
         relative_name: format!("native_{id}"),
-        repository_key_ref: "repository_key".into(),
+        repository_key_ref: "repository_key".into()
     }
 }
 
@@ -132,7 +132,7 @@ fn authority_and_execution_history_are_bound() {
         authority_id: "authority".into(),
         storage_endpoint_id: "target".into(),
         storage_identity: "unix:1:9".into(),
-        repository_key_ref: "key".into(),
+        repository_key_ref: "key".into()
     };
     assert_eq!(
         store
@@ -154,7 +154,7 @@ fn authority_and_execution_history_are_bound() {
         capture_id: "capture".into(),
         manifest_digest: get_digest('c'),
         owner: "owner".into(),
-        effective_policy: policy.clone(),
+        effective_policy: policy.clone()
     };
     assert!(store.admit_gateway_publication(&binding, 1, 2).is_err());
     let mut bad_preimage = binding.clone();
@@ -254,7 +254,7 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         authority_id: "authority".into(),
         storage_endpoint_id: "target".into(),
         storage_identity: "unix:1:9".into(),
-        repository_key_ref: "key".into(),
+        repository_key_ref: "key".into()
     };
     assert_eq!(
         store
@@ -276,7 +276,7 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         capture_id: "capture".into(),
         manifest_digest: get_digest('c'),
         owner: "owner".into(),
-        effective_policy: policy.clone(),
+        effective_policy: policy.clone()
     };
     store.admit_gateway_publication(&binding, 1, 1).unwrap();
     store.start_gateway_execution("admission", 1, 1).unwrap();
@@ -287,7 +287,7 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
             1,
             1,
             "published_unverified",
-            Some("snapshot"),
+            Some("snapshot")
         )
         .unwrap();
     let receipt = json!({"record_version":1,"commit_key":binding.commit_key,"payload_hash":binding.payload_hash,"manifest_digest":get_digest('c'),"policy_digest":policy_digest,"destination_config_revision":"1","source_view_id":"view","capture_id":"capture","consistency":"best_effort","resource_id":"resource","receiver_epoch":"1","fence_generation":"1","admission_id":"admission","repository_id":"repository_id","native_result_id":"snapshot","durability":"durable","verification":"data_verified","committed_at":"2026-01-01T00:00:00Z"});
@@ -309,7 +309,7 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         ("native_result_id", json!("wrong_snapshot")),
         ("fence_generation", json!("2")),
         ("admission_id", json!("other_admission")),
-        ("policy_digest", json!(get_digest('f'))),
+        ("policy_digest", json!(get_digest('f')))
     ] {
         let mut changed = receipt.clone();
         changed[field] = value;
@@ -374,7 +374,7 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
         authority_id: "authority".into(),
         storage_endpoint_id: "target".into(),
         storage_identity: "unix:1:9".into(),
-        repository_key_ref: "key".into(),
+        repository_key_ref: "key".into()
     };
     assert_eq!(
         store
@@ -396,7 +396,7 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
         capture_id: "capture".into(),
         manifest_digest: get_digest('c'),
         owner: "owner".into(),
-        effective_policy: policy.clone(),
+        effective_policy: policy.clone()
     };
     let path = directory.path().join("state");
     drop(store);
@@ -464,7 +464,7 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
         authority_id: "authority".into(),
         storage_endpoint_id: "target".into(),
         storage_identity: "unix:1:9".into(),
-        repository_key_ref: "key".into(),
+        repository_key_ref: "key".into()
     };
     assert_eq!(
         store
@@ -486,7 +486,7 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
         capture_id: "capture".into(),
         manifest_digest: get_digest('c'),
         owner: "owner".into(),
-        effective_policy: policy.clone(),
+        effective_policy: policy.clone()
     };
     assert!(matches!(
         store.admit_gateway_publication(&binding, 1, 1),

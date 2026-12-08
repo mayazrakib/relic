@@ -66,7 +66,7 @@ fn reports_are_length_prefixed_and_enforce_the_limit() {
         entry_count: 0,
         file_count: 0,
         payload_bytes: 0,
-        repository_bytes: 1024,
+        repository_bytes: 1024
     };
     let mut bytes = Vec::new();
     write_report(&mut bytes, &report).unwrap();

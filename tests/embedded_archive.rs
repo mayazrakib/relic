@@ -47,7 +47,7 @@ fn restores_embedded_archive_content_and_mode() {
         &temporary.path().join("repository"),
         &source,
         &destination,
-        &password,
+        &password
     )
     .unwrap();
     assert_eq!(snapshot.len(), 64);
@@ -81,7 +81,7 @@ fn independently_recovers_embedded_archive_without_source() {
     fs::write(&password, b"test-only-password\n").unwrap();
     fs::write(
         source.join("recoverable"),
-        b"independent embedded recovery\n",
+        b"independent embedded recovery\n"
     )
     .unwrap();
     #[cfg(unix)]
@@ -90,7 +90,7 @@ fn independently_recovers_embedded_archive_without_source() {
         fs::set_permissions(&password, fs::Permissions::from_mode(0o600)).unwrap();
         fs::set_permissions(
             source.join("recoverable"),
-            fs::Permissions::from_mode(0o640),
+            fs::Permissions::from_mode(0o640)
         )
         .unwrap();
     }
@@ -102,7 +102,7 @@ fn independently_recovers_embedded_archive_without_source() {
         executable: executable.into(),
         repository,
         password_file: password,
-        timeout: Duration::from_secs(30),
+        timeout: Duration::from_secs(30)
     };
     archive.check().unwrap();
     let independent = temporary.path().join("independent");

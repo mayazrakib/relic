@@ -14,7 +14,7 @@ fn limits() -> SortLimits {
         max_runs: 4,
         max_fan_in: 4,
         max_cipher_bytes: 4 * 1024 * 1024,
-        max_memory_bytes: 8 * 1024 * 1024,
+        max_memory_bytes: 8 * 1024 * 1024
     }
 }
 
@@ -31,7 +31,7 @@ fn sorts_encrypted_runs_and_removes_owned_files() {
         directory.path(),
         &Zeroizing::new([7; 32]),
         limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     for value in ["_w", "YWE", "YQ"] {
@@ -110,7 +110,7 @@ fn get_numbered_entry(number: usize) -> ManifestEntry {
     let bytes = [
         0x80 + (number / 128) as u8,
         b'a' + ((number / 26) % 26) as u8,
-        b'a' + (number % 26) as u8,
+        b'a' + (number % 26) as u8
     ];
     item.path = vec![URL_SAFE_NO_PAD.encode(bytes)];
     item
@@ -173,7 +173,7 @@ fn sorts_hundreds_of_entries_through_bounded_compactions() {
     let mut validator = ManifestValidator::new(&ManifestHeader {
         schema_version: 1,
         capture_id: "capture_1".into(),
-        entry_count: entries.len().to_string(),
+        entry_count: entries.len().to_string()
     })
     .unwrap();
     for item in &entries {
@@ -221,7 +221,7 @@ fn rejects_cross_tier_duplicates_and_poisoned_callbacks() {
             directory.path(),
             &Zeroizing::new([7; 32]),
             get_large_limits(),
-            &StageGuard::default(),
+            &StageGuard::default()
         )
         .unwrap();
         for number in 0..40 {
@@ -252,7 +252,7 @@ fn corruption_and_truncation_poison_provisional_output() {
             directory.path(),
             &Zeroizing::new([7; 32]),
             get_large_limits(),
-            &StageGuard::default(),
+            &StageGuard::default()
         )
         .unwrap();
         for number in 0..40 {
@@ -288,7 +288,7 @@ fn merge_quota_and_failed_append_cannot_seal_a_prefix() {
         directory.path(),
         &Zeroizing::new([7; 32]),
         limits,
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     let mut failed = false;
@@ -317,7 +317,7 @@ fn preserves_replaced_and_unrelated_files_on_cleanup() {
         directory.path(),
         &Zeroizing::new([7; 32]),
         get_large_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     for number in 0..3 {
@@ -361,7 +361,7 @@ fn rejects_invalid_bounds_and_cancellation_poisoning() {
         SortLimits {
             max_runs: 129,
             ..get_large_limits()
-        },
+        }
     ] {
         assert!(
             EncryptedManifestSort::create(directory.path(), &key, limits, &StageGuard::default())

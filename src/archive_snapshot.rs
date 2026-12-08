@@ -16,7 +16,7 @@ pub struct SnapshotLimits {
     /// Maximum total on-disk ciphertext bytes across all snapshots.
     pub max_ciphertext_bytes: u64,
     /// Maximum total serialized metadata bytes; not an allocator or RSS bound.
-    pub max_metadata_bytes: u64,
+    pub max_metadata_bytes: u64
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -26,7 +26,7 @@ pub enum SnapshotError {
     STORAGE,
     LIMIT,
     RESOURCE,
-    ENGINE,
+    ENGINE
 }
 
 impl fmt::Display for SnapshotError {
@@ -36,7 +36,7 @@ impl fmt::Display for SnapshotError {
             Self::STORAGE => "native snapshot storage changed or cannot be enumerated",
             Self::LIMIT => "native snapshot discovery limit exceeded",
             Self::RESOURCE => "native snapshot discovery resource guard stopped the operation",
-            Self::ENGINE => "native snapshot authentication or decoding failed",
+            Self::ENGINE => "native snapshot authentication or decoding failed"
         })
     }
 }
@@ -54,7 +54,7 @@ struct Stamp {
     changed_nanoseconds: i64,
     mode: u32,
     owner: u32,
-    links: u64,
+    links: u64
 }
 
 fn get_stamp(metadata: &Metadata) -> Stamp {
@@ -68,14 +68,14 @@ fn get_stamp(metadata: &Metadata) -> Stamp {
         changed_nanoseconds: metadata.ctime_nsec(),
         mode: metadata.mode(),
         owner: metadata.uid(),
-        links: metadata.nlink(),
+        links: metadata.nlink()
     }
 }
 
 fn check_slot(
     parent: &File,
     name: &std::ffi::CStr,
-    expected: &Metadata,
+    expected: &Metadata
 ) -> Result<(), SnapshotError> {
     let mut actual = std::mem::MaybeUninit::<libc::stat>::uninit();
     // SAFETY: parent and the NUL-terminated component remain live; actual is writable stat storage.
@@ -84,7 +84,7 @@ fn check_slot(
             parent.as_raw_fd(),
             name.as_ptr(),
             actual.as_mut_ptr(),
-            libc::AT_SYMLINK_NOFOLLOW,
+            libc::AT_SYMLINK_NOFOLLOW
         )
     } != 0
     {
@@ -104,13 +104,13 @@ fn check_slot(
 struct Census {
     directory: File,
     directory_stamp: Stamp,
-    files: BTreeMap<String, Stamp>,
+    files: BTreeMap<String, Stamp>
 }
 
 fn get_census(
     endpoint: &LocalEndpoint,
     limits: SnapshotLimits,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<Census, SnapshotError> {
     guard.check().map_err(|_| SnapshotError::RESOURCE)?;
     endpoint.revalidate().map_err(|_| SnapshotError::STORAGE)?;
@@ -128,7 +128,7 @@ fn get_census(
         libc::openat(
             endpoint.directory().as_raw_fd(),
             c"snapshots".as_ptr(),
-            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
         )
     };
     if fd < 0 {
@@ -174,7 +174,7 @@ fn get_census(
             libc::openat(
                 directory.as_raw_fd(),
                 component.as_ptr(),
-                libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
         if fd < 0 {
@@ -211,7 +211,7 @@ fn get_census(
     Ok(Census {
         directory,
         directory_stamp,
-        files,
+        files
     })
 }
 
@@ -219,7 +219,7 @@ struct MetadataCounter<'a> {
     used: u64,
     limit: u64,
     guard: &'a StageGuard,
-    failure: Option<SnapshotError>,
+    failure: Option<SnapshotError>
 }
 
 impl std::io::Write for MetadataCounter<'_> {
@@ -245,7 +245,7 @@ impl std::io::Write for MetadataCounter<'_> {
 
 fn count_metadata<T: serde::Serialize>(
     value: &T,
-    counter: &mut MetadataCounter<'_>,
+    counter: &mut MetadataCounter<'_>
 ) -> Result<(), SnapshotError> {
     if serde_json::to_writer(&mut *counter, value).is_err() {
         return Err(counter.failure.take().unwrap_or(SnapshotError::ENGINE));
@@ -259,7 +259,7 @@ pub fn get_snapshots_checked<S: Open>(
     repository: &Repository<S>,
     endpoint: &LocalEndpoint,
     limits: SnapshotLimits,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<Vec<SnapshotFile>, SnapshotError> {
     let before = get_census(endpoint, limits, guard)?;
     let mut snapshots = Vec::with_capacity(before.files.len());
@@ -269,7 +269,7 @@ pub fn get_snapshots_checked<S: Open>(
         used: 0,
         limit: limits.max_metadata_bytes,
         guard,
-        failure: None,
+        failure: None
     };
     for id in before.files.keys() {
         guard.check().map_err(|_| SnapshotError::RESOURCE)?;
@@ -289,7 +289,7 @@ pub fn get_snapshots_checked<S: Open>(
             &before
                 .directory
                 .metadata()
-                .map_err(|_| SnapshotError::STORAGE)?,
+                .map_err(|_| SnapshotError::STORAGE)?
         ) != before.directory_stamp
     {
         return Err(SnapshotError::STORAGE);
@@ -314,8 +314,8 @@ mod tests {
             path,
             FileIdentity {
                 device: metadata.dev(),
-                inode: metadata.ino(),
-            },
+                inode: metadata.ino()
+            }
         )
         .unwrap()
     }
@@ -323,7 +323,7 @@ mod tests {
         SnapshotLimits {
             max_snapshots: 2,
             max_ciphertext_bytes: 8,
-            max_metadata_bytes: 1024,
+            max_metadata_bytes: 1024
         }
     }
     fn create_snapshots(path: &Path) {
@@ -420,7 +420,7 @@ mod tests {
         for value in ['a', 'b'] {
             fs::write(
                 root.path().join("snapshots").join(get_name(value)),
-                b"12345",
+                b"12345"
             )
             .unwrap();
         }
@@ -439,7 +439,7 @@ mod tests {
             used: 0,
             limit: size,
             guard: &guard,
-            failure: None,
+            failure: None
         };
         count_metadata(&snapshot, &mut counter).unwrap();
         assert_eq!(counter.used, size);
@@ -451,7 +451,7 @@ mod tests {
             used: 0,
             limit: size,
             guard: &guard,
-            failure: None,
+            failure: None
         };
         guard.cancellation.cancel();
         assert_eq!(

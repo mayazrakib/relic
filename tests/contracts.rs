@@ -79,7 +79,7 @@ fn has_matching_binding(record: &Value) -> bool {
         "destination_config_revision",
         "manifest_digest",
         "policy_digest",
-        "source_view_id",
+        "source_view_id"
     ];
     let mut binding = serde_json::Map::new();
 
@@ -94,7 +94,7 @@ fn has_matching_binding(record: &Value) -> bool {
         == calculate_digest(
             "relic/publication/payload/v1",
             &[Value::Object(binding)],
-            false,
+            false
         )
 }
 
@@ -162,7 +162,7 @@ fn extracted_contracts_match_the_authoritative_specification() {
         include_str!("../fixtures/contracts/receipt.json"),
         include_str!("../fixtures/contracts/checkpoint.json"),
         include_str!("../fixtures/contracts/plan_header.json"),
-        include_str!("../fixtures/contracts/plan_entry.json"),
+        include_str!("../fixtures/contracts/plan_entry.json")
     ]
     .into_iter()
     .map(parse_json)
@@ -201,7 +201,7 @@ fn authoring_example_and_rejections() {
     for (field, value) in [
         ("unknown", json!(true)),
         ("schema_version", json!(2)),
-        ("revision", json!(2147483648_u64)),
+        ("revision", json!(2147483648_u64))
     ] {
         let mut invalid = job.clone();
         invalid[field] = value;
@@ -216,18 +216,18 @@ fn golden_digest_vectors() {
         (
             "relic/occurrence/calendar/v1",
             OCCURRENCE,
-            "sha256:5337a0333ec206790cf847d8f0a94f5e29b758698a0d68facf67c7be0e3b7152",
+            "sha256:5337a0333ec206790cf847d8f0a94f5e29b758698a0d68facf67c7be0e3b7152"
         ),
         (
             "relic/effective-policy/v1",
             POLICY,
-            "sha256:c4d15f4d5922d1613a23bfaf394058aa68cf535de5b9fa8ba1d0c3e1b5f84276",
+            "sha256:c4d15f4d5922d1613a23bfaf394058aa68cf535de5b9fa8ba1d0c3e1b5f84276"
         ),
         (
             "relic/publication/payload/v1",
             PUBLICATION,
-            "sha256:d32a885dd16f77c7a58dcc4427355748bbf90243b98d5cb765f70c2d605d36c3",
-        ),
+            "sha256:d32a885dd16f77c7a58dcc4427355748bbf90243b98d5cb765f70c2d605d36c3"
+        )
     ] {
         assert_eq!(
             calculate_digest(domain, &[parse_json(fixture)], false),
@@ -240,14 +240,14 @@ fn golden_digest_vectors() {
             "relic/logical-manifest/v1",
             MANIFEST_HEADER,
             MANIFEST_ENTRY,
-            "sha256:e77e8179915ad471fadc683b82f6a8a016c9e11319b14688e10cf37cb45a6d85",
+            "sha256:e77e8179915ad471fadc683b82f6a8a016c9e11319b14688e10cf37cb45a6d85"
         ),
         (
             "relic/plan/v1",
             PLAN_HEADER,
             PLAN_ENTRY,
-            "sha256:2e328b23bdb56554f62ba6deb4b2144be89fc4a756c982c713e8879664d2069a",
-        ),
+            "sha256:2e328b23bdb56554f62ba6deb4b2144be89fc4a756c982c713e8879664d2069a"
+        )
     ] {
         let values = [parse_json(header), parse_json(entry)];
         assert_eq!(calculate_digest(domain, &values, true), expected);
@@ -289,7 +289,7 @@ fn receipt_checkpoint_and_manifest_bindings() {
         "source_view_id",
         "capture_id",
         "manifest_digest",
-        "policy_digest",
+        "policy_digest"
     ] {
         let mut changed = checkpoint.clone();
         changed[field] = json!("changed");

@@ -13,7 +13,7 @@ pub struct WorkerLimits {
     pub max_tasks: u64,
     pub max_open_files: u64,
     pub max_runtime: Duration,
-    pub max_output_bytes: usize,
+    pub max_output_bytes: usize
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -26,7 +26,7 @@ pub enum WorkerStopReason {
     PROCESS_FAILURE,
     PIPE_FAILURE,
     UNREAPED,
-    EVIDENCE_FAILURE,
+    EVIDENCE_FAILURE
 }
 
 #[derive(Debug)]
@@ -36,7 +36,7 @@ pub struct WorkerStop {
     #[cfg(target_os = "linux")]
     pub recovery: Option<Box<PendingWorker>>,
     pub memory_peak_bytes: u64,
-    pub memory_limit_events: u64,
+    pub memory_limit_events: u64
 }
 
 #[derive(Debug)]
@@ -47,7 +47,7 @@ pub enum WorkerError {
     CANCELED,
     DEADLINE,
     SPAWN,
-    OUTCOME_UNKNOWN(WorkerStop),
+    OUTCOME_UNKNOWN(WorkerStop)
 }
 
 impl fmt::Display for WorkerError {
@@ -58,7 +58,7 @@ impl fmt::Display for WorkerError {
             Self::CANCELED => "worker execution stopped before launch",
             Self::DEADLINE => "worker deadline expired before launch",
             Self::SPAWN => "contained worker did not launch",
-            Self::OUTCOME_UNKNOWN(_) => "worker effects require reconciliation",
+            Self::OUTCOME_UNKNOWN(_) => "worker effects require reconciliation"
         })
     }
 }
@@ -68,7 +68,7 @@ impl std::error::Error for WorkerError {}
 pub struct WorkerOutput {
     pub stdout: Vec<u8>,
     pub memory_peak_bytes: u64,
-    pub memory_limit_events: u64,
+    pub memory_limit_events: u64
 }
 
 #[cfg(target_os = "linux")]
@@ -102,14 +102,14 @@ mod linux {
     #[repr(C)]
     struct CapabilityHeader {
         version: u32,
-        pid: i32,
+        pid: i32
     }
 
     #[repr(C)]
     struct CapabilityData {
         effective: u32,
         permitted: u32,
-        inheritable: u32,
+        inheritable: u32
     }
 
     const CGROUP2_MAGIC: libc::c_long = 0x63677270;
@@ -161,7 +161,7 @@ mod linux {
         }
         let path = Path::new("/sys/fs/cgroup").join(
             path.strip_prefix("/")
-                .map_err(|_| WorkerError::UNSUPPORTED)?,
+                .map_err(|_| WorkerError::UNSUPPORTED)?
         );
         let directory = File::open(&path).map_err(|_| WorkerError::UNSUPPORTED)?;
         let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
@@ -311,7 +311,7 @@ mod linux {
         let fd = unsafe {
             libc::open(
                 text.as_ptr(),
-                libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
         if fd < 0 {
@@ -352,7 +352,7 @@ mod linux {
             parent_inode: parent
                 .metadata()
                 .map_err(|_| WorkerError::UNSUPPORTED)?
-                .ino(),
+                .ino()
         })
     }
 
@@ -371,14 +371,14 @@ mod linux {
         parent: &File,
         name: &std::ffi::CStr,
         original: &File,
-        events: Option<&File>,
+        events: Option<&File>
     ) -> Result<bool, WorkerError> {
         let is_offline = if let Some(events) = events {
             let mut probe = [0u8; 1];
             match events.read_at(&mut probe, 0) {
                 Err(error) if error.raw_os_error() == Some(libc::ENODEV) => true,
                 Ok(_) => false,
-                Err(_) => return Err(WorkerError::UNSUPPORTED),
+                Err(_) => return Err(WorkerError::UNSUPPORTED)
             }
         } else {
             original
@@ -397,7 +397,7 @@ mod linux {
                 parent.as_raw_fd(),
                 name.as_ptr(),
                 slot.as_mut_ptr(),
-                libc::AT_SYMLINK_NOFOLLOW,
+                libc::AT_SYMLINK_NOFOLLOW
             )
         } == 0
         {
@@ -406,7 +406,7 @@ mod linux {
         }
         match std::io::Error::last_os_error().kind() {
             std::io::ErrorKind::NotFound => Ok(true),
-            _ => Err(WorkerError::UNSUPPORTED),
+            _ => Err(WorkerError::UNSUPPORTED)
         }
     }
 
@@ -417,7 +417,7 @@ mod linux {
     /// by workers and no external controller recreates its UUID names.
     pub fn quiesce_recorded_worker(
         identity: &WorkerIdentity,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<bool, WorkerError> {
         use std::os::fd::FromRawFd;
         validate_worker_path(&identity.group_path, &identity.parent_path)?;
@@ -464,7 +464,7 @@ mod linux {
             libc::openat(
                 parent.as_raw_fd(),
                 name.as_ptr(),
-                libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
         if fd < 0 {
@@ -490,7 +490,7 @@ mod linux {
             libc::openat(
                 group.as_raw_fd(),
                 c"cgroup.events".as_ptr(),
-                libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
         if events_fd < 0 {
@@ -506,7 +506,7 @@ mod linux {
             libc::openat(
                 group.as_raw_fd(),
                 c"cgroup.kill".as_ptr(),
-                libc::O_WRONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                libc::O_WRONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
         if kill_fd < 0 {
@@ -537,7 +537,7 @@ mod linux {
                 Err(error) if error.raw_os_error() == Some(libc::ENODEV) => {
                     return prove_removed_original(&parent, &name, &group, Some(&events));
                 }
-                Err(_) => return Err(WorkerError::UNSUPPORTED),
+                Err(_) => return Err(WorkerError::UNSUPPORTED)
             };
             if count == bytes.len() {
                 return Err(WorkerError::UNSUPPORTED);
@@ -548,7 +548,7 @@ mod linux {
                 0 => break,
                 1 if Instant::now() < deadline => thread::sleep(POLL_INTERVAL),
                 1 => return Ok(false),
-                _ => return Err(WorkerError::UNSUPPORTED),
+                _ => return Err(WorkerError::UNSUPPORTED)
             }
         }
         let mut slot = std::mem::MaybeUninit::<libc::stat>::uninit();
@@ -558,7 +558,7 @@ mod linux {
                 parent.as_raw_fd(),
                 name.as_ptr(),
                 slot.as_mut_ptr(),
-                libc::AT_SYMLINK_NOFOLLOW,
+                libc::AT_SYMLINK_NOFOLLOW
             )
         } != 0
         {
@@ -589,7 +589,7 @@ mod linux {
                 parent.as_raw_fd(),
                 name.as_ptr(),
                 removed_slot.as_mut_ptr(),
-                libc::AT_SYMLINK_NOFOLLOW,
+                libc::AT_SYMLINK_NOFOLLOW
             )
         } == 0
         {
@@ -670,7 +670,7 @@ mod linux {
     struct WorkerGroup {
         path: PathBuf,
         directory: File,
-        events: File,
+        events: File
     }
 
     impl WorkerGroup {
@@ -698,7 +698,7 @@ mod linux {
                 libc::openat(
                     directory.as_raw_fd(),
                     c"cgroup.events".as_ptr(),
-                    libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                    libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC
                 )
             };
             if fd < 0 {
@@ -710,14 +710,14 @@ mod linux {
             let group = Self {
                 path,
                 directory,
-                events,
+                events
             };
             for (name, value) in [
                 ("memory.max", limits.memory_max_bytes),
                 ("memory.high", limits.memory_high_bytes),
                 ("memory.swap.max", 0),
                 ("memory.oom.group", 1),
-                ("pids.max", limits.max_tasks),
+                ("pids.max", limits.max_tasks)
             ] {
                 fs::write(group.path.join(name), value.to_string())
                     .map_err(|_| WorkerError::UNSUPPORTED)?;
@@ -735,7 +735,7 @@ mod linux {
             let count = match self.events.read_at(&mut bytes, 0) {
                 Ok(count) => count,
                 Err(error) if error.raw_os_error() == Some(libc::ENODEV) => return Ok(false),
-                Err(_) => return Err(WorkerError::UNSUPPORTED),
+                Err(_) => return Err(WorkerError::UNSUPPORTED)
             };
             if count == bytes.len() {
                 return Err(WorkerError::UNSUPPORTED);
@@ -745,7 +745,7 @@ mod linux {
             match parse_event_counter(text, "populated")? {
                 0 => Ok(false),
                 1 => Ok(true),
-                _ => Err(WorkerError::UNSUPPORTED),
+                _ => Err(WorkerError::UNSUPPORTED)
             }
         }
 
@@ -756,7 +756,7 @@ mod linux {
                 libc::openat(
                     self.directory.as_raw_fd(),
                     c"cgroup.kill".as_ptr(),
-                    libc::O_WRONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                    libc::O_WRONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC
                 )
             };
             if fd >= 0 {
@@ -791,7 +791,7 @@ mod linux {
                 exit_code: None,
                 recovery: None,
                 memory_peak_bytes: peak.unwrap_or(0),
-                memory_limit_events: events.unwrap_or(0),
+                memory_limit_events: events.unwrap_or(0)
             })
         }
     }
@@ -834,7 +834,7 @@ mod linux {
         group: &WorkerGroup,
         limits: WorkerLimits,
         read_paths: &[PathBuf],
-        write_paths: &[PathBuf],
+        write_paths: &[PathBuf]
     ) -> Result<Child, WorkerError> {
         let sandbox = WorkerSandbox::prepare(executable, read_paths, write_paths)
             .map_err(|_| WorkerError::UNSUPPORTED)?;
@@ -883,14 +883,14 @@ mod linux {
                 }
                 let descriptor_limit = libc::rlimit {
                     rlim_cur: limits.max_open_files,
-                    rlim_max: limits.max_open_files,
+                    rlim_max: limits.max_open_files
                 };
                 if libc::setrlimit(libc::RLIMIT_NOFILE, &descriptor_limit) != 0 {
                     return Err(io::Error::last_os_error());
                 }
                 let core_limit = libc::rlimit {
                     rlim_cur: 0,
-                    rlim_max: 0,
+                    rlim_max: 0
                 };
                 if libc::setrlimit(libc::RLIMIT_CORE, &core_limit) != 0
                     || libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0
@@ -899,19 +899,19 @@ mod linux {
                 }
                 let header = CapabilityHeader {
                     version: 0x20080522,
-                    pid: 0,
+                    pid: 0
                 };
                 let data = [
                     CapabilityData {
                         effective: 0,
                         permitted: 0,
-                        inheritable: 0,
+                        inheritable: 0
                     },
                     CapabilityData {
                         effective: 0,
                         permitted: 0,
-                        inheritable: 0,
-                    },
+                        inheritable: 0
+                    }
                 ];
                 if libc::syscall(libc::SYS_capset, &header, data.as_ptr()) != 0
                     || libc::prctl(
@@ -919,7 +919,7 @@ mod linux {
                         libc::PR_CAP_AMBIENT_CLEAR_ALL,
                         0,
                         0,
-                        0,
+                        0
                     ) != 0
                 {
                     return Err(io::Error::last_os_error());
@@ -935,7 +935,7 @@ mod linux {
 
     pub struct PendingWorker {
         child: Child,
-        group: WorkerGroup,
+        group: WorkerGroup
     }
 
     impl std::fmt::Debug for PendingWorker {
@@ -1003,7 +1003,7 @@ mod linux {
         output: &mut Vec<u8>,
         total_bytes: &mut usize,
         maximum_bytes: usize,
-        should_retain: bool,
+        should_retain: bool
     ) -> Result<bool, WorkerStopReason> {
         let mut buffer = Zeroizing::new([0; 4096]);
         match input.read(&mut buffer[..]) {
@@ -1028,14 +1028,14 @@ mod linux {
             {
                 Ok(false)
             }
-            Err(_) => Err(WorkerStopReason::PIPE_FAILURE),
+            Err(_) => Err(WorkerStopReason::PIPE_FAILURE)
         }
     }
 
     fn write_input(
         input: &mut Option<ChildStdin>,
         bytes: &[u8],
-        position: &mut usize,
+        position: &mut usize
     ) -> Result<(), WorkerStopReason> {
         if let Some(pipe) = input
             && *position < bytes.len()
@@ -1048,7 +1048,7 @@ mod linux {
                         error.kind(),
                         io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
                     ) => {}
-                Err(_) => return Err(WorkerStopReason::PIPE_FAILURE),
+                Err(_) => return Err(WorkerStopReason::PIPE_FAILURE)
             }
         }
         if *position == bytes.len() {
@@ -1060,7 +1060,7 @@ mod linux {
     fn validate_limits(
         executable: &Path,
         input: &[u8],
-        limits: WorkerLimits,
+        limits: WorkerLimits
     ) -> Result<(), WorkerError> {
         if !executable.is_absolute()
             || input.len() > MAX_INPUT_BYTES
@@ -1086,7 +1086,7 @@ mod linux {
         read_paths: &[PathBuf],
         write_paths: &[PathBuf],
         limits: WorkerLimits,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<WorkerOutput, WorkerError> {
         execute_worker_recorded(
             executable,
@@ -1095,7 +1095,7 @@ mod linux {
             write_paths,
             limits,
             guard,
-            |_| Ok(()),
+            |_| Ok(())
         )
     }
 
@@ -1106,7 +1106,7 @@ mod linux {
         write_paths: &[PathBuf],
         limits: WorkerLimits,
         guard: &StageGuard,
-        before_launch: F,
+        before_launch: F
     ) -> Result<WorkerOutput, WorkerError>
     where
         F: FnOnce(&WorkerIdentity) -> Result<(), WorkerError>,
@@ -1175,10 +1175,10 @@ mod linux {
                     &mut output,
                     &mut stdout_bytes,
                     limits.max_output_bytes,
-                    true,
+                    true
                 ) {
                     Ok(value) => is_stdout_closed = value,
-                    Err(reason) => return Err(stop_worker(child, group, reason)),
+                    Err(reason) => return Err(stop_worker(child, group, reason))
                 }
             }
             if !is_stderr_closed {
@@ -1187,10 +1187,10 @@ mod linux {
                     &mut discarded,
                     &mut stderr_bytes,
                     limits.max_output_bytes,
-                    false,
+                    false
                 ) {
                     Ok(value) => is_stderr_closed = value,
-                    Err(reason) => return Err(stop_worker(child, group, reason)),
+                    Err(reason) => return Err(stop_worker(child, group, reason))
                 }
             }
             match child.try_wait() {
@@ -1213,7 +1213,7 @@ mod linux {
                         return Ok(WorkerOutput {
                             stdout: output,
                             memory_peak_bytes: peak,
-                            memory_limit_events: events,
+                            memory_limit_events: events
                         });
                     }
                 }
@@ -1252,7 +1252,7 @@ mod linux {
                 format!("/scope//{name}"),
                 format!("/scope/{name}/x"),
                 "/scope/worker_bad".into(),
-                format!("/scope/worker_{}", "A".repeat(32)),
+                format!("/scope/worker_{}", "A".repeat(32))
             ] {
                 assert!(validate_worker_path(&group, "/scope").is_err());
             }
@@ -1274,7 +1274,7 @@ mod linux {
                 "other 0",
                 "oom_kill nope",
                 "oom_kill 0\noom_kill 1",
-                "oom_kill 18446744073709551616",
+                "oom_kill 18446744073709551616"
             ] {
                 assert!(parse_event_counter(text, "oom_kill").is_err());
             }
@@ -1286,7 +1286,7 @@ mod linux {
 pub use linux::{
     PendingWorker, execute_worker, execute_worker_recorded, get_current_worker_identity,
     prepare_worker_process, quiesce_recorded_worker, verify_current_worker_identity,
-    verify_worker_envelope,
+    verify_worker_envelope
 };
 
 #[cfg(not(target_os = "linux"))]
@@ -1301,7 +1301,7 @@ pub fn execute_worker(
     _read_paths: &[PathBuf],
     _write_paths: &[PathBuf],
     _limits: WorkerLimits,
-    _guard: &StageGuard,
+    _guard: &StageGuard
 ) -> Result<WorkerOutput, WorkerError> {
     Err(WorkerError::UNSUPPORTED)
 }
@@ -1319,7 +1319,7 @@ pub fn execute_worker_recorded<F>(
     _write_paths: &[PathBuf],
     _limits: WorkerLimits,
     _guard: &StageGuard,
-    _before_launch: F,
+    _before_launch: F
 ) -> Result<WorkerOutput, WorkerError>
 where
     F: FnOnce(&crate::worker_identity::WorkerIdentity) -> Result<(), WorkerError>,
@@ -1335,7 +1335,7 @@ pub fn get_current_worker_identity() -> Result<crate::worker_identity::WorkerIde
 
 #[cfg(not(target_os = "linux"))]
 pub fn verify_current_worker_identity(
-    _identity: &crate::worker_identity::WorkerIdentity,
+    _identity: &crate::worker_identity::WorkerIdentity
 ) -> Result<(), WorkerError> {
     Err(WorkerError::UNSUPPORTED)
 }
@@ -1343,7 +1343,7 @@ pub fn verify_current_worker_identity(
 #[cfg(not(target_os = "linux"))]
 pub fn quiesce_recorded_worker(
     _identity: &crate::worker_identity::WorkerIdentity,
-    _guard: &StageGuard,
+    _guard: &StageGuard
 ) -> Result<bool, WorkerError> {
     Err(WorkerError::UNSUPPORTED)
 }

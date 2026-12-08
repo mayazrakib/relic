@@ -1,6 +1,6 @@
 use relic::state::{
     CaptureBinding, ManifestArtifactBinding, PayloadArtifactBinding, PayloadArtifactSeal,
-    StateError, StateStore,
+    StateError, StateStore
 };
 
 fn digest(value: char) -> String {
@@ -15,7 +15,7 @@ fn capture(id: &str) -> CaptureBinding {
         capture_id: id.into(),
         source_view_id: "view".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: digest('a'),
+        source_selection_digest: digest('a')
     }
 }
 
@@ -26,7 +26,7 @@ fn payload(id: &str, capture_id: &str) -> PayloadArtifactBinding {
         storage_endpoint_id: "endpoint".into(),
         storage_identity: "storage".into(),
         relative_name: format!("payload_{id}.sealed"),
-        key_ref: "key_ref".into(),
+        key_ref: "key_ref".into()
     }
 }
 
@@ -37,7 +37,7 @@ fn seal() -> PayloadArtifactSeal {
         manifest_digest: digest('c'),
         manifest_entry_count: 5,
         file_count: 2,
-        payload_bytes: 42,
+        payload_bytes: 42
     }
 }
 
@@ -48,7 +48,7 @@ fn seal_manifest(store: &mut StateStore, capture_id: &str) {
         storage_endpoint_id: "endpoint".into(),
         storage_identity: "storage".into(),
         relative_name: "artifact_same.sealed".into(),
-        key_ref: "key_ref".into(),
+        key_ref: "key_ref".into()
     };
     store.prepare_manifest_artifact(&binding).unwrap();
     store

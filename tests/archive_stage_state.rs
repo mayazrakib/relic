@@ -1,6 +1,6 @@
 use relic::state::{
     ArchiveStageBinding, CaptureBinding, ManifestArtifactBinding, PayloadArtifactBinding,
-    PayloadArtifactSeal, StateError, StateStore,
+    PayloadArtifactSeal, StateError, StateStore
 };
 
 fn get_digest(value: char) -> String {
@@ -14,7 +14,7 @@ fn get_stage(id: &str) -> ArchiveStageBinding {
         payload_artifact_id: "payload".into(),
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     }
 }
 
@@ -27,7 +27,7 @@ fn create_capture(store: &mut StateStore) {
             capture_id: "capture".into(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: get_digest('a'),
+            source_selection_digest: get_digest('a')
         })
         .unwrap();
 }
@@ -40,7 +40,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
         relative_name: "artifact_manifest.sealed".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     };
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
@@ -52,7 +52,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
         relative_name: "payload_payload.sealed".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     };
     store.prepare_payload_artifact(&payload).unwrap();
     store
@@ -64,8 +64,8 @@ fn create_sealed_capture(store: &mut StateStore) {
                 manifest_digest: get_digest('c'),
                 manifest_entry_count: 5,
                 file_count: 2,
-                payload_bytes: 42,
-            },
+                payload_bytes: 42
+            }
         )
         .unwrap();
 }
@@ -236,7 +236,7 @@ fn migrates_existing_schema_five_to_current() {
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     connection
         .execute_batch(
-            "DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; DROP TABLE gateway_layouts; DROP TABLE gateway_executions; DROP TABLE gateway_admissions; DROP TABLE gateway_resources; DROP TABLE staging_quota; DROP TABLE staging_quota_metadata; DROP TABLE native_runs; DROP TABLE archive_files; DROP TABLE archive_stages; PRAGMA user_version = 5;",
+            "DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; DROP TABLE gateway_layouts; DROP TABLE gateway_executions; DROP TABLE gateway_admissions; DROP TABLE gateway_resources; DROP TABLE staging_quota; DROP TABLE staging_quota_metadata; DROP TABLE native_runs; DROP TABLE archive_files; DROP TABLE archive_stages; PRAGMA user_version = 5;"
         )
         .unwrap();
     drop(connection);

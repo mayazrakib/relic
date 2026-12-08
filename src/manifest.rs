@@ -17,7 +17,7 @@ const MAX_VALUE_ENCODED_BYTES: usize = 131_072;
 pub enum ManifestError {
     INVALID(&'static str),
     IDENTITY(IdentityError),
-    IO(io::Error),
+    IO(io::Error)
 }
 
 impl fmt::Display for ManifestError {
@@ -25,7 +25,7 @@ impl fmt::Display for ManifestError {
         match self {
             Self::INVALID(message) => write!(formatter, "invalid manifest: {message}"),
             Self::IDENTITY(error) => write!(formatter, "manifest framing: {error}"),
-            Self::IO(error) => write!(formatter, "manifest content: {error}"),
+            Self::IO(error) => write!(formatter, "manifest content: {error}")
         }
     }
 }
@@ -49,7 +49,7 @@ impl From<io::Error> for ManifestError {
 pub struct ManifestHeader {
     pub schema_version: u32,
     pub capture_id: String,
-    pub entry_count: String,
+    pub entry_count: String
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -57,7 +57,7 @@ pub struct ManifestHeader {
 pub struct MetadataValue {
     pub namespace: String,
     pub name: String,
-    pub value_base64url: String,
+    pub value_base64url: String
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -85,11 +85,11 @@ pub struct ManifestEntry {
         skip_serializing_if = "Option::is_none"
     )]
     pub link_target_base64url: Option<String>,
-    pub metadata: Vec<MetadataValue>,
+    pub metadata: Vec<MetadataValue>
 }
 
 fn deserialize_present_string<'de, D: Deserializer<'de>>(
-    deserializer: D,
+    deserializer: D
 ) -> Result<Option<String>, D::Error> {
     String::deserialize(deserializer).map(Some)
 }
@@ -174,7 +174,7 @@ fn get_path_key(entry: &ManifestEntry) -> Result<Vec<Vec<u8>>, ManifestError> {
                         && units != [46, 46]
                 }
             }
-            _ => return Err(ManifestError::INVALID("unknown path encoding")),
+            _ => return Err(ManifestError::INVALID("unknown path encoding"))
         };
 
         if !is_safe {
@@ -197,7 +197,7 @@ fn get_path_key(entry: &ManifestEntry) -> Result<Vec<Vec<u8>>, ManifestError> {
 pub struct ManifestValidator {
     digest: FramedDigest,
     prior: Option<(String, Vec<Vec<u8>>)>,
-    prior_encoding: Option<String>,
+    prior_encoding: Option<String>
 }
 
 impl ManifestValidator {
@@ -212,7 +212,7 @@ impl ManifestValidator {
         Ok(Self {
             digest,
             prior: None,
-            prior_encoding: None,
+            prior_encoding: None
         })
     }
 
@@ -236,7 +236,7 @@ impl ManifestValidator {
                 [
                     value.namespace.as_str(),
                     value.name.as_str(),
-                    value.value_base64url.as_str(),
+                    value.value_base64url.as_str()
                 ]
             }));
         let mut input_bytes = 0_usize;
@@ -299,7 +299,7 @@ impl ManifestValidator {
                     entry
                         .size_bytes
                         .as_deref()
-                        .ok_or(ManifestError::INVALID("missing size"))?,
+                        .ok_or(ManifestError::INVALID("missing size"))?
                 )?;
                 if !entry.content_digest.as_deref().is_some_and(is_digest)
                     || entry.link_target_base64url.is_some()
@@ -312,7 +312,7 @@ impl ManifestValidator {
                     entry
                         .link_target_base64url
                         .as_deref()
-                        .ok_or(ManifestError::INVALID("missing link target"))?,
+                        .ok_or(ManifestError::INVALID("missing link target"))?
                 )?;
                 if target.is_empty()
                     || (entry.path_encoding == "windows_utf16le" && target.len() % 2 != 0)
@@ -330,7 +330,7 @@ impl ManifestValidator {
                     return Err(ManifestError::INVALID("unexpected content fields"));
                 }
             }
-            _ => return Err(ManifestError::INVALID("unknown entry kind")),
+            _ => return Err(ManifestError::INVALID("unknown entry kind"))
         }
 
         self.digest.add_entry(entry)?;
@@ -347,11 +347,11 @@ impl ManifestValidator {
 
 pub fn verify_file_content<R: Read>(
     entry: &ManifestEntry,
-    reader: &mut R,
+    reader: &mut R
 ) -> Result<(), ManifestError> {
     if entry.kind != "file" {
         return Err(ManifestError::INVALID(
-            "content verification requires a file",
+            "content verification requires a file"
         ));
     }
 
@@ -359,7 +359,7 @@ pub fn verify_file_content<R: Read>(
         entry
             .size_bytes
             .as_deref()
-            .ok_or(ManifestError::INVALID("missing size"))?,
+            .ok_or(ManifestError::INVALID("missing size"))?
     )?;
     let mut count = 0_u64;
     let mut hasher = Sha256::new();

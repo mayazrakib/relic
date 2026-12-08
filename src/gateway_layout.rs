@@ -14,7 +14,7 @@ pub struct GatewayLayoutRecord {
     pub initialization_epoch: Option<u64>,
     pub initialization_fence: Option<u64>,
     pub launch_protocol: u32,
-    pub containment: Option<crate::worker_identity::WorkerIdentity>,
+    pub containment: Option<crate::worker_identity::WorkerIdentity>
 }
 
 fn parse_counter(value: &str) -> Result<u64, StateError> {
@@ -46,7 +46,7 @@ fn parse_identity(value: &str) -> Result<(u64, u64), StateError> {
 }
 fn read_layout(
     connection: &Connection,
-    id: &str,
+    id: &str
 ) -> Result<Option<GatewayLayoutRecord>, StateError> {
     type Row = (
         Option<String>,
@@ -56,7 +56,7 @@ fn read_layout(
         Option<String>,
         Option<String>,
         u32,
-        Option<String>,
+        Option<String>
     );
     let row: Option<Row> = connection.query_row("SELECT owner_identity,scratch_identity,effect_state,initialization_attempts,initialization_epoch,initialization_fence,launch_protocol,containment FROM gateway_layouts WHERE resource_id=?1", [id], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?,row.get(4)?,row.get(5)?,row.get(6)?,row.get(7)?))).optional()?;
     row.map(
@@ -68,7 +68,7 @@ fn read_layout(
             epoch,
             fence,
             launch_protocol,
-            containment,
+            containment
         )| {
             Ok(GatewayLayoutRecord {
                 resource_id: id.into(),
@@ -82,9 +82,9 @@ fn read_layout(
                 containment: containment
                     .as_deref()
                     .map(serde_json::from_str)
-                    .transpose()?,
+                    .transpose()?
             })
-        },
+        }
     )
     .transpose()
 }
@@ -93,7 +93,7 @@ struct Resource {
     epoch: u64,
     fence: u64,
     state: String,
-    repository_id: Option<String>,
+    repository_id: Option<String>
 }
 fn read_resource(connection: &Connection, id: &str) -> Result<Resource, StateError> {
     let row:Option<(String,String,String,String,Option<String>)> = connection.query_row("SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id FROM gateway_resources WHERE resource_id=?1",[id],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?,row.get(4)?))).optional()?;
@@ -103,7 +103,7 @@ fn read_resource(connection: &Connection, id: &str) -> Result<Resource, StateErr
         epoch: parse_counter(&epoch)?,
         fence: parse_counter(&fence)?,
         state,
-        repository_id,
+        repository_id
     })
 }
 fn check_authority(resource: &Resource, epoch: u64, fence: u64) -> Result<(), StateError> {
@@ -136,7 +136,7 @@ impl StateStore {
         }
         tx.execute(
             "INSERT INTO gateway_layouts(resource_id,effect_state) VALUES(?1,'prepared')",
-            [id],
+            [id]
         )?;
         let result = read_layout(&tx, id)?.ok_or(StateError::EffectConflict)?;
         tx.commit()?;
@@ -145,14 +145,14 @@ impl StateStore {
     pub fn bind_gateway_owner(
         &mut self,
         id: &str,
-        identity: &str,
+        identity: &str
     ) -> Result<GatewayLayoutRecord, StateError> {
         self.bind_gateway_layout_identity(id, identity, false)
     }
     pub fn bind_gateway_scratch(
         &mut self,
         id: &str,
-        identity: &str,
+        identity: &str
     ) -> Result<GatewayLayoutRecord, StateError> {
         self.bind_gateway_layout_identity(id, identity, true)
     }
@@ -160,7 +160,7 @@ impl StateStore {
         &mut self,
         id: &str,
         identity: &str,
-        is_scratch: bool,
+        is_scratch: bool
     ) -> Result<GatewayLayoutRecord, StateError> {
         let physical = parse_identity(identity)?;
         let tx = self
@@ -197,12 +197,12 @@ impl StateStore {
             }
             tx.execute(
                 "UPDATE gateway_layouts SET scratch_identity=?1 WHERE resource_id=?2",
-                params![identity, id],
+                params![identity, id]
             )?;
         } else {
             tx.execute(
                 "UPDATE gateway_layouts SET owner_identity=?1 WHERE resource_id=?2",
-                params![identity, id],
+                params![identity, id]
             )?;
         }
         let result = read_layout(&tx, id)?.ok_or(StateError::EffectConflict)?;
@@ -227,7 +227,7 @@ impl StateStore {
         }
         tx.execute(
             "UPDATE gateway_layouts SET effect_state='ready' WHERE resource_id=?1",
-            [id],
+            [id]
         )?;
         let result = read_layout(&tx, id)?.ok_or(StateError::EffectConflict)?;
         tx.commit()?;
@@ -238,7 +238,7 @@ impl StateStore {
         &mut self,
         id: &str,
         epoch: u64,
-        fence: u64,
+        fence: u64
     ) -> Result<GatewayLayoutRecord, StateError> {
         self.start_gateway_initialization_inner(id, epoch, fence, None)
     }
@@ -250,13 +250,13 @@ impl StateStore {
         fence: u64,
         binding: &crate::volume_budget::GrowthBinding,
         capacity: u64,
-        available: u64,
+        available: u64
     ) -> Result<GatewayLayoutRecord, StateError> {
         self.start_gateway_initialization_inner(
             id,
             epoch,
             fence,
-            Some((binding, capacity, available)),
+            Some((binding, capacity, available))
         )
     }
     fn start_gateway_initialization_inner(
@@ -264,7 +264,7 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64,
-        growth: Option<(&crate::volume_budget::GrowthBinding, u64, u64)>,
+        growth: Option<(&crate::volume_budget::GrowthBinding, u64, u64)>
     ) -> Result<GatewayLayoutRecord, StateError> {
         if let Some((binding, _, _)) = growth
             && (binding.operation_kind != "initialization"
@@ -303,7 +303,7 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64,
-        identity: &crate::worker_identity::WorkerIdentity,
+        identity: &crate::worker_identity::WorkerIdentity
     ) -> Result<GatewayLayoutRecord, StateError> {
         let encoded = serde_json::to_string(identity)?;
         if encoded.len() > 16384 {
@@ -329,7 +329,7 @@ impl StateStore {
         } else {
             tx.execute(
                 "UPDATE gateway_layouts SET containment=?1 WHERE resource_id=?2",
-                params![encoded, id],
+                params![encoded, id]
             )?;
         }
         let result = read_layout(&tx, id)?.ok_or(StateError::EffectConflict)?;
@@ -342,7 +342,7 @@ impl StateStore {
         &mut self,
         id: &str,
         epoch: u64,
-        fence: u64,
+        fence: u64
     ) -> Result<GatewayLayoutRecord, StateError> {
         let tx = self
             .connection
@@ -360,7 +360,7 @@ impl StateStore {
         }
         tx.execute(
             "UPDATE gateway_layouts SET effect_state='unknown' WHERE resource_id=?1",
-            [id],
+            [id]
         )?;
         let result = read_layout(&tx, id)?.ok_or(StateError::EffectConflict)?;
         tx.commit()?;
@@ -371,7 +371,7 @@ impl StateStore {
         &mut self,
         id: &str,
         epoch: u64,
-        fence: u64,
+        fence: u64
     ) -> Result<GatewayLayoutRecord, StateError> {
         let tx = self
             .connection
@@ -394,7 +394,7 @@ impl StateStore {
         }
         tx.execute(
             "UPDATE gateway_layouts SET effect_state='unknown' WHERE resource_id=?1",
-            [id],
+            [id]
         )?;
         let result = read_layout(&tx, id)?.ok_or(StateError::EffectConflict)?;
         tx.commit()?;
@@ -406,7 +406,7 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64,
-        repository_id: &str,
+        repository_id: &str
     ) -> Result<GatewayLayoutRecord, StateError> {
         self.complete_gateway_initialization_inner(id, epoch, fence, repository_id, None)
     }
@@ -417,7 +417,7 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         repository_id: &str,
-        binding: &crate::volume_budget::GrowthBinding,
+        binding: &crate::volume_budget::GrowthBinding
     ) -> Result<GatewayLayoutRecord, StateError> {
         self.complete_gateway_initialization_inner(id, epoch, fence, repository_id, Some(binding))
     }
@@ -427,7 +427,7 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         repository_id: &str,
-        growth: Option<&crate::volume_budget::GrowthBinding>,
+        growth: Option<&crate::volume_budget::GrowthBinding>
     ) -> Result<GatewayLayoutRecord, StateError> {
         if let Some(binding) = growth
             && (binding.operation_kind != "initialization"
@@ -480,7 +480,7 @@ impl StateStore {
         }
         tx.execute(
             "UPDATE gateway_layouts SET effect_state='initialized' WHERE resource_id=?1",
-            [id],
+            [id]
         )?;
         if let Some(binding) = growth {
             crate::volume_budget::release_growth_in_transaction(&tx, binding)?;

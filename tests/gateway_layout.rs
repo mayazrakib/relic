@@ -7,7 +7,7 @@ fn get_binding(id: &str, inode: u64) -> GatewayResourceBinding {
         authority_id: "authority".into(),
         storage_endpoint_id: format!("endpoint_{id}"),
         storage_identity: format!("unix:1:{inode}"),
-        repository_key_ref: "key".into(),
+        repository_key_ref: "key".into()
     }
 }
 
@@ -184,7 +184,7 @@ fn get_worker_identity() -> relic::worker_identity::WorkerIdentity {
         group_path: format!("/scope/worker_{}", "a".repeat(32)),
         group_inode: 456,
         parent_path: "/scope".into(),
-        parent_inode: 789,
+        parent_inode: 789
     }
 }
 

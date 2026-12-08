@@ -15,7 +15,7 @@ pub enum RestoreError {
     DEPTH_EXCEEDED,
     IO(std::io::Error),
     CLEANUP_FAILED(std::io::Error),
-    OUTCOME_UNKNOWN(std::io::Error),
+    OUTCOME_UNKNOWN(std::io::Error)
 }
 
 pub struct RestoreName(Vec<u8>);
@@ -54,7 +54,7 @@ mod unix {
         root: &File,
         components: &[RestoreName],
         is_create: bool,
-        is_cancelled: impl Fn() -> bool,
+        is_cancelled: impl Fn() -> bool
     ) -> Result<File, RestoreError> {
         if components.len() > MAX_DIRECTORY_DEPTH {
             return Err(RestoreError::DEPTH_EXCEEDED);
@@ -69,7 +69,7 @@ mod unix {
         if !root_metadata.is_dir() {
             return Err(RestoreError::IO(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
-                "root handle is not a directory",
+                "root handle is not a directory"
             )));
         }
 
@@ -88,7 +88,7 @@ mod unix {
                     libc::openat(
                         directory.as_raw_fd(),
                         name.as_ptr(),
-                        libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                        libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
                     )
                 }
             };
@@ -132,7 +132,7 @@ mod unix {
                 if metadata.uid() != owner || metadata.mode() & 0o7777 != 0o700 {
                     return Err(RestoreError::IO(std::io::Error::new(
                         std::io::ErrorKind::PermissionDenied,
-                        "created directory is not private",
+                        "created directory is not private"
                     )));
                 }
 
@@ -150,7 +150,7 @@ mod unix {
         directory: File,
         name: CString,
         is_file_present: bool,
-        is_directory_present: bool,
+        is_directory_present: bool
     }
 
     impl Staging<'_> {
@@ -175,7 +175,7 @@ mod unix {
                         self.parent.as_raw_fd(),
                         self.name.as_ptr(),
                         observed.as_mut_ptr(),
-                        libc::AT_SYMLINK_NOFOLLOW,
+                        libc::AT_SYMLINK_NOFOLLOW
                     )
                 };
 
@@ -194,7 +194,7 @@ mod unix {
                 if observed_device != pinned.dev() || observed.st_ino != pinned.ino() {
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::PermissionDenied,
-                        "staging directory identity changed",
+                        "staging directory identity changed"
                     ));
                 }
 
@@ -203,7 +203,7 @@ mod unix {
                     libc::unlinkat(
                         self.parent.as_raw_fd(),
                         self.name.as_ptr(),
-                        libc::AT_REMOVEDIR,
+                        libc::AT_REMOVEDIR
                     )
                 };
 
@@ -231,7 +231,7 @@ mod unix {
         expected_bytes: u64,
         expected_digest: [u8; 32],
         max_spool_bytes: u64,
-        is_cancelled: impl Fn() -> bool,
+        is_cancelled: impl Fn() -> bool
     ) -> Result<(), RestoreError> {
         if expected_bytes > max_spool_bytes {
             return Err(RestoreError::BUDGET_EXCEEDED);
@@ -244,7 +244,7 @@ mod unix {
         if !directory.metadata().map_err(RestoreError::IO)?.is_dir() {
             return Err(RestoreError::IO(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
-                "destination handle is not a directory",
+                "destination handle is not a directory"
             )));
         }
 
@@ -263,7 +263,7 @@ mod unix {
             libc::openat(
                 directory.as_raw_fd(),
                 staging_name.as_ptr(),
-                libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
 
@@ -280,7 +280,7 @@ mod unix {
             directory: staging_directory,
             name: staging_name,
             is_file_present: false,
-            is_directory_present: true,
+            is_directory_present: true
         };
         let metadata = staging.directory.metadata().map_err(RestoreError::IO)?;
         // geteuid has no pointer arguments and reads only the current process identity.
@@ -290,7 +290,7 @@ mod unix {
             staging.remove().map_err(RestoreError::CLEANUP_FAILED)?;
             return Err(RestoreError::IO(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
-                "staging directory is not private",
+                "staging directory is not private"
             )));
         }
 
@@ -300,7 +300,7 @@ mod unix {
                 staging.directory.as_raw_fd(),
                 c"content".as_ptr(),
                 libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC,
-                0o600,
+                0o600
             )
         };
 
@@ -370,7 +370,7 @@ mod unix {
                     c"content".as_ptr(),
                     directory.as_raw_fd(),
                     final_name.as_ptr(),
-                    0,
+                    0
                 )
             };
 
@@ -404,7 +404,7 @@ pub fn open_restore_directory(
     _root: &File,
     _components: &[RestoreName],
     _is_create: bool,
-    _is_cancelled: impl Fn() -> bool,
+    _is_cancelled: impl Fn() -> bool
 ) -> Result<File, RestoreError> {
     Err(RestoreError::UNSUPPORTED)
 }
@@ -417,7 +417,7 @@ pub fn restore_file<R: Read>(
     _expected_bytes: u64,
     _expected_digest: [u8; 32],
     _max_spool_bytes: u64,
-    _is_cancelled: impl Fn() -> bool,
+    _is_cancelled: impl Fn() -> bool
 ) -> Result<(), RestoreError> {
     Err(RestoreError::UNSUPPORTED)
 }

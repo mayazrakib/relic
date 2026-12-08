@@ -12,10 +12,10 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use relic::archive::Archive;
 use relic::archive_manifest::{
-    ArchiveManifestError, ArchiveManifestLimits, ArchiveManifestProjection, verify_snapshot,
+    ArchiveManifestError, ArchiveManifestLimits, ArchiveManifestProjection, verify_snapshot
 };
 use relic::archive_source::{
-    ArchiveSourceLimits, FrozenArchiveEntry, FrozenArchiveSource, encrypt_archive_file,
+    ArchiveSourceLimits, FrozenArchiveEntry, FrozenArchiveSource, encrypt_archive_file
 };
 use relic::encrypted_manifest_sort::{EncryptedManifestSort, SortLimits};
 use relic::encrypted_spool::SpoolLimits;
@@ -27,7 +27,7 @@ use rustic_backend::BackendOptions;
 use rustic_core::repofile::SnapshotFile;
 use rustic_core::{
     BackupOptions, CheckOptions, ConfigOptions, Credentials, IndexedFullStatus, KeyOptions,
-    ParentOptions, Repository, RepositoryOptions, SnapshotOptions,
+    ParentOptions, Repository, RepositoryOptions, SnapshotOptions
 };
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
@@ -35,7 +35,7 @@ use zeroize::Zeroizing;
 #[derive(Clone)]
 struct Input {
     entry: ManifestEntry,
-    content: Option<Vec<u8>>,
+    content: Option<Vec<u8>>
 }
 
 fn get_binding() -> CaptureBinding {
@@ -46,7 +46,7 @@ fn get_binding() -> CaptureBinding {
         capture_id: "capture_1".into(),
         source_view_id: "view_1".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: format!("sha256:{}", "a".repeat(64)),
+        source_selection_digest: format!("sha256:{}", "a".repeat(64))
     }
 }
 
@@ -55,7 +55,7 @@ fn get_limits() -> ArchiveManifestLimits {
         max_entries: 32,
         max_file_bytes: 256 * 1024,
         max_total_bytes: 512 * 1024,
-        max_depth: 8,
+        max_depth: 8
     }
 }
 
@@ -85,9 +85,9 @@ fn create_input(path: &[&str], content: Option<&[u8]>) -> Input {
                 )
             }),
             link_target_base64url: None,
-            metadata: Vec::new(),
+            metadata: Vec::new()
         },
-        content: content.map(<[u8]>::to_vec),
+        content: content.map(<[u8]>::to_vec)
     }
 }
 
@@ -97,9 +97,9 @@ fn get_inputs() -> Vec<Input> {
         create_input(&["folder"], None),
         create_input(
             &["folder", "data.txt"],
-            Some(b"expected archive contents\n"),
+            Some(b"expected archive contents\n")
         ),
-        create_input(&["empty"], Some(b"")),
+        create_input(&["empty"], Some(b""))
     ]
 }
 
@@ -112,13 +112,13 @@ fn get_expected(inputs: &[Input]) -> ManifestArtifact {
                 .path
                 .iter()
                 .map(|component| URL_SAFE_NO_PAD.decode(component).unwrap())
-                .collect::<Vec<_>>(),
+                .collect::<Vec<_>>()
         )
     });
     let mut validator = ManifestValidator::new(&ManifestHeader {
         schema_version: 1,
         capture_id: get_binding().capture_id,
-        entry_count: entries.len().to_string(),
+        entry_count: entries.len().to_string()
     })
     .unwrap();
 
@@ -128,7 +128,7 @@ fn get_expected(inputs: &[Input]) -> ManifestArtifact {
 
     ManifestArtifact {
         digest: validator.finish().unwrap(),
-        entry_count: entries.len() as u64,
+        entry_count: entries.len() as u64
     }
 }
 
@@ -148,9 +148,9 @@ fn create_sorter(root: &Path, guard: &StageGuard) -> EncryptedManifestSort {
             max_runs: 64,
             max_fan_in: 4,
             max_cipher_bytes: 4 * 1024 * 1024,
-            max_memory_bytes: 8 * 1024 * 1024,
+            max_memory_bytes: 8 * 1024 * 1024
         },
-        guard,
+        guard
     )
     .unwrap()
 }
@@ -158,7 +158,7 @@ fn create_sorter(root: &Path, guard: &StageGuard) -> EncryptedManifestSort {
 fn create_snapshot(
     root: &Path,
     inputs: Vec<Input>,
-    is_corrupt: bool,
+    is_corrupt: bool
 ) -> (Repository<IndexedFullStatus>, SnapshotFile) {
     let key = Zeroizing::new([7; 32]);
     let binding = get_binding();
@@ -174,9 +174,9 @@ fn create_snapshot(
                 &key,
                 SpoolLimits {
                     plaintext_bytes: 256 * 1024,
-                    ciphertext_bytes: 512 * 1024,
+                    ciphertext_bytes: 512 * 1024
                 },
-                &guard,
+                &guard
             )
             .unwrap();
 
@@ -191,7 +191,7 @@ fn create_snapshot(
         });
         frozen.push(FrozenArchiveEntry {
             entry: input.entry,
-            ciphertext,
+            ciphertext
         });
     }
 
@@ -203,9 +203,9 @@ fn create_snapshot(
             max_entries: 64,
             max_file_bytes: 256 * 1024,
             max_ciphertext_bytes: 1024 * 1024,
-            max_metadata_bytes: 1024 * 1024,
+            max_metadata_bytes: 1024 * 1024
         },
-        &guard,
+        &guard
     )
     .unwrap();
     let path = root.join("repository");
@@ -220,7 +220,7 @@ fn create_snapshot(
         .init(
             &credentials,
             &KeyOptions::default(),
-            &ConfigOptions::default().set_version(2),
+            &ConfigOptions::default().set_version(2)
         )
         .unwrap()
         .to_indexed_ids()
@@ -232,7 +232,7 @@ fn create_snapshot(
             &backup,
             &source,
             SnapshotOptions::default().to_snapshot().unwrap(),
-            &[PathBuf::from("sources")],
+            &[PathBuf::from("sources")]
         )
         .unwrap();
     drop(source);
@@ -251,7 +251,7 @@ fn verify_capture(
     root: &Path,
     repository: &Repository<IndexedFullStatus>,
     snapshot: &SnapshotFile,
-    expected: &ManifestArtifact,
+    expected: &ManifestArtifact
 ) -> Result<relic::archive_manifest::ArchiveManifestReport, ArchiveManifestError> {
     let binding = get_binding();
     let sources = BTreeMap::from([("documents".to_owned(), "unix_bytes".to_owned())]);
@@ -263,11 +263,11 @@ fn verify_capture(
             binding: &binding,
             expected,
             virtual_prefix: Path::new("sources"),
-            source_encodings: &sources,
+            source_encodings: &sources
         },
         &mut create_sorter(root, &guard),
         get_limits(),
-        &guard,
+        &guard
     )
 }
 
@@ -326,7 +326,7 @@ fn rejects_missing_extra_renamed_and_changed_archive_entries() {
                 inputs[2] =
                     create_input(&["folder", "data.txt"], Some(b"different archive content"));
             }
-            _ => unreachable!(),
+            _ => unreachable!()
         }
 
         let (repository, snapshot) = create_snapshot(directory.path(), inputs, false);
@@ -349,8 +349,8 @@ fn rejects_wrong_mapping_metadata_expectation_limits_and_cancellation() {
         BTreeMap::from([("other_source".to_owned(), "unix_bytes".to_owned())]),
         BTreeMap::from([
             ("documents".to_owned(), "unix_bytes".to_owned()),
-            ("missing".to_owned(), "unix_bytes".to_owned()),
-        ]),
+            ("missing".to_owned(), "unix_bytes".to_owned())
+        ])
     ] {
         assert!(
             verify_snapshot(
@@ -360,7 +360,7 @@ fn rejects_wrong_mapping_metadata_expectation_limits_and_cancellation() {
                     binding: &binding,
                     expected: &expected,
                     virtual_prefix: Path::new("sources"),
-                    source_encodings: &wrong_sources,
+                    source_encodings: &wrong_sources
                 },
                 &mut create_sorter(directory.path(), &guard),
                 get_limits(),
@@ -374,7 +374,7 @@ fn rejects_wrong_mapping_metadata_expectation_limits_and_cancellation() {
     metadata_inputs[2].entry.metadata.push(MetadataValue {
         namespace: "unix".into(),
         name: "mode".into(),
-        value_base64url: "NjQ0".into(),
+        value_base64url: "NjQ0".into()
     });
     assert!(
         verify_capture(
@@ -394,7 +394,7 @@ fn rejects_wrong_mapping_metadata_expectation_limits_and_cancellation() {
                 binding: &binding,
                 expected: &expected,
                 virtual_prefix: Path::new("sources"),
-                source_encodings: &sources,
+                source_encodings: &sources
             },
             &mut create_sorter(directory.path(), &guard),
             ArchiveManifestLimits {
@@ -415,7 +415,7 @@ fn rejects_wrong_mapping_metadata_expectation_limits_and_cancellation() {
                 binding: &binding,
                 expected: &expected,
                 virtual_prefix: Path::new("sources"),
-                source_encodings: &sources,
+                source_encodings: &sources
             },
             &mut sorter,
             get_limits(),
@@ -442,7 +442,7 @@ fn independently_recovers_standard_archive_from_encrypted_frozen_source() {
         executable: executable.into(),
         repository: directory.path().join("repository"),
         password_file: password,
-        timeout: Duration::from_secs(30),
+        timeout: Duration::from_secs(30)
     };
     archive.check().unwrap();
     let restored = directory.path().join("independent_restore");
@@ -463,7 +463,7 @@ fn independently_recovers_standard_archive_from_encrypted_frozen_source() {
 struct MalformedNativeSource {
     declared_bytes: u64,
     content: Vec<u8>,
-    has_extra_source: bool,
+    has_extra_source: bool
 }
 
 impl rustic_core::ReadSource for MalformedNativeSource {
@@ -485,26 +485,26 @@ impl rustic_core::ReadSource for MalformedNativeSource {
                 "data.txt",
                 "file",
                 self.declared_bytes,
-                Some(self.content.clone()),
-            ),
+                Some(self.content.clone())
+            )
         ] {
             let node = serde_json::from_value(serde_json::json!({"name": name, "type": kind, "size": size, "mode": if kind == "dir" { 0o700 } else { 0o600 }})).unwrap();
             entries.push(Ok(rustic_core::ReadSourceEntry {
                 path: PathBuf::from(path),
                 node,
-                open: content.map(Cursor::new),
+                open: content.map(Cursor::new)
             }));
         }
 
         if self.has_extra_source {
             let node = serde_json::from_value(
-                serde_json::json!({"name": "intruder", "type": "dir", "size": 0, "mode": 0o700}),
+                serde_json::json!({"name": "intruder", "type": "dir", "size": 0, "mode": 0o700})
             )
             .unwrap();
             entries.push(Ok(rustic_core::ReadSourceEntry {
                 path: PathBuf::from("sources/intruder"),
                 node,
-                open: None,
+                open: None
             }));
         }
 
@@ -514,7 +514,7 @@ impl rustic_core::ReadSource for MalformedNativeSource {
 
 fn create_malformed_snapshot(
     root: &Path,
-    source: &MalformedNativeSource,
+    source: &MalformedNativeSource
 ) -> (Repository<IndexedFullStatus>, SnapshotFile) {
     let path = root.join("repository");
     let backends = BackendOptions::default()
@@ -528,7 +528,7 @@ fn create_malformed_snapshot(
         .init(
             &credentials,
             &KeyOptions::default(),
-            &ConfigOptions::default().set_version(2),
+            &ConfigOptions::default().set_version(2)
         )
         .unwrap()
         .to_indexed_ids()
@@ -540,7 +540,7 @@ fn create_malformed_snapshot(
             &backup,
             source,
             SnapshotOptions::default().to_snapshot().unwrap(),
-            &[PathBuf::from("sources")],
+            &[PathBuf::from("sources")]
         )
         .unwrap();
     drop(repository);
@@ -561,7 +561,7 @@ fn rejects_native_nodes_with_inconsistent_declared_and_stored_sizes() {
         let source = MalformedNativeSource {
             declared_bytes,
             content: content.to_vec(),
-            has_extra_source: false,
+            has_extra_source: false
         };
         let (repository, snapshot) = create_malformed_snapshot(directory.path(), &source);
         let node = repository
@@ -577,7 +577,7 @@ fn rejects_native_nodes_with_inconsistent_declared_and_stored_sizes() {
         expected_bytes.resize(declared_bytes as usize, b'_');
         let expected = get_expected(&[
             create_input(&[], None),
-            create_input(&["data.txt"], Some(&expected_bytes)),
+            create_input(&["data.txt"], Some(&expected_bytes))
         ]);
         assert!(
             verify_capture(directory.path(), &repository, &snapshot, &expected).is_err(),
@@ -593,7 +593,7 @@ fn rejects_unexpected_native_source_namespace() {
     let source = MalformedNativeSource {
         declared_bytes: content.len() as u64,
         content: content.to_vec(),
-        has_extra_source: true,
+        has_extra_source: true
     };
     let (repository, snapshot) = create_malformed_snapshot(directory.path(), &source);
     assert!(
@@ -604,7 +604,7 @@ fn rejects_unexpected_native_source_namespace() {
     );
     let expected = get_expected(&[
         create_input(&[], None),
-        create_input(&["data.txt"], Some(content)),
+        create_input(&["data.txt"], Some(content))
     ]);
     assert!(verify_capture(directory.path(), &repository, &snapshot, &expected).is_err());
 }

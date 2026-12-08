@@ -198,7 +198,7 @@ pub fn normalize_job(document: &Value) -> Result<Value, ConfigError> {
     expand_object(
         object,
         "retention",
-        json!({"enabled": false, "protect_last": true}),
+        json!({"enabled": false, "protect_last": true})
     );
     let publication = if object["method"] == "replicate" {
         "data_verified"
@@ -208,12 +208,12 @@ pub fn normalize_job(document: &Value) -> Result<Value, ConfigError> {
     expand_object(
         object,
         "verification",
-        json!({"publication": publication, "restore": "data_verified"}),
+        json!({"publication": publication, "restore": "data_verified"})
     );
     expand_object(
         object,
         "retry",
-        json!({"initial_seconds": 5, "max_seconds": 900, "max_attempts": 8, "max_age_seconds": 86400}),
+        json!({"initial_seconds": 5, "max_seconds": 900, "max_attempts": 8, "max_age_seconds": 86400})
     );
 
     if let Some(sources) = object.get_mut("sources").and_then(Value::as_array_mut) {
@@ -278,7 +278,7 @@ fn validate_cron(expression: &str) -> bool {
                     (Ok(first), Some(Ok(last))) => {
                         first >= minimum && last <= maximum && first <= last
                     }
-                    _ => false,
+                    _ => false
                 }
             })
         })
@@ -302,7 +302,7 @@ pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
         "memory_bytes",
         "cache_bytes",
         "spool_bytes",
-        "network_bytes_per_second",
+        "network_bytes_per_second"
     ] {
         if let Some(value) = document["resources"].get(field)
             && value
@@ -322,7 +322,7 @@ pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
         .is_some_and(|(initial, max)| initial > max)
     {
         return Err(ConfigError(
-            "retry initial delay exceeds maximum".to_owned(),
+            "retry initial delay exceeds maximum".to_owned()
         ));
     }
 
@@ -334,7 +334,7 @@ pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
         || document["schedule"].get("timezone").is_some()
     {
         return Err(ConfigError(
-            "calendar fields require a calendar schedule".to_owned(),
+            "calendar fields require a calendar schedule".to_owned()
         ));
     }
 
@@ -344,11 +344,11 @@ pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
             "rpo_seconds",
             "rto_seconds",
             "max_verification_age_seconds",
-            "max_replication_lag_seconds",
+            "max_replication_lag_seconds"
         ] {
             if let (Some(base), Some(override_value)) = (
                 objectives[field].as_u64(),
-                destination["recovery_objectives"][field].as_u64(),
+                destination["recovery_objectives"][field].as_u64()
             ) && override_value > base
             {
                 return Err(ConfigError(format!("destination weakens {field}")));
@@ -359,7 +359,7 @@ pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
             Some("committed") => 0,
             Some("data_verified") => 1,
             Some("restore_tested") => 2,
-            _ => 0,
+            _ => 0
         };
         if !objectives.is_null()
             && !destination["recovery_objectives"].is_null()
@@ -370,7 +370,7 @@ pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
                 .is_some()
         {
             return Err(ConfigError(
-                "destination weakens protection level".to_owned(),
+                "destination weakens protection level".to_owned()
             ));
         }
     }
@@ -382,7 +382,7 @@ pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
                 || source.get("repository_id").is_some()
             {
                 return Err(ConfigError(
-                    "snapshot selection requires replication".to_owned(),
+                    "snapshot selection requires replication".to_owned()
                 ));
             }
         }
@@ -406,7 +406,7 @@ pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
                 .is_some_and(|items| !items.is_empty())
         {
             return Err(ConfigError(
-                "invalid replication source selection".to_owned(),
+                "invalid replication source selection".to_owned()
             ));
         }
 
@@ -415,7 +415,7 @@ pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
                 || destination["repository_id"] == source["repository_id"]
             {
                 return Err(ConfigError(
-                    "replication destination repository must differ from source".to_owned(),
+                    "replication destination repository must differ from source".to_owned()
                 ));
             }
         }
@@ -425,7 +425,7 @@ pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
             .is_some_and(|level| level != "data_verified")
         {
             return Err(ConfigError(
-                "replication requires data verification".to_owned(),
+                "replication requires data verification".to_owned()
             ));
         }
     }

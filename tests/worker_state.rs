@@ -24,8 +24,8 @@ fn grants_only_private_state_files_and_metadata_endpoint_has_no_read_access() {
         &path,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap();
     // SAFETY: F_GETFL does not mutate the live descriptor.
@@ -82,7 +82,7 @@ fn grants_database_files_without_granting_other_state_files() {
         max_tasks: 16,
         max_open_files: 32,
         max_runtime: Duration::from_secs(5),
-        max_output_bytes: 4096,
+        max_output_bytes: 4096
     };
     let output = execute_worker(&script, b"", &paths, &[], limits, &StageGuard::default()).unwrap();
     assert_eq!(output.stdout, b"restricted\n");

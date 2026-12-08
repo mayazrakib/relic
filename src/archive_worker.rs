@@ -15,7 +15,7 @@ const MAX_REPORT_BYTES: usize = 16 * 1024;
 #[serde(deny_unknown_fields)]
 pub struct WorkerDirectoryIdentity {
     pub device: u64,
-    pub inode: u64,
+    pub inode: u64
 }
 
 #[derive(Serialize, Deserialize)]
@@ -39,7 +39,7 @@ pub struct ArchiveWorkerRequest {
     pub repository_password: String,
     pub repository_max_bytes: u64,
     pub memory_max_bytes: u64,
-    pub timeout_seconds: u64,
+    pub timeout_seconds: u64
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,14 +47,14 @@ pub struct ArchiveWorkerRequest {
 #[allow(non_camel_case_types)]
 pub enum ArchiveWorkerOperation {
     CREATE,
-    VERIFY,
+    VERIFY
 }
 
 impl ArchiveWorkerOperation {
     pub fn get_name(self) -> &'static str {
         match self {
             Self::CREATE => "create",
-            Self::VERIFY => "verify",
+            Self::VERIFY => "verify"
         }
     }
 }
@@ -78,7 +78,7 @@ pub struct ArchiveWorkerReport {
     pub entry_count: u64,
     pub file_count: u64,
     pub payload_bytes: u64,
-    pub repository_bytes: u64,
+    pub repository_bytes: u64
 }
 
 #[derive(Debug)]
@@ -90,7 +90,7 @@ pub enum WorkerProtocolError {
     STATE,
     RESOURCE,
     ENGINE,
-    VERIFICATION,
+    VERIFICATION
 }
 
 impl fmt::Display for WorkerProtocolError {
@@ -102,7 +102,7 @@ impl fmt::Display for WorkerProtocolError {
             Self::STATE => "archive worker state verification failed",
             Self::RESOURCE => "archive worker resource limit reached",
             Self::ENGINE => "archive worker engine failed",
-            Self::VERIFICATION => "archive worker verification failed",
+            Self::VERIFICATION => "archive worker verification failed"
         })
     }
 }
@@ -135,7 +135,7 @@ pub fn read_request(mut reader: impl Read) -> Result<ArchiveWorkerRequest, Worke
 
 pub fn write_report(
     mut writer: impl Write,
-    report: &ArchiveWorkerReport,
+    report: &ArchiveWorkerReport
 ) -> Result<(), WorkerProtocolError> {
     let bytes = serde_json::to_vec(report).map_err(|_| WorkerProtocolError::INVALID)?;
     if bytes.len() > MAX_REPORT_BYTES {
@@ -162,14 +162,14 @@ mod linux {
     use rustic_backend::BackendOptions;
     use rustic_core::{
         BackupOptions, ConfigOptions, Credentials, KeyOptions, ParentOptions, Repository,
-        RepositoryOptions, SnapshotOptions,
+        RepositoryOptions, SnapshotOptions
     };
     use zeroize::Zeroizing;
 
     use super::{ArchiveWorkerReport, ArchiveWorkerRequest, WorkerProtocolError};
     use crate::archive_disk::{ArchiveDiskRequest, ArchiveDiskStore};
     use crate::archive_manifest::{
-        ArchiveManifestLimits, ArchiveManifestProjection, verify_snapshot,
+        ArchiveManifestLimits, ArchiveManifestProjection, verify_snapshot
     };
     use crate::encrypted_manifest_sort::{EncryptedManifestSort, SortLimits};
     use crate::local_endpoint::{FileIdentity, LocalEndpoint, get_disjoint_scope_evidence};
@@ -198,19 +198,19 @@ mod linux {
             path,
             FileIdentity {
                 device: metadata.dev(),
-                inode: metadata.ino(),
-            },
+                inode: metadata.ino()
+            }
         )
         .map_err(|_| WorkerProtocolError::IO)
     }
 
     struct ScratchDirectory {
-        path: PathBuf,
+        path: PathBuf
     }
 
     fn create_scratch(
         endpoint: &LocalEndpoint,
-        base: &Path,
+        base: &Path
     ) -> Result<ScratchDirectory, WorkerProtocolError> {
         endpoint.revalidate().map_err(|_| WorkerProtocolError::IO)?;
         let name = format!(".relic-sort-{}", uuid::Uuid::now_v7().simple());
@@ -229,7 +229,7 @@ mod linux {
                 endpoint.directory().as_raw_fd(),
                 component.as_ptr(),
                 value.as_mut_ptr(),
-                libc::AT_SYMLINK_NOFOLLOW,
+                libc::AT_SYMLINK_NOFOLLOW
             )
         } != 0
         {
@@ -241,7 +241,7 @@ mod linux {
             return Err(WorkerProtocolError::IO);
         }
         let scratch = ScratchDirectory {
-            path: base.join(name),
+            path: base.join(name)
         };
         endpoint.revalidate().map_err(|_| WorkerProtocolError::IO)?;
         Ok(scratch)
@@ -251,7 +251,7 @@ mod linux {
         file: fs::File,
         parent: LocalEndpoint,
         name: std::ffi::CString,
-        identity: FileIdentity,
+        identity: FileIdentity
     }
 
     impl OwnerLease {
@@ -266,7 +266,7 @@ mod linux {
                     self.parent.directory().as_raw_fd(),
                     self.name.as_ptr(),
                     value.as_mut_ptr(),
-                    libc::AT_SYMLINK_NOFOLLOW,
+                    libc::AT_SYMLINK_NOFOLLOW
                 )
             } != 0
             {
@@ -295,7 +295,7 @@ mod linux {
 
     fn open_regular(
         parent: &fs::File,
-        name: &std::ffi::CStr,
+        name: &std::ffi::CStr
     ) -> Result<fs::File, WorkerProtocolError> {
         use std::os::fd::FromRawFd;
         // SAFETY: O_PATH pins this component without opening a potential device driver.
@@ -303,7 +303,7 @@ mod linux {
             libc::openat(
                 parent.as_raw_fd(),
                 name.as_ptr(),
-                libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
         if fd < 0 {
@@ -330,7 +330,7 @@ mod linux {
 
     fn acquire_owner(
         request: &ArchiveWorkerRequest,
-        container_identity: &str,
+        container_identity: &str
     ) -> Result<OwnerLease, WorkerProtocolError> {
         use std::os::unix::ffi::OsStrExt;
         let parent_path = request
@@ -351,19 +351,19 @@ mod linux {
                 .owner_lock
                 .file_name()
                 .ok_or(WorkerProtocolError::INVALID)?
-                .as_bytes(),
+                .as_bytes()
         )
         .map_err(|_| WorkerProtocolError::INVALID)?;
         let file = open_regular(parent.directory(), &name)?;
         let identity = FileIdentity {
             device: request.owner_lock_identity.device,
-            inode: request.owner_lock_identity.inode,
+            inode: request.owner_lock_identity.inode
         };
         let lease = OwnerLease {
             file,
             parent,
             name,
-            identity,
+            identity
         };
         lease.check()?;
         lease
@@ -381,13 +381,13 @@ mod linux {
     fn sync_repository(
         endpoint: &LocalEndpoint,
         maximum_bytes: u64,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<u64, WorkerProtocolError> {
         use std::os::fd::FromRawFd;
         use std::os::unix::ffi::OsStrExt;
         fn check_generation(
             before: &fs::Metadata,
-            after: &fs::Metadata,
+            after: &fs::Metadata
         ) -> Result<(), WorkerProtocolError> {
             if before.dev() != after.dev()
                 || before.ino() != after.ino()
@@ -404,7 +404,7 @@ mod linux {
         fn check_entry(
             parent: &fs::File,
             name: &std::ffi::CStr,
-            expected: &fs::Metadata,
+            expected: &fs::Metadata
         ) -> Result<(), WorkerProtocolError> {
             let mut value = std::mem::MaybeUninit::<libc::stat>::uninit();
             // SAFETY: the pinned parent, single component, and output storage remain live.
@@ -413,7 +413,7 @@ mod linux {
                     parent.as_raw_fd(),
                     name.as_ptr(),
                     value.as_mut_ptr(),
-                    libc::AT_SYMLINK_NOFOLLOW,
+                    libc::AT_SYMLINK_NOFOLLOW
                 )
             } != 0
             {
@@ -436,7 +436,7 @@ mod linux {
             count: &mut u64,
             total_bytes: &mut u64,
             maximum_bytes: u64,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<(), WorkerProtocolError> {
             if depth > 4 {
                 return Err(WorkerProtocolError::RESOURCE);
@@ -461,7 +461,7 @@ mod linux {
                         libc::openat(
                             directory.as_raw_fd(),
                             name.as_ptr(),
-                            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
                         )
                     };
                     if fd < 0 {
@@ -481,7 +481,7 @@ mod linux {
                         count,
                         total_bytes,
                         maximum_bytes,
-                        guard,
+                        guard
                     )?;
                     check_entry(directory, &name, &metadata)?;
                 } else if kind.is_file() {
@@ -508,7 +508,7 @@ mod linux {
             directory.sync_all().map_err(|_| WorkerProtocolError::IO)?;
             check_generation(
                 &directory_before,
-                &directory.metadata().map_err(|_| WorkerProtocolError::IO)?,
+                &directory.metadata().map_err(|_| WorkerProtocolError::IO)?
             )
         }
         endpoint.revalidate().map_err(|_| WorkerProtocolError::IO)?;
@@ -521,14 +521,14 @@ mod linux {
             &mut count,
             &mut total_bytes,
             maximum_bytes,
-            guard,
+            guard
         )?;
         endpoint.revalidate().map_err(|_| WorkerProtocolError::IO)?;
         Ok(total_bytes)
     }
 
     pub fn execute_archive(
-        request: &ArchiveWorkerRequest,
+        request: &ArchiveWorkerRequest
     ) -> Result<ArchiveWorkerReport, WorkerProtocolError> {
         use super::ArchiveWorkerOperation;
         use crate::archive_backend::ArchiveBudgetBackend;
@@ -550,7 +550,7 @@ mod linux {
             &request.state_dir,
             &request.repository_dir,
             &request.scratch_dir,
-            &request.owner_lock,
+            &request.owner_lock
         ] {
             check_path(path)?;
         }
@@ -560,8 +560,8 @@ mod linux {
             &request.state_dir,
             FileIdentity {
                 device: state_metadata.dev(),
-                inode: state_metadata.ino(),
-            },
+                inode: state_metadata.ino()
+            }
         )
         .map_err(|_| WorkerProtocolError::STATE)?;
         let repo_endpoint = get_endpoint(&request.repository_dir)?;
@@ -569,12 +569,12 @@ mod linux {
         if repo_endpoint.identity()
             != (FileIdentity {
                 device: request.repository_identity.device,
-                inode: request.repository_identity.inode,
+                inode: request.repository_identity.inode
             })
             || scratch_endpoint.identity()
                 != (FileIdentity {
                     device: request.scratch_identity.device,
-                    inode: request.scratch_identity.inode,
+                    inode: request.scratch_identity.inode
                 })
         {
             return Err(WorkerProtocolError::STATE);
@@ -619,9 +619,9 @@ mod linux {
                 != Some(
                     get_identity_text(FileIdentity {
                         device: request.owner_lock_identity.device,
-                        inode: request.owner_lock_identity.inode,
+                        inode: request.owner_lock_identity.inode
                     })
-                    .as_str(),
+                    .as_str()
                 )
             || stage.effect_state != "sealed"
             || stage.binding != request.stage_binding
@@ -631,14 +631,14 @@ mod linux {
         crate::worker_runtime::verify_current_worker_identity(
             run.worker_identity
                 .as_ref()
-                .ok_or(WorkerProtocolError::STATE)?,
+                .ok_or(WorkerProtocolError::STATE)?
         )
         .map_err(|_| WorkerProtocolError::ENVELOPE)?;
         let owner = acquire_owner(
             request,
             run.container_identity
                 .as_deref()
-                .ok_or(WorkerProtocolError::STATE)?,
+                .ok_or(WorkerProtocolError::STATE)?
         )?;
         if state
             .get_native_run(&request.run_id)
@@ -677,13 +677,13 @@ mod linux {
                 crate::physical_registry::PhysicalRootKind::STAGING,
                 &run.binding.storage_endpoint_id,
                 endpoint,
-                &guard,
+                &guard
             )
             .map_err(|_| WorkerProtocolError::STATE)?;
         }
         let pool = ResourcePool::new(
             ResourceClass::BALANCED,
-            std::thread::available_parallelism().map_or(1, usize::from),
+            std::thread::available_parallelism().map_or(1, usize::from)
         );
         let job = pool
             .admit_job(&capture.binding.job_id, &guard)
@@ -702,7 +702,7 @@ mod linux {
             native.repository(),
             request.repository_max_bytes,
             can_create,
-            guard.clone(),
+            guard.clone()
         )
         .map_err(|_| WorkerProtocolError::RESOURCE)?;
         let backends = RepositoryBackends::new(Arc::new(budget), None);
@@ -726,14 +726,14 @@ mod linux {
                 crate::physical_registry::PhysicalRootKind::STAGING,
                 &stage.binding.storage_endpoint_id,
                 &archive_endpoint,
-                &guard,
+                &guard
             )
             .map_err(|_| WorkerProtocolError::STATE)?;
             get_disjoint_scope_evidence(&[
                 &state_endpoint,
                 &archive_endpoint,
                 &repo_endpoint,
-                &scratch_endpoint,
+                &scratch_endpoint
             ])
             .map_err(|_| WorkerProtocolError::INVALID)?;
             let disk = ArchiveDiskStore::new(archive_endpoint, &stage.binding.storage_endpoint_id)
@@ -745,9 +745,9 @@ mod linux {
                         binding: &request.stage_binding,
                         key: &key,
                         limits: request.source_limits,
-                        guard: &guard,
+                        guard: &guard
                     },
-                    &job,
+                    &job
                 )
                 .map_err(|_| WorkerProtocolError::STATE)?;
             let repository = Repository::new(&options, &backends)
@@ -755,7 +755,7 @@ mod linux {
                 .init(
                     &credentials,
                     &KeyOptions::default(),
-                    &ConfigOptions::default().set_version(2),
+                    &ConfigOptions::default().set_version(2)
                 )
                 .map_err(|_| WorkerProtocolError::ENGINE)?
                 .to_indexed_ids()
@@ -774,7 +774,7 @@ mod linux {
                     snapshot_options
                         .to_snapshot()
                         .map_err(|_| WorkerProtocolError::ENGINE)?,
-                    &[PathBuf::from("sources")],
+                    &[PathBuf::from("sources")]
                 )
                 .map_err(|_| WorkerProtocolError::ENGINE)?;
             drop(repository);
@@ -794,9 +794,9 @@ mod linux {
             crate::archive_snapshot::SnapshotLimits {
                 max_snapshots: 1024,
                 max_ciphertext_bytes: 1024 * 1024,
-                max_metadata_bytes: 8 * 1024 * 1024,
+                max_metadata_bytes: 8 * 1024 * 1024
             },
-            &guard,
+            &guard
         )
         .map_err(|_| WorkerProtocolError::VERIFICATION)?;
         if snapshots.len() != 1 {
@@ -850,7 +850,7 @@ mod linux {
                     cpu_workers: 1,
                     ..Demand::default()
                 },
-                &guard,
+                &guard
             )
             .map_err(|_| WorkerProtocolError::RESOURCE)?;
         let retained_scratch_bytes = sync_repository(&scratch_endpoint, 8 * 1024 * 1024, &guard)?;
@@ -872,14 +872,14 @@ mod linux {
                 max_runs: 64,
                 max_fan_in: 4,
                 max_cipher_bytes: available_scratch_bytes,
-                max_memory_bytes: 8 * 1024 * 1024,
+                max_memory_bytes: 8 * 1024 * 1024
             },
-            &guard,
+            &guard
         )
         .map_err(|_| WorkerProtocolError::RESOURCE)?;
         let expected = ManifestArtifact {
             digest: run.manifest_digest.clone(),
-            entry_count: count,
+            entry_count: count
         };
         let report = verify_snapshot(
             &repository,
@@ -888,7 +888,7 @@ mod linux {
                 binding: &capture.binding,
                 expected: &expected,
                 virtual_prefix: Path::new("sources"),
-                source_encodings: &source_encodings,
+                source_encodings: &source_encodings
             },
             &mut sorter,
             ArchiveManifestLimits {
@@ -899,9 +899,9 @@ mod linux {
                     .min(total_bytes.max(1))
                     .max(1),
                 max_total_bytes: total_bytes.max(1),
-                max_depth: 32,
+                max_depth: 32
             },
-            &guard,
+            &guard
         )
         .map_err(|_| WorkerProtocolError::VERIFICATION)?;
         drop(sorter);
@@ -927,7 +927,7 @@ mod linux {
             entry_count: report.manifest.entry_count,
             file_count: report.file_count,
             payload_bytes: report.payload_bytes,
-            repository_bytes,
+            repository_bytes
         })
     }
 }
@@ -937,7 +937,7 @@ pub use linux::execute_archive;
 
 #[cfg(not(target_os = "linux"))]
 pub fn execute_archive(
-    _request: &ArchiveWorkerRequest,
+    _request: &ArchiveWorkerRequest
 ) -> Result<ArchiveWorkerReport, WorkerProtocolError> {
     Err(WorkerProtocolError::ENVELOPE)
 }

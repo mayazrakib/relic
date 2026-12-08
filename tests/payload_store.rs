@@ -16,7 +16,7 @@ use relic::resources::StageGuard;
 use relic::source_scan::{ManifestSink, ScanError};
 use relic::state::{
     CaptureBinding, ManifestArtifactBinding, PayloadArtifactBinding, PayloadArtifactRecord,
-    StateStore,
+    StateStore
 };
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
@@ -31,7 +31,7 @@ struct Fixture {
     store: ArtifactStore,
     key: Zeroizing<[u8; 32]>,
     guard: StageGuard,
-    capture: CaptureBinding,
+    capture: CaptureBinding
 }
 
 fn open_store(path: &Path) -> ArtifactStore {
@@ -40,8 +40,8 @@ fn open_store(path: &Path) -> ArtifactStore {
         path,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap();
 
@@ -51,7 +51,7 @@ fn open_store(path: &Path) -> ArtifactStore {
 fn spool_limits() -> SpoolLimits {
     SpoolLimits {
         plaintext_bytes: 2 * 1024 * 1024,
-        ciphertext_bytes: 3 * 1024 * 1024,
+        ciphertext_bytes: 3 * 1024 * 1024
     }
 }
 
@@ -61,7 +61,7 @@ fn payload_limits() -> PayloadLimits {
         max_file_bytes: 1024 * 1024,
         max_total_bytes: 1024 * 1024,
         max_depth: 8,
-        spool: spool_limits(),
+        spool: spool_limits()
     }
 }
 
@@ -80,7 +80,7 @@ fn entry() -> ManifestEntry {
                 .collect::<String>()
         )),
         link_target_base64url: None,
-        metadata: Vec::new(),
+        metadata: Vec::new()
     }
 }
 
@@ -113,8 +113,8 @@ impl Fixture {
                 capture_id: "capture_1".into(),
                 source_view_id: "view_1".into(),
                 consistency: "best_effort".into(),
-                source_selection_digest: format!("sha256:{}", "a".repeat(64)),
-            },
+                source_selection_digest: format!("sha256:{}", "a".repeat(64))
+            }
         }
     }
 
@@ -129,7 +129,7 @@ impl Fixture {
             storage_endpoint_id: "storage_1".into(),
             storage_identity: self.store.storage_identity().to_owned(),
             relative_name: "payload_one.sealed".into(),
-            key_ref: "key_1".into(),
+            key_ref: "key_1".into()
         }
     }
 
@@ -145,16 +145,16 @@ impl Fixture {
                 max_runs: 4,
                 max_fan_in: 4,
                 max_cipher_bytes: 4 * 1024 * 1024,
-                max_memory_bytes: 8 * 1024 * 1024,
+                max_memory_bytes: 8 * 1024 * 1024
             },
-            &self.guard,
+            &self.guard
         )
         .unwrap()
     }
 
     fn write_payload<'a>(
         &'a self,
-        state: &mut StateStore,
+        state: &mut StateStore
     ) -> CapturedPayload<EncryptedManifestSort, PayloadStage<'a>> {
         state.bind_capture(&self.capture).unwrap();
         let stage = self
@@ -163,7 +163,7 @@ impl Fixture {
                 state,
                 &self.get_payload_binding(),
                 spool_limits(),
-                &self.guard,
+                &self.guard
             )
             .unwrap();
         let mut capture = PayloadCapture::new(
@@ -172,7 +172,7 @@ impl Fixture {
             &self.capture,
             &self.key,
             payload_limits(),
-            &self.guard,
+            &self.guard
         )
         .unwrap();
         let entry = entry();
@@ -192,7 +192,7 @@ impl Fixture {
             storage_endpoint_id: "storage_1".into(),
             storage_identity: self.store.storage_identity().to_owned(),
             relative_name: "artifact_one.sealed".into(),
-            key_ref: "key_1".into(),
+            key_ref: "key_1".into()
         };
         let mut stage = self
             .store
@@ -205,7 +205,7 @@ impl Fixture {
             &mut stage,
             &self.key,
             spool_limits(),
-            &self.guard,
+            &self.guard
         )
         .unwrap();
         self.store
@@ -223,7 +223,7 @@ impl Fixture {
     fn commit(
         &self,
         stage: PayloadStage<'_>,
-        state: &mut StateStore,
+        state: &mut StateStore
     ) -> Result<PayloadArtifactRecord, ArtifactStoreError> {
         self.store.commit_payload(
             stage,
@@ -232,14 +232,14 @@ impl Fixture {
                 key_ref: "key_1",
                 key: &self.key,
                 limits: payload_limits(),
-                sorter: &mut self.create_sorter(),
-            },
+                sorter: &mut self.create_sorter()
+            }
         )
     }
 
     fn reconcile(
         &self,
-        state: &mut StateStore,
+        state: &mut StateStore
     ) -> Result<PayloadArtifactRecord, ArtifactStoreError> {
         self.store.reconcile_payload(
             state,
@@ -248,9 +248,9 @@ impl Fixture {
                 key_ref: "key_1",
                 key: &self.key,
                 limits: payload_limits(),
-                sorter: &mut self.create_sorter(),
+                sorter: &mut self.create_sorter()
             },
-            &self.guard,
+            &self.guard
         )
     }
 }
@@ -374,7 +374,7 @@ fn live_owner_blocks_payload_recovery_but_not_manifest_operations() {
             "key_1",
             &fixture.key,
             spool_limits(),
-            &fixture.guard,
+            &fixture.guard
         )
         .unwrap();
     assert_eq!(manifest.effect_state, "sealed");
@@ -395,7 +395,7 @@ fn refuses_wrong_key_reference_key_and_storage_identity_without_mutation() {
 
     for (key_ref, key) in [
         ("wrong", Zeroizing::new([7; 32])),
-        ("key_1", Zeroizing::new([8; 32])),
+        ("key_1", Zeroizing::new([8; 32]))
     ] {
         assert!(
             fixture
@@ -407,7 +407,7 @@ fn refuses_wrong_key_reference_key_and_storage_identity_without_mutation() {
                         key_ref,
                         key: &key,
                         limits: payload_limits(),
-                        sorter: &mut fixture.create_sorter(),
+                        sorter: &mut fixture.create_sorter()
                     },
                     &fixture.guard
                 )
@@ -435,7 +435,7 @@ fn refuses_wrong_key_reference_key_and_storage_identity_without_mutation() {
                 key_ref: "key_1",
                 key: &fixture.key,
                 limits: payload_limits(),
-                sorter: &mut fixture.create_sorter(),
+                sorter: &mut fixture.create_sorter()
             },
             &fixture.guard
         ),
@@ -473,7 +473,7 @@ fn preserves_incomplete_or_corrupt_payload_and_conflicting_native_files() {
             "different_inode" => {
                 fs::copy(&pending, &final_path).unwrap();
             }
-            _ => unreachable!(),
+            _ => unreachable!()
         }
 
         assert!(fixture.reconcile(&mut state).is_err());
@@ -518,7 +518,7 @@ fn refuses_changed_sealed_ciphertext_before_republication() {
         &fixture.capture,
         &fixture.key,
         payload_limits(),
-        &fixture.guard,
+        &fixture.guard
     )
     .unwrap();
     let entry = entry();
@@ -577,9 +577,9 @@ fn abandons_missing_prepared_payload_and_enforces_stage_quota_and_cancellation()
             &fixture.get_payload_binding(),
             SpoolLimits {
                 plaintext_bytes: 1,
-                ciphertext_bytes: 60,
+                ciphertext_bytes: 60
             },
-            &fixture.guard,
+            &fixture.guard
         )
         .unwrap();
     assert!(stage.write_all(&[42; 61]).is_err());
@@ -595,9 +595,9 @@ fn abandons_missing_prepared_payload_and_enforces_stage_quota_and_cancellation()
                 key_ref: "key_1",
                 key: &fixture.key,
                 limits: payload_limits(),
-                sorter: &mut sorter,
+                sorter: &mut sorter
             },
-            &fixture.guard,
+            &fixture.guard
         ),
         Err(ArtifactStoreError::RESOURCE(_))
     ));

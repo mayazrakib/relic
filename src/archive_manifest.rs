@@ -31,7 +31,7 @@ pub enum ArchiveManifestError {
     MISMATCH,
     RESOURCE,
     ENGINE,
-    SORT,
+    SORT
 }
 
 impl fmt::Display for ArchiveManifestError {
@@ -43,7 +43,7 @@ impl fmt::Display for ArchiveManifestError {
             Self::MISMATCH => "native archive does not match the frozen capture",
             Self::RESOURCE => "archive verification resource guard stopped the operation",
             Self::ENGINE => "native archive reading failed",
-            Self::SORT => "native archive manifest ordering failed",
+            Self::SORT => "native archive manifest ordering failed"
         })
     }
 }
@@ -55,28 +55,28 @@ pub struct ArchiveManifestLimits {
     pub max_entries: u64,
     pub max_file_bytes: u64,
     pub max_total_bytes: u64,
-    pub max_depth: usize,
+    pub max_depth: usize
 }
 
 pub struct ArchiveManifestProjection<'a> {
     pub binding: &'a CaptureBinding,
     pub expected: &'a ManifestArtifact,
     pub virtual_prefix: &'a Path,
-    pub source_encodings: &'a BTreeMap<String, String>,
+    pub source_encodings: &'a BTreeMap<String, String>
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ArchiveManifestReport {
     pub manifest: ManifestArtifact,
     pub file_count: u64,
-    pub payload_bytes: u64,
+    pub payload_bytes: u64
 }
 
 fn map_sort_error(error: SortError) -> ArchiveManifestError {
     match error {
         SortError::RESOURCE(_) => ArchiveManifestError::RESOURCE,
         SortError::LIMIT => ArchiveManifestError::LIMIT,
-        _ => ArchiveManifestError::SORT,
+        _ => ArchiveManifestError::SORT
     }
 }
 
@@ -92,7 +92,7 @@ fn get_components(path: &Path, limit: usize) -> Result<Vec<&OsStr>, ArchiveManif
             Component::Normal(value) if value.as_encoded_bytes().len() <= MAX_COMPONENT_BYTES => {
                 components.push(value);
             }
-            _ => return Err(ArchiveManifestError::INVALID),
+            _ => return Err(ArchiveManifestError::INVALID)
         }
     }
 
@@ -129,7 +129,7 @@ fn encode_component(component: &OsStr, encoding: &str) -> Result<String, Archive
                     component
                         .encode_wide()
                         .flat_map(u16::to_le_bytes)
-                        .collect::<Vec<_>>(),
+                        .collect::<Vec<_>>()
                 )
             }
 
@@ -141,11 +141,11 @@ fn encode_component(component: &OsStr, encoding: &str) -> Result<String, Archive
                 Zeroizing::new(
                     text.encode_utf16()
                         .flat_map(u16::to_le_bytes)
-                        .collect::<Vec<_>>(),
+                        .collect::<Vec<_>>()
                 )
             }
         }
-        _ => return Err(ArchiveManifestError::UNSUPPORTED),
+        _ => return Err(ArchiveManifestError::UNSUPPORTED)
     };
 
     Ok(URL_SAFE_NO_PAD.encode(&*bytes))
@@ -153,7 +153,7 @@ fn encode_component(component: &OsStr, encoding: &str) -> Result<String, Archive
 
 fn validate_request(
     projection: &ArchiveManifestProjection<'_>,
-    limits: ArchiveManifestLimits,
+    limits: ArchiveManifestLimits
 ) -> Result<(), ArchiveManifestError> {
     validate_capture_binding(projection.binding).map_err(|_| ArchiveManifestError::INVALID)?;
     let digest = &projection.expected.digest;
@@ -197,7 +197,7 @@ pub fn verify_snapshot<S: IndexedFull>(
     projection: ArchiveManifestProjection<'_>,
     sorter: &mut EncryptedManifestSort,
     limits: ArchiveManifestLimits,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<ArchiveManifestReport, ArchiveManifestError> {
     validate_request(&projection, limits)?;
     guard.check().map_err(|_| ArchiveManifestError::RESOURCE)?;
@@ -390,7 +390,7 @@ pub fn verify_snapshot<S: IndexedFull>(
                 size_bytes,
                 content_digest,
                 link_target_base64url: None,
-                metadata: Vec::new(),
+                metadata: Vec::new()
             })
             .map_err(map_sort_error)?;
     }
@@ -412,9 +412,9 @@ pub fn verify_snapshot<S: IndexedFull>(
     Ok(ArchiveManifestReport {
         manifest: ManifestArtifact {
             digest,
-            entry_count: logical_count,
+            entry_count: logical_count
         },
         file_count,
-        payload_bytes: total_bytes,
+        payload_bytes: total_bytes
     })
 }

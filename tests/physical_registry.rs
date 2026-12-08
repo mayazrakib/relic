@@ -3,7 +3,7 @@ use relic::gateway_state::GatewayResourceBinding;
 use relic::local_endpoint::{FileIdentity, LocalEndpoint};
 use relic::physical_registry::{
     PhysicalRegistryError, PhysicalRootClaim, PhysicalRootKind, check_registered_access,
-    check_registered_roots, complete_inventory, register_roots, seed_inventory_roots,
+    check_registered_roots, complete_inventory, register_roots, seed_inventory_roots
 };
 use relic::resources::StageGuard;
 use relic::state::{CaptureBinding, ManifestArtifactBinding, StateStore};
@@ -22,8 +22,8 @@ fn get_endpoint(path: &Path) -> LocalEndpoint {
         path,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap()
 }
@@ -57,15 +57,15 @@ fn scoped_access_checks_registered_owner_and_staging_ancestry() {
             PhysicalRootClaim {
                 kind: PhysicalRootKind::STAGING,
                 owner_id: "staging",
-                endpoint: &staging_endpoint,
+                endpoint: &staging_endpoint
             },
             PhysicalRootClaim {
                 kind: PhysicalRootKind::GATEWAY,
                 owner_id: "gateway",
-                endpoint: &other_endpoint,
-            },
+                endpoint: &other_endpoint
+            }
         ],
-        &guard,
+        &guard
     )
     .unwrap();
     check_registered_access(
@@ -73,7 +73,7 @@ fn scoped_access_checks_registered_owner_and_staging_ancestry() {
         PhysicalRootKind::STAGING,
         "staging",
         &staging_endpoint,
-        &guard,
+        &guard
     )
     .unwrap();
     check_registered_access(
@@ -81,7 +81,7 @@ fn scoped_access_checks_registered_owner_and_staging_ancestry() {
         PhysicalRootKind::STAGING,
         "staging",
         &child_endpoint,
-        &guard,
+        &guard
     )
     .unwrap();
     assert!(
@@ -121,7 +121,7 @@ fn scoped_access_checks_registered_owner_and_staging_ancestry() {
         PhysicalRootKind::STAGING,
         "staging",
         &child_endpoint,
-        &guard,
+        &guard
     )
     .unwrap();
     assert!(register_roots(&mut state, &[], &guard).is_err());
@@ -161,7 +161,7 @@ fn read_only_checks_require_registration_and_preserve_registry() {
     let claim = || PhysicalRootClaim {
         kind: PhysicalRootKind::GATEWAY,
         owner_id: "gateway",
-        endpoint: &endpoint,
+        endpoint: &endpoint
     };
     assert!(check_registered_roots(&state, &[claim()], &guard).is_err());
     assert!(!path.join(".physical-registry.lock").exists());
@@ -171,7 +171,7 @@ fn read_only_checks_require_registration_and_preserve_registry() {
         .query_row(
             "SELECT generation,(SELECT count(*) FROM physical_roots) FROM physical_registry_meta",
             [],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            |row| Ok((row.get(0)?, row.get(1)?))
         )
         .unwrap();
     let readonly = StateStore::open_readonly(&path).unwrap();
@@ -179,14 +179,14 @@ fn read_only_checks_require_registration_and_preserve_registry() {
     let missing = PhysicalRootClaim {
         kind: PhysicalRootKind::GATEWAY,
         owner_id: "other",
-        endpoint: &endpoint,
+        endpoint: &endpoint
     };
     assert!(check_registered_roots(&readonly, &[missing], &guard).is_err());
     let after: (i64, i64) = db
         .query_row(
             "SELECT generation,(SELECT count(*) FROM physical_roots) FROM physical_registry_meta",
             [],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            |row| Ok((row.get(0)?, row.get(1)?))
         )
         .unwrap();
     assert_eq!(before, after);
@@ -221,9 +221,9 @@ fn registration_enforces_overlap_replay_owner_and_sharing() {
         &[PhysicalRootClaim {
             kind: PhysicalRootKind::STAGING,
             owner_id: "store_a",
-            endpoint: &a,
+            endpoint: &a
         }],
-        &guard,
+        &guard
     )
     .unwrap();
     assert_eq!(
@@ -305,15 +305,15 @@ fn read_only_roots_can_overlap_but_not_a_writer() {
             PhysicalRootClaim {
                 kind: PhysicalRootKind::SOURCE,
                 owner_id: "job",
-                endpoint: &parent,
+                endpoint: &parent
             },
             PhysicalRootClaim {
                 kind: PhysicalRootKind::EXECUTABLE,
                 owner_id: "worker",
-                endpoint: &child,
-            },
+                endpoint: &child
+            }
         ],
-        &guard,
+        &guard
     )
     .unwrap();
     assert!(matches!(
@@ -353,9 +353,9 @@ fn simultaneous_controllers_cannot_register_nested_writers() {
                 &[PhysicalRootClaim {
                     kind: PhysicalRootKind::GATEWAY,
                     owner_id: &owner,
-                    endpoint: &endpoint,
+                    endpoint: &endpoint
                 }],
-                &StageGuard::default(),
+                &StageGuard::default()
             )
             .is_ok()
         }));
@@ -385,9 +385,9 @@ fn detects_replaced_root_and_generation_overflow() {
         &[PhysicalRootClaim {
             kind: PhysicalRootKind::GATEWAY,
             owner_id: "gateway",
-            endpoint: &endpoint,
+            endpoint: &endpoint
         }],
-        &guard,
+        &guard
     )
     .unwrap();
     fs::rename(&a, root.path().join("old_a")).unwrap();
@@ -409,7 +409,7 @@ fn detects_replaced_root_and_generation_overflow() {
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     db.execute(
         "UPDATE physical_registry_meta SET generation=9223372036854775807",
-        [],
+        []
     )
     .unwrap();
     drop(db);
@@ -446,9 +446,9 @@ fn stale_boot_or_namespace_evidence_fails_closed() {
             &[PhysicalRootClaim {
                 kind: PhysicalRootKind::GATEWAY,
                 owner_id: "gateway",
-                endpoint: &a,
+                endpoint: &a
             }],
-            &guard,
+            &guard
         )
         .unwrap();
         drop(state);
@@ -462,14 +462,14 @@ fn stale_boot_or_namespace_evidence_fails_closed() {
             .query_row(
                 "SELECT observation FROM physical_roots WHERE kind='gateway'",
                 [],
-                |row| row.get(0),
+                |row| row.get(0)
             )
             .unwrap();
         let mut observation: serde_json::Value = serde_json::from_str(&text).unwrap();
         observation[field] = value;
         db.execute(
             "UPDATE physical_roots SET observation=?1 WHERE kind='gateway'",
-            [observation.to_string()],
+            [observation.to_string()]
         )
         .unwrap();
         drop(db);
@@ -507,7 +507,7 @@ fn legacy_inventory_requires_coverage_of_all_existing_owned_roots() {
             gateway.identity().device,
             gateway.identity().inode
         ),
-        repository_key_ref: "key".into(),
+        repository_key_ref: "key".into()
     };
     state.prepare_gateway_resource(&gateway_binding).unwrap();
     state
@@ -518,7 +518,7 @@ fn legacy_inventory_requires_coverage_of_all_existing_owned_roots() {
             capture_id: "capture".into(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: format!("sha256:{}", "a".repeat(64)),
+            source_selection_digest: format!("sha256:{}", "a".repeat(64))
         })
         .unwrap();
     state
@@ -532,13 +532,13 @@ fn legacy_inventory_requires_coverage_of_all_existing_owned_roots() {
                 artifacts.identity().inode
             ),
             relative_name: "artifact_manifest.sealed".into(),
-            key_ref: "key".into(),
+            key_ref: "key".into()
         })
         .unwrap();
     drop(state);
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     db.execute_batch(
-        "DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; PRAGMA user_version=12;",
+        "DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; PRAGMA user_version=12;"
     )
     .unwrap();
     drop(db);
@@ -561,9 +561,9 @@ fn legacy_inventory_requires_coverage_of_all_existing_owned_roots() {
         &[PhysicalRootClaim {
             kind: PhysicalRootKind::GATEWAY,
             owner_id: "gateway",
-            endpoint: &gateway,
+            endpoint: &gateway
         }],
-        &guard,
+        &guard
     )
     .unwrap();
     assert!(matches!(
@@ -575,9 +575,9 @@ fn legacy_inventory_requires_coverage_of_all_existing_owned_roots() {
         &[PhysicalRootClaim {
             kind: PhysicalRootKind::STAGING,
             owner_id: "artifacts",
-            endpoint: &artifacts,
+            endpoint: &artifacts
         }],
-        &guard,
+        &guard
     )
     .unwrap();
     complete_inventory(&mut state, &guard).unwrap();

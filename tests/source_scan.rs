@@ -23,8 +23,8 @@ fn make_spool(directory: &std::path::Path) -> ManifestSpool {
         SpoolLimits {
             max_entries: 100,
             max_frame_bytes: 1_048_576,
-            max_spool_bytes: 4 * 1024 * 1024,
-        },
+            max_spool_bytes: 4 * 1024 * 1024
+        }
     )
     .unwrap()
 }
@@ -35,7 +35,7 @@ fn get_limits() -> ScanLimits {
         max_open_files: 11,
         max_entries: 100,
         max_file_bytes: 1024 * 1024,
-        max_total_bytes: 2 * 1024 * 1024,
+        max_total_bytes: 2 * 1024 * 1024
     }
 }
 
@@ -52,7 +52,7 @@ fn scans_unsorted_names_and_hashes_file_bytes() {
         "source_1",
         make_spool(directory.path()),
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     assert_eq!(spool.get_entry_count(), 4);
@@ -85,7 +85,7 @@ fn preserves_non_utf8_names_on_linux_filesystem() {
         "source_1",
         make_spool(directory.path()),
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     let mut files = Vec::new();
@@ -117,14 +117,14 @@ fn rejects_symlinks_limits_and_cancellation_without_returning_spool() {
             "entries" => limits.max_entries = 1,
             "bytes" => limits.max_file_bytes = 2,
             "cancel" => guard.cancellation.cancel(),
-            _ => unreachable!(),
+            _ => unreachable!()
         }
         let result = scan_source(
             &root,
             "source_1",
             make_spool(directory.path()),
             limits,
-            &guard,
+            &guard
         );
         assert!(result.is_err(), "accepted {scenario}");
         if scenario == "link" {
@@ -148,8 +148,8 @@ fn pinned_scan_rejects_replaced_endpoint_before_enumeration() {
         &source,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap();
     fs::rename(&source, root.join("old")).unwrap();
@@ -159,7 +159,7 @@ fn pinned_scan_rejects_replaced_endpoint_before_enumeration() {
         "source_1",
         make_spool(&root),
         get_limits(),
-        &StageGuard::default(),
+        &StageGuard::default()
     );
     assert!(matches!(result, Err(ScanError::ENDPOINT)));
 }

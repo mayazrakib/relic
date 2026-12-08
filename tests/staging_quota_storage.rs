@@ -14,8 +14,8 @@ fn create_endpoint(path: &std::path::Path) -> LocalEndpoint {
         &canonical,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap()
 }
@@ -30,7 +30,7 @@ fn create_binding(state: &mut StateStore, endpoint: &LocalEndpoint) -> StagingQu
             capture_id: "capture".into(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: format!("sha256:{}", "a".repeat(64)),
+            source_selection_digest: format!("sha256:{}", "a".repeat(64))
         })
         .unwrap();
     state
@@ -40,7 +40,7 @@ fn create_binding(state: &mut StateStore, endpoint: &LocalEndpoint) -> StagingQu
             storage_endpoint_id: "storage".into(),
             storage_identity: storage_identity.clone(),
             relative_name: "artifact_manifest.sealed".into(),
-            key_ref: "key".into(),
+            key_ref: "key".into()
         })
         .unwrap();
     StagingQuotaBinding {
@@ -49,7 +49,7 @@ fn create_binding(state: &mut StateStore, endpoint: &LocalEndpoint) -> StagingQu
         storage_endpoint_id: "storage".into(),
         storage_identity,
         volume_identity: format!("unix:{}", identity.device),
-        max_bytes: 1024,
+        max_bytes: 1024
     }
 }
 #[test]
@@ -80,7 +80,7 @@ fn rejects_unregistered_nonempty_root_and_preserves_orphan() {
             storage_endpoint_id: "other".into(),
             storage_identity: storage_identity.clone(),
             relative_name: "payload_payload_other.sealed".into(),
-            key_ref: "key".into(),
+            key_ref: "key".into()
         })
         .unwrap();
     let binding = StagingQuotaBinding {
@@ -89,7 +89,7 @@ fn rejects_unregistered_nonempty_root_and_preserves_orphan() {
         storage_endpoint_id: "other".into(),
         storage_identity,
         volume_identity: format!("unix:{}", identity.device),
-        max_bytes: 1024,
+        max_bytes: 1024
     };
     assert!(matches!(
         reserve_owned_staging_quota(&mut state, &other, &binding),

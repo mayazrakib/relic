@@ -1,6 +1,6 @@
 use relic::identity::{
     AuthorityId, CalendarOccurrence, CaptureId, CommitKey, DestinationId, FramedDigest, JobId,
-    OccurrenceId, PublicationBinding, SourceViewId, TriggerId,
+    OccurrenceId, PublicationBinding, SourceViewId, TriggerId
 };
 use serde_json::json;
 
@@ -12,7 +12,7 @@ fn verifies_calendar_manifest_and_publication_vectors() {
         trigger_id: TriggerId("hourly".into()),
         intended_local_time: "2026-11-10T11:00:00.000000000".into(),
         intended_utc_instant: "2026-11-10T00:00:00.000000000Z".into(),
-        fold_ordinal: 0,
+        fold_ordinal: 0
     };
     let occurrence = calendar.digest().unwrap();
     assert_eq!(
@@ -33,7 +33,7 @@ fn verifies_calendar_manifest_and_publication_vectors() {
             authority_id: AuthorityId("local_1".into()),
             destination_id: DestinationId("remote_archive".into()),
             job_id: JobId("job_1".into()),
-            occurrence_id: OccurrenceId(occurrence.0),
+            occurrence_id: OccurrenceId(occurrence.0)
         },
         capture_id: CaptureId("capture_1".into()),
         source_view_id: SourceViewId("view_1".into()),
@@ -41,7 +41,7 @@ fn verifies_calendar_manifest_and_publication_vectors() {
         destination_config_revision: "1".into(),
         manifest_digest,
         policy_digest: "sha256:c4d15f4d5922d1613a23bfaf394058aa68cf535de5b9fa8ba1d0c3e1b5f84276"
-            .into(),
+            .into()
     };
     assert_eq!(
         binding.digest().unwrap(),

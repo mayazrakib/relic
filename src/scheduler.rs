@@ -14,7 +14,7 @@ pub enum ScheduleError {
     HorizonExceeded,
     ResultLimitExceeded,
     UnresolvedGap,
-    Identity(IdentityError),
+    Identity(IdentityError)
 }
 
 impl fmt::Display for ScheduleError {
@@ -28,7 +28,7 @@ impl std::error::Error for ScheduleError {}
 #[derive(Clone, Debug)]
 struct Field {
     values: Vec<bool>,
-    is_restricted: bool,
+    is_restricted: bool
 }
 
 impl Field {
@@ -43,7 +43,7 @@ impl Field {
                 Some(value) => value
                     .parse::<u32>()
                     .map_err(|_| ScheduleError::InvalidCron)?,
-                None => 1,
+                None => 1
             };
 
             if step == 0 || step_parts.next().is_some() {
@@ -58,7 +58,7 @@ impl Field {
                         .parse::<u32>()
                         .map_err(|_| ScheduleError::InvalidCron)?,
                     last.parse::<u32>()
-                        .map_err(|_| ScheduleError::InvalidCron)?,
+                        .map_err(|_| ScheduleError::InvalidCron)?
                 )
             } else {
                 let number = range
@@ -80,7 +80,7 @@ impl Field {
 
         Ok(Self {
             values,
-            is_restricted,
+            is_restricted
         })
     }
 
@@ -95,7 +95,7 @@ pub struct CronSchedule {
     hour: Field,
     day: Field,
     month: Field,
-    weekday: Field,
+    weekday: Field
 }
 
 impl CronSchedule {
@@ -111,7 +111,7 @@ impl CronSchedule {
             hour: Field::parse(fields[1], 0, 23)?,
             day: Field::parse(fields[2], 1, 31)?,
             month: Field::parse(fields[3], 1, 12)?,
-            weekday: Field::parse(fields[4], 0, 6)?,
+            weekday: Field::parse(fields[4], 0, 6)?
         })
     }
 
@@ -136,7 +136,7 @@ impl CronSchedule {
 pub enum GapPolicy {
     #[default]
     FIRST_VALID,
-    SKIP,
+    SKIP
 }
 
 #[allow(non_camel_case_types)]
@@ -145,7 +145,7 @@ pub enum FoldPolicy {
     #[default]
     FIRST,
     SECOND,
-    BOTH,
+    BOTH
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -153,7 +153,7 @@ pub struct Projection {
     pub occurrence_id: OccurrenceId,
     pub intended_local_time: NaiveDateTime,
     pub intended_utc_instant: DateTime<Utc>,
-    pub fold_ordinal: u8,
+    pub fold_ordinal: u8
 }
 
 #[derive(Clone, Debug)]
@@ -164,7 +164,7 @@ pub struct CalendarProjection {
     pub timezone: Tz,
     pub timezone_database_version: String,
     pub gap_policy: GapPolicy,
-    pub fold_policy: FoldPolicy,
+    pub fold_policy: FoldPolicy
 }
 
 impl CalendarProjection {
@@ -174,7 +174,7 @@ impl CalendarProjection {
         start: NaiveDateTime,
         end: NaiveDateTime,
         max_minutes: u64,
-        max_results: usize,
+        max_results: usize
     ) -> Result<Vec<Projection>, ScheduleError> {
         if end <= start
             || start.second() != 0
@@ -209,13 +209,13 @@ impl CalendarProjection {
                         trigger_id: self.trigger_id.clone(),
                         intended_local_time: local.format("%Y-%m-%dT%H:%M:%S%.9f").to_string(),
                         intended_utc_instant: instant.format("%Y-%m-%dT%H:%M:%S%.9fZ").to_string(),
-                        fold_ordinal: ordinal,
+                        fold_ordinal: ordinal
                     };
                     results.push(Projection {
                         occurrence_id: calendar.digest().map_err(ScheduleError::Identity)?,
                         intended_local_time: local,
                         intended_utc_instant: instant,
-                        fold_ordinal: ordinal,
+                        fold_ordinal: ordinal
                     });
                 }
             }
@@ -229,7 +229,7 @@ impl CalendarProjection {
             (
                 projection.intended_utc_instant,
                 projection.intended_local_time,
-                projection.fold_ordinal,
+                projection.fold_ordinal
             )
         });
 
@@ -251,7 +251,7 @@ impl CalendarProjection {
                 Ok(match self.fold_policy {
                     FoldPolicy::FIRST => vec![(first, 0)],
                     FoldPolicy::SECOND => vec![(second, 1)],
-                    FoldPolicy::BOTH => vec![(first, 0), (second, 1)],
+                    FoldPolicy::BOTH => vec![(first, 0), (second, 1)]
                 })
             }
             LocalResult::None if self.gap_policy == GapPolicy::SKIP => Ok(Vec::new()),
@@ -284,7 +284,7 @@ pub enum MissedPolicy {
     SKIP,
     RUN_LATEST,
     RUN_ALL_BOUNDED,
-    NEXT_REGULAR,
+    NEXT_REGULAR
 }
 
 #[allow(non_camel_case_types)]
@@ -292,13 +292,13 @@ pub enum MissedPolicy {
 pub enum DropReason {
     EXPIRED,
     POLICY,
-    CAPACITY,
+    CAPACITY
 }
 
 #[derive(Clone, Debug)]
 pub struct CatchUpResult {
     pub selected: Vec<Projection>,
-    pub dropped: Vec<(Projection, DropReason)>,
+    pub dropped: Vec<(Projection, DropReason)>
 }
 
 pub fn select_catch_up(
@@ -306,7 +306,7 @@ pub fn select_catch_up(
     now: DateTime<Utc>,
     horizon: Duration,
     limit: usize,
-    policy: MissedPolicy,
+    policy: MissedPolicy
 ) -> Result<CatchUpResult, ScheduleError> {
     if horizon < Duration::zero()
         || limit == 0
@@ -324,7 +324,7 @@ pub fn select_catch_up(
         (
             projection.intended_utc_instant,
             projection.intended_local_time,
-            projection.fold_ordinal,
+            projection.fold_ordinal
         )
     });
     let mut selected = Vec::new();
@@ -347,7 +347,7 @@ pub fn select_catch_up(
             MissedPolicy::SKIP | MissedPolicy::NEXT_REGULAR => Some(DropReason::POLICY),
             MissedPolicy::RUN_LATEST if index + 1 != count => Some(DropReason::POLICY),
             MissedPolicy::RUN_ALL_BOUNDED if index >= limit => Some(DropReason::CAPACITY),
-            _ => None,
+            _ => None
         };
 
         if let Some(reason) = reason {
@@ -366,9 +366,9 @@ pub enum OverlapPolicy {
     #[default]
     FORBID,
     QUEUE {
-        capacity: usize,
+        capacity: usize
     },
     PARALLEL {
-        capacity: usize,
-    },
+        capacity: usize
+    }
 }

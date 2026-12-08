@@ -13,7 +13,7 @@ pub const RECORD_SCHEMA: &str = include_str!("../schemas/records.json");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContractError {
-    message: String,
+    message: String
 }
 
 impl fmt::Display for ContractError {
@@ -28,7 +28,7 @@ struct ContractValidators {
     job: Validator,
     request: Validator,
     response: Validator,
-    record: Validator,
+    record: Validator
 }
 
 fn create_validators() -> Result<ContractValidators, ContractError> {
@@ -36,21 +36,21 @@ fn create_validators() -> Result<ContractValidators, ContractError> {
 
     for text in [JOB_SCHEMA, REQUEST_SCHEMA, RESPONSE_SCHEMA, RECORD_SCHEMA] {
         let schema: Value = serde_json::from_str(text).map_err(|error| ContractError {
-            message: format!("Invalid embedded schema: {error}"),
+            message: format!("Invalid embedded schema: {error}")
         })?;
         let id = schema["$id"]
             .as_str()
             .ok_or_else(|| ContractError {
-                message: "Embedded schema has no ID".to_owned(),
+                message: "Embedded schema has no ID".to_owned()
             })?
             .to_owned();
         registry = registry.add(id, schema).map_err(|error| ContractError {
-            message: format!("Could not register embedded schema: {error}"),
+            message: format!("Could not register embedded schema: {error}")
         })?;
     }
 
     let registry = registry.prepare().map_err(|error| ContractError {
-        message: format!("Could not prepare embedded schemas: {error}"),
+        message: format!("Could not prepare embedded schemas: {error}")
     })?;
     let compile = |reference: &str| {
         jsonschema::options()
@@ -59,7 +59,7 @@ fn create_validators() -> Result<ContractValidators, ContractError> {
             .with_registry(&registry)
             .build(&json!({"$ref": reference}))
             .map_err(|error| ContractError {
-                message: format!("Could not compile embedded schema: {error}"),
+                message: format!("Could not compile embedded schema: {error}")
             })
     };
 
@@ -67,7 +67,7 @@ fn create_validators() -> Result<ContractValidators, ContractError> {
         job: compile("urn:relic:schema:job:1")?,
         request: compile("urn:relic:schema:core-request:1")?,
         response: compile("urn:relic:schema:core-response:1")?,
-        record: compile("urn:relic:schema:record:1")?,
+        record: compile("urn:relic:schema:record:1")?
     })
 }
 
@@ -81,7 +81,7 @@ fn get_validators() -> Result<&'static ContractValidators, ContractError> {
 
 fn validate_with(validator: &Validator, document: &Value) -> Result<(), ContractError> {
     validator.validate(document).map_err(|error| ContractError {
-        message: error.to_string(),
+        message: error.to_string()
     })
 }
 
@@ -108,16 +108,16 @@ pub fn validate_record(document: &Value) -> Result<(), ContractError> {
         "destination_config_revision",
         "manifest_digest",
         "policy_digest",
-        "source_view_id",
+        "source_view_id"
     ] {
         let value = document.get(field).ok_or_else(|| ContractError {
-            message: format!("Missing publication binding field: {field}"),
+            message: format!("Missing publication binding field: {field}")
         })?;
         binding.insert(field.to_owned(), value.clone());
     }
 
     let bytes = serde_jcs::to_vec(&Value::Object(binding)).map_err(|error| ContractError {
-        message: format!("Could not canonicalize publication binding: {error}"),
+        message: format!("Could not canonicalize publication binding: {error}")
     })?;
     let mut hasher = Sha256::new();
     hasher.update(b"relic/publication/payload/v1\0");
@@ -133,7 +133,7 @@ pub fn validate_record(document: &Value) -> Result<(), ContractError> {
 
     if document["payload_hash"] != digest {
         return Err(ContractError {
-            message: "Publication binding does not match payload hash".to_owned(),
+            message: "Publication binding does not match payload hash".to_owned()
         });
     }
 
@@ -146,7 +146,7 @@ pub fn validate_record(document: &Value) -> Result<(), ContractError> {
 
         if !is_valid {
             return Err(ContractError {
-                message: "Invalid checkpoint offset".to_owned(),
+                message: "Invalid checkpoint offset".to_owned()
             });
         }
     }

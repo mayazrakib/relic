@@ -1,11 +1,7 @@
 name: CI
 on:
     push:
-        branches:
-            - implementation/relic-full-system
     pull_request:
-        branches:
-            - implementation/relic-full-system
 permissions:
     contents: read
 concurrency:

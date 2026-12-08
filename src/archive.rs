@@ -17,7 +17,7 @@ pub enum ArchiveError {
     OutcomeUnknown,
     CommandFailed,
     InvalidOutput,
-    Conflict,
+    Conflict
 }
 
 impl From<io::Error> for ArchiveError {
@@ -30,14 +30,14 @@ impl From<io::Error> for ArchiveError {
 pub struct Snapshot {
     pub id: String,
     #[serde(default)]
-    pub tags: Vec<String>,
+    pub tags: Vec<String>
 }
 
 pub struct Archive {
     pub executable: PathBuf,
     pub repository: PathBuf,
     pub password_file: PathBuf,
-    pub timeout: Duration,
+    pub timeout: Duration
 }
 
 fn read_output(mut input: impl Read) -> io::Result<(Vec<u8>, bool)> {
@@ -128,7 +128,7 @@ impl Archive {
     pub fn initialize(&self) -> Result<(), ArchiveError> {
         self.run(
             &["init".into(), "--repository-version".into(), "2".into()],
-            true,
+            true
         )?;
         Ok(())
     }
@@ -170,7 +170,7 @@ impl Archive {
             "--tag".into(),
             format!("relic-payload-{payload}").into(),
             "--".into(),
-            source.as_os_str().to_owned(),
+            source.as_os_str().to_owned()
         ];
         self.run(&arguments, true)?;
         self.lookup(key, payload)?
@@ -188,7 +188,7 @@ impl Archive {
             "restore".into(),
             snapshot.into(),
             "--target".into(),
-            destination.as_os_str().to_owned(),
+            destination.as_os_str().to_owned()
         ];
         self.run(&arguments, true)?;
         Ok(())

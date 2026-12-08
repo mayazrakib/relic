@@ -16,18 +16,18 @@ const AUDIT_ARCH_X86_64: u32 = 0xc000003e;
 
 #[repr(C)]
 struct RulesetAttribute {
-    handled_access_fs: u64,
+    handled_access_fs: u64
 }
 
 #[repr(C, packed)]
 struct PathAttribute {
     allowed_access: u64,
-    parent_fd: i32,
+    parent_fd: i32
 }
 
 pub(crate) struct WorkerSandbox {
     ruleset: File,
-    filter: Vec<libc::sock_filter>,
+    filter: Vec<libc::sock_filter>
 }
 
 fn get_error() -> io::Error {
@@ -54,7 +54,7 @@ fn add_rule(ruleset: &File, file: &File, access: u64) -> io::Result<()> {
     };
     let attribute = PathAttribute {
         allowed_access,
-        parent_fd: file.as_raw_fd(),
+        parent_fd: file.as_raw_fd()
     };
     // SAFETY: both descriptors and the correctly sized packed attribute are live.
     if unsafe {
@@ -63,7 +63,7 @@ fn add_rule(ruleset: &File, file: &File, access: u64) -> io::Result<()> {
             ruleset.as_raw_fd(),
             1,
             &attribute,
-            0,
+            0
         )
     } != 0
     {
@@ -78,7 +78,7 @@ fn create_filter() -> Vec<libc::sock_filter> {
             code: code as u16,
             jt: 0,
             jf: 0,
-            k: value,
+            k: value
         }
     }
     fn jump(value: u32, yes: u8, no: u8) -> libc::sock_filter {
@@ -86,7 +86,7 @@ fn create_filter() -> Vec<libc::sock_filter> {
             code: (libc::BPF_JMP | libc::BPF_JEQ | libc::BPF_K) as u16,
             jt: yes,
             jf: no,
-            k: value,
+            k: value
         }
     }
     let load = libc::BPF_LD | libc::BPF_W | libc::BPF_ABS;
@@ -100,9 +100,9 @@ fn create_filter() -> Vec<libc::sock_filter> {
             code: (libc::BPF_JMP | libc::BPF_JGE | libc::BPF_K) as u16,
             jt: 0,
             jf: 1,
-            k: 0x40000000,
+            k: 0x40000000
         },
-        statement(ret, libc::SECCOMP_RET_KILL_PROCESS),
+        statement(ret, libc::SECCOMP_RET_KILL_PROCESS)
     ];
     for syscall in [
         libc::SYS_socket,
@@ -159,7 +159,7 @@ fn create_filter() -> Vec<libc::sock_filter> {
         libc::SYS_lremovexattr,
         libc::SYS_fremovexattr,
         libc::SYS_chroot,
-        libc::SYS_pivot_root,
+        libc::SYS_pivot_root
     ] {
         filter.push(jump(syscall as u32, 0, 1));
         filter.push(statement(ret, libc::SECCOMP_RET_ERRNO | libc::EPERM as u32));
@@ -167,7 +167,7 @@ fn create_filter() -> Vec<libc::sock_filter> {
     filter.push(jump(libc::SYS_clone3 as u32, 0, 1));
     filter.push(statement(
         ret,
-        libc::SECCOMP_RET_ERRNO | libc::ENOSYS as u32,
+        libc::SECCOMP_RET_ERRNO | libc::ENOSYS as u32
     ));
     filter.push(jump(libc::SYS_clone as u32, 0, 3));
     filter.push(statement(load, 16));
@@ -183,7 +183,7 @@ fn create_filter() -> Vec<libc::sock_filter> {
         code: (libc::BPF_JMP | libc::BPF_JSET | libc::BPF_K) as u16,
         jt: 0,
         jf: 1,
-        k: namespace_flags as u32,
+        k: namespace_flags as u32
     });
     filter.push(statement(ret, libc::SECCOMP_RET_ERRNO | libc::EPERM as u32));
     filter.push(statement(ret, libc::SECCOMP_RET_ALLOW));
@@ -194,7 +194,7 @@ impl WorkerSandbox {
     pub(crate) fn prepare(
         executable: &Path,
         read_paths: &[PathBuf],
-        write_paths: &[PathBuf],
+        write_paths: &[PathBuf]
     ) -> io::Result<Self> {
         if !cfg!(target_arch = "x86_64") || write_paths.len() > 8 || read_paths.len() > 8 {
             return Err(get_error());
@@ -205,7 +205,7 @@ impl WorkerSandbox {
                 libc::SYS_landlock_create_ruleset,
                 std::ptr::null::<u8>(),
                 0,
-                1,
+                1
             )
         };
         if abi < 3 {
@@ -219,7 +219,7 @@ impl WorkerSandbox {
                 libc::SYS_landlock_create_ruleset,
                 &attribute,
                 size_of::<RulesetAttribute>(),
-                0,
+                0
             )
         };
         if fd < 0 {
@@ -240,7 +240,7 @@ impl WorkerSandbox {
             "/proc/sys/kernel/random/boot_id",
             "/dev/urandom",
             "/dev/random",
-            "/sys/fs/cgroup",
+            "/sys/fs/cgroup"
         ] {
             if fs::symlink_metadata(path).is_ok() {
                 add_rule(&ruleset, &open_path(Path::new(path))?, READ_ACCESS)?;
@@ -250,7 +250,7 @@ impl WorkerSandbox {
         for (path, access) in read_paths.iter().map(|path| (path, READ_ACCESS)).chain(
             write_paths
                 .iter()
-                .map(|path| (path, READ_ACCESS | WRITE_ACCESS)),
+                .map(|path| (path, READ_ACCESS | WRITE_ACCESS))
         ) {
             let canonical = fs::canonicalize(path)?;
             if canonical != *path {
@@ -282,7 +282,7 @@ impl WorkerSandbox {
         }
         Ok(Self {
             ruleset,
-            filter: create_filter(),
+            filter: create_filter()
         })
     }
 
@@ -295,7 +295,7 @@ impl WorkerSandbox {
         }
         let attribute = PathAttribute {
             allowed_access: (1 << 2) | (1 << 3),
-            parent_fd: proc_fd,
+            parent_fd: proc_fd
         };
         // SAFETY: both descriptors and the packed attribute are valid for these syscalls.
         let result = unsafe {
@@ -304,7 +304,7 @@ impl WorkerSandbox {
                 self.ruleset.as_raw_fd(),
                 1,
                 &attribute,
-                0,
+                0
             )
         };
         // SAFETY: proc_fd is the fresh descriptor opened above and no longer needed.
@@ -319,7 +319,7 @@ impl WorkerSandbox {
             libc::syscall(
                 libc::SYS_landlock_restrict_self,
                 self.ruleset.as_raw_fd(),
-                0,
+                0
             )
         } != 0
         {
@@ -327,7 +327,7 @@ impl WorkerSandbox {
         }
         let program = libc::sock_fprog {
             len: self.filter.len() as u16,
-            filter: self.filter.as_ptr().cast_mut(),
+            filter: self.filter.as_ptr().cast_mut()
         };
         // SAFETY: the kernel copies this complete filter while all storage is live.
         if unsafe { libc::prctl(libc::PR_SET_SECCOMP, libc::SECCOMP_MODE_FILTER, &program) } != 0 {

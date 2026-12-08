@@ -13,7 +13,7 @@ pub enum SortError {
     RESOURCE(ResourceError),
     IO(io::Error),
     ENCRYPTED(crate::encrypted_spool::SpoolError),
-    MANIFEST(crate::manifest::ManifestError),
+    MANIFEST(crate::manifest::ManifestError)
 }
 
 impl fmt::Display for SortError {
@@ -26,7 +26,7 @@ impl fmt::Display for SortError {
             Self::RESOURCE(_) => "encrypted manifest sort resource guard stopped the operation",
             Self::IO(_) => "encrypted manifest sort I/O failed",
             Self::ENCRYPTED(_) => "encrypted manifest run authentication or encryption failed",
-            Self::MANIFEST(_) => "logical manifest validation failed",
+            Self::MANIFEST(_) => "logical manifest validation failed"
         })
     }
 }
@@ -42,7 +42,7 @@ pub struct SortLimits {
     pub max_runs: usize,
     pub max_fan_in: usize,
     pub max_cipher_bytes: u64,
-    pub max_memory_bytes: usize,
+    pub max_memory_bytes: usize
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -53,7 +53,7 @@ pub struct SortUsage {
     pub merges_completed: u64,
     pub reserved_ciphertext_bytes: u64,
     pub peak_reserved_ciphertext_bytes: u64,
-    pub total_reserved_ciphertext_bytes: u64,
+    pub total_reserved_ciphertext_bytes: u64
 }
 
 #[cfg(unix)]
@@ -76,7 +76,7 @@ impl EncryptedManifestSort {
         _directory: &std::path::Path,
         _key: &zeroize::Zeroizing<[u8; 32]>,
         _limits: SortLimits,
-        _guard: &crate::resources::StageGuard,
+        _guard: &crate::resources::StageGuard
     ) -> Result<Self, SortError> {
         Err(SortError::UNSUPPORTED)
     }

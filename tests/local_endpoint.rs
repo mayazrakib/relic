@@ -5,14 +5,14 @@ use std::os::unix::fs::{MetadataExt, symlink};
 use std::path::Path;
 
 use relic::local_endpoint::{
-    EndpointError, FileIdentity, LocalEndpoint, get_disjoint_scope_evidence,
+    EndpointError, FileIdentity, LocalEndpoint, get_disjoint_scope_evidence
 };
 
 fn get_identity(path: &Path) -> FileIdentity {
     let metadata = fs::metadata(path).unwrap();
     FileIdentity {
         device: metadata.dev(),
-        inode: metadata.ino(),
+        inode: metadata.ino()
     }
 }
 
@@ -75,7 +75,7 @@ fn sibling_scopes_are_emitted_only_with_sufficient_mount_evidence() {
             assert_ne!(scopes[0].domain, scopes[1].domain);
         }
         Err(EndpointError::AMBIGUOUS_SCOPE) => {}
-        Err(error) => panic!("unexpected endpoint error: {error}"),
+        Err(error) => panic!("unexpected endpoint error: {error}")
     }
 }
 
@@ -115,7 +115,7 @@ fn native_temp_and_test_binary_directory_can_be_proven_disjoint() {
 fn physical_observations_detect_overlap_and_reject_malformed_or_stale_evidence() {
     use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
     use relic::local_endpoint::{
-        compare_physical_scope_observations, get_physical_scope_observation,
+        compare_physical_scope_observations, get_physical_scope_observation
     };
     let temporary = tempfile::tempdir().unwrap();
     let left_path = temporary.path().join("literal (deleted)");
@@ -127,7 +127,7 @@ fn physical_observations_detect_overlap_and_reject_malformed_or_stale_evidence()
     let left = match get_physical_scope_observation(&left) {
         Ok(value) => value,
         Err(EndpointError::AMBIGUOUS_SCOPE) => return,
-        Err(error) => panic!("unexpected observation error: {error}"),
+        Err(error) => panic!("unexpected observation error: {error}")
     };
     let right = get_physical_scope_observation(&right).unwrap();
     assert!(
@@ -182,7 +182,7 @@ fn physical_observations_detect_overlap_and_reject_malformed_or_stale_evidence()
 fn observation_uses_calling_threads_unshared_descriptor_table() {
     use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
     use relic::local_endpoint::{
-        get_physical_scope_observation, validate_physical_scope_observation,
+        get_physical_scope_observation, validate_physical_scope_observation
     };
     let temporary = tempfile::tempdir().unwrap();
     let target = temporary.path().join("after_unshare");

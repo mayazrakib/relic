@@ -8,7 +8,7 @@ fn header(count: &str) -> ManifestHeader {
     ManifestHeader {
         schema_version: 1,
         capture_id: "capture_1".into(),
-        entry_count: count.into(),
+        entry_count: count.into()
     }
 }
 
@@ -106,7 +106,7 @@ fn rejects_unsafe_windows_names_and_oversized_frames() {
         vec![46, 0],
         vec![46, 0, 46, 0],
         vec![92, 0],
-        vec![47, 0],
+        vec![47, 0]
     ] {
         let mut value = entry();
         value.path_encoding = "windows_utf16le".into();

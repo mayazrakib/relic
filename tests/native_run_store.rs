@@ -11,7 +11,7 @@ use relic::native_run_store::{NativeRunError, NativeRunExecution, NativeRunStore
 use relic::resources::{ResourceClass, ResourcePool, StageGuard};
 use relic::state::{
     ArchiveStageBinding, CaptureBinding, ManifestArtifactBinding, NativeRunBinding,
-    PayloadArtifactBinding, PayloadArtifactSeal, StateStore,
+    PayloadArtifactBinding, PayloadArtifactSeal, StateStore
 };
 use relic::worker_runtime::WorkerLimits;
 use zeroize::Zeroizing;
@@ -27,7 +27,7 @@ fn get_stage(id: &str) -> ArchiveStageBinding {
         payload_artifact_id: "payload".into(),
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     }
 }
 
@@ -40,7 +40,7 @@ fn create_capture(store: &mut StateStore) {
             capture_id: "capture".into(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: get_digest('a'),
+            source_selection_digest: get_digest('a')
         })
         .unwrap();
 }
@@ -53,7 +53,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
         relative_name: "artifact_manifest.sealed".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     };
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
@@ -65,7 +65,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         storage_endpoint_id: "storage".into(),
         storage_identity: "unix:1:2".into(),
         relative_name: "payload_payload.sealed".into(),
-        key_ref: "key".into(),
+        key_ref: "key".into()
     };
     store.prepare_payload_artifact(&payload).unwrap();
     store
@@ -77,8 +77,8 @@ fn create_sealed_capture(store: &mut StateStore) {
                 manifest_digest: get_digest('c'),
                 manifest_entry_count: 5,
                 file_count: 2,
-                payload_bytes: 42,
-            },
+                payload_bytes: 42
+            }
         )
         .unwrap();
 }
@@ -109,8 +109,8 @@ fn create_store(path: &Path) -> NativeRunStore {
         path,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap();
     NativeRunStore::new(endpoint, path, "native_endpoint").unwrap()
@@ -123,7 +123,7 @@ fn get_binding(store: &NativeRunStore, id: &str) -> NativeRunBinding {
         storage_endpoint_id: "native_endpoint".into(),
         storage_identity: store.storage_identity().into(),
         relative_name: format!("native_{id}"),
-        repository_key_ref: "repository_key".into(),
+        repository_key_ref: "repository_key".into()
     }
 }
 
@@ -280,7 +280,7 @@ fn rejects_replaced_owner_and_extra_layout_entries() {
                 fs::create_dir(&original).unwrap();
                 fs::set_permissions(&original, fs::Permissions::from_mode(0o700)).unwrap();
             }
-            _ => unreachable!(),
+            _ => unreachable!()
         }
         assert!(
             store
@@ -316,8 +316,8 @@ fn reconciles_recorded_staging_without_running_a_worker() {
         &native,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap();
     register_roots(
@@ -325,9 +325,9 @@ fn reconciles_recorded_staging_without_running_a_worker() {
         &[PhysicalRootClaim {
             kind: PhysicalRootKind::STAGING,
             owner_id: &binding.storage_endpoint_id,
-            endpoint: &endpoint,
+            endpoint: &endpoint
         }],
-        &StageGuard::default(),
+        &StageGuard::default()
     )
     .unwrap();
     state.prepare_native_run(&binding).unwrap();
@@ -339,10 +339,10 @@ fn reconciles_recorded_staging_without_running_a_worker() {
                 storage_endpoint_id: binding.storage_endpoint_id.clone(),
                 storage_identity: binding.storage_identity.clone(),
                 volume_identity: format!("unix:{}", metadata.dev()),
-                max_bytes: 24 * 1024 * 1024 + 84,
+                max_bytes: 24 * 1024 * 1024 + 84
             },
             16 * 1024 * 1024 * 1024,
-            16 * 1024 * 1024 * 1024,
+            16 * 1024 * 1024 * 1024
         )
         .unwrap();
     let container = native.join("native_run_1");
@@ -367,7 +367,7 @@ fn reconciles_recorded_staging_without_running_a_worker() {
             max_entries: 10,
             max_file_bytes: 1024,
             max_ciphertext_bytes: 4096,
-            max_catalog_bytes: 4096,
+            max_catalog_bytes: 4096
         },
         worker_limits: WorkerLimits {
             memory_max_bytes: 128 * 1024 * 1024,
@@ -375,10 +375,10 @@ fn reconciles_recorded_staging_without_running_a_worker() {
             max_tasks: 16,
             max_open_files: 32,
             max_runtime: Duration::from_secs(5),
-            max_output_bytes: 4096,
+            max_output_bytes: 4096
         },
         job: &job,
-        guard: &guard,
+        guard: &guard
     };
     let record = store.reconcile(&mut state, "run_1", &execution).unwrap();
     assert_eq!(record.effect_state, "ready");
@@ -457,7 +457,7 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
             max_entries: 10,
             max_file_bytes: 1024,
             max_ciphertext_bytes: 4096,
-            max_catalog_bytes: 4096,
+            max_catalog_bytes: 4096
         },
         worker_limits: WorkerLimits {
             memory_max_bytes: 32 * 1024 * 1024,
@@ -465,10 +465,10 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
             max_tasks: 16,
             max_open_files: 32,
             max_runtime: Duration::from_secs(1),
-            max_output_bytes: 4096,
+            max_output_bytes: 4096
         },
         job: &job,
-        guard: &guard,
+        guard: &guard
     };
     let result = store.execute(&mut state, "run_1", &execution);
     let control = observer.join().unwrap();
@@ -514,7 +514,7 @@ fn legacy_unrecorded_running_and_unknown_runs_require_reconciliation() {
             .prepare(
                 &mut state,
                 &get_binding(&store, "run_1"),
-                &StageGuard::default(),
+                &StageGuard::default()
             )
             .unwrap();
         state.start_native_run("run_1", "create").unwrap();
@@ -540,7 +540,7 @@ fn legacy_unrecorded_running_and_unknown_runs_require_reconciliation() {
                 max_entries: 10,
                 max_file_bytes: 1024,
                 max_ciphertext_bytes: 4096,
-                max_catalog_bytes: 4096,
+                max_catalog_bytes: 4096
             },
             worker_limits: WorkerLimits {
                 memory_max_bytes: 32 * 1024 * 1024,
@@ -548,10 +548,10 @@ fn legacy_unrecorded_running_and_unknown_runs_require_reconciliation() {
                 max_tasks: 16,
                 max_open_files: 32,
                 max_runtime: Duration::from_secs(5),
-                max_output_bytes: 4096,
+                max_output_bytes: 4096
             },
             job: &job,
-            guard: &guard,
+            guard: &guard
         };
         assert!(matches!(
             store.reconcile(&mut state, "run_1", &execution),
@@ -593,8 +593,8 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
         parent,
         FileIdentity {
             device: metadata.dev(),
-            inode: metadata.ino(),
-        },
+            inode: metadata.ino()
+        }
     )
     .unwrap();
     register_roots(
@@ -602,9 +602,9 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
         &[PhysicalRootClaim {
             kind: PhysicalRootKind::EXECUTABLE,
             owner_id: "archive_worker_binary",
-            endpoint: &endpoint,
+            endpoint: &endpoint
         }],
-        &guard,
+        &guard
     )
     .unwrap();
     let started = state.start_native_run("run_1", "create").unwrap();
@@ -628,7 +628,7 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
             max_tasks: 16,
             max_open_files: 32,
             max_runtime: Duration::from_secs(30),
-            max_output_bytes: 4096,
+            max_output_bytes: 4096
         };
         execute_worker_recorded(
             &script,
@@ -644,7 +644,7 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
                     .unwrap();
                 bound_tx.send(identity.clone()).unwrap();
                 Ok(())
-            },
+            }
         )
     });
     let identity = bound_rx.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -668,7 +668,7 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
             max_entries: 10,
             max_file_bytes: 1024,
             max_ciphertext_bytes: 4096,
-            max_catalog_bytes: 4096,
+            max_catalog_bytes: 4096
         },
         worker_limits: WorkerLimits {
             memory_max_bytes: 192 * 1024 * 1024,
@@ -676,10 +676,10 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
             max_tasks: 16,
             max_open_files: 64,
             max_runtime: Duration::from_secs(60),
-            max_output_bytes: 16388,
+            max_output_bytes: 16388
         },
         job: &job,
-        guard: &guard,
+        guard: &guard
     };
     let result = store.reconcile(&mut state, "run_1", &execution);
     assert!(matches!(result, Err(NativeRunError::OUTCOME_UNKNOWN)));

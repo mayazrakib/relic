@@ -15,7 +15,7 @@ struct Arguments {
     #[arg(long, global = true)]
     json: bool,
     #[command(subcommand)]
-    command: Operation,
+    command: Operation
 }
 
 #[derive(Subcommand)]
@@ -24,31 +24,31 @@ enum Operation {
     Doctor,
     Job {
         #[command(subcommand)]
-        command: JobOperation,
-    },
+        command: JobOperation
+    }
 }
 
 #[derive(Subcommand)]
 enum JobOperation {
     Validate {
-        path: PathBuf,
+        path: PathBuf
     },
     Apply {
         path: PathBuf,
         #[arg(long)]
         expected_revision: Option<u32>,
         #[arg(long)]
-        idempotency_key: Option<String>,
+        idempotency_key: Option<String>
     },
     List {
         #[arg(long)]
         cursor: Option<String>,
         #[arg(long, default_value_t = 100)]
-        page_size: u32,
+        page_size: u32
     },
     Get {
-        job_id: String,
-    },
+        job_id: String
+    }
 }
 
 fn default_state_directory() -> Option<PathBuf> {
@@ -73,13 +73,13 @@ fn make_request(method: &str, mut params: Value) -> Value {
 
 async fn execute(arguments: Arguments) -> Result<Value, (&'static str, i32)> {
     if let Operation::Job {
-        command: JobOperation::Validate { path },
+        command: JobOperation::Validate { path }
     } = &arguments.command
     {
         let definition = relic::config::load_job(path).map_err(|_| ("INVALID_INPUT", 2))?;
 
         return Ok(
-            json!({"schema_version":1,"valid":true,"job_id":definition["job_id"],"enabled":definition["enabled"],"execution_preflight_complete":false}),
+            json!({"schema_version":1,"valid":true,"job_id":definition["job_id"],"enabled":definition["enabled"],"execution_preflight_complete":false})
         );
     }
 
@@ -94,7 +94,7 @@ async fn execute(arguments: Arguments) -> Result<Value, (&'static str, i32)> {
 
             if !database.exists() {
                 return Ok(
-                    json!({"schema_version":1,"state_exists":false,"daemon_ready":false,"native_platform":std::env::consts::OS}),
+                    json!({"schema_version":1,"state_exists":false,"daemon_ready":false,"native_platform":std::env::consts::OS})
                 );
             }
 
@@ -105,7 +105,7 @@ async fn execute(arguments: Arguments) -> Result<Value, (&'static str, i32)> {
                 .map_err(|_| ("STATE_UNAVAILABLE", 4))?;
 
             return Ok(
-                json!({"schema_version":1,"state_exists":true,"database_integrity":integrity,"archive_execution_available":false,"cluster_available":false,"native_platform":std::env::consts::OS}),
+                json!({"schema_version":1,"state_exists":true,"database_integrity":integrity,"archive_execution_available":false,"cluster_available":false,"native_platform":std::env::consts::OS})
             );
         }
         Operation::Job { command } => match command {
@@ -123,23 +123,23 @@ async fn execute(arguments: Arguments) -> Result<Value, (&'static str, i32)> {
             JobOperation::Apply {
                 path,
                 expected_revision,
-                idempotency_key,
+                idempotency_key
             } => {
                 let job = relic::config::load_job(&path).map_err(|_| ("INVALID_INPUT", 2))?;
 
                 if let Some(expected_revision) = expected_revision {
                     make_request(
                         "update_job",
-                        json!({"expected_revision":expected_revision,"job":job}),
+                        json!({"expected_revision":expected_revision,"job":job})
                     )
                 } else {
                     make_request(
                         "create_job",
-                        json!({"job":job,"idempotency_key":idempotency_key.unwrap_or_else(|| uuid::Uuid::now_v7().to_string())}),
+                        json!({"job":job,"idempotency_key":idempotency_key.unwrap_or_else(|| uuid::Uuid::now_v7().to_string())})
                     )
                 }
             }
-        },
+        }
     };
     relic::service::request(&directory, request)
         .await

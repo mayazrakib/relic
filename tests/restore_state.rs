@@ -1,6 +1,6 @@
 use relic::state::{
     CaptureBinding, ManifestArtifactBinding, PayloadArtifactBinding, PayloadArtifactSeal,
-    RestoreBinding, StateError, StateStore,
+    RestoreBinding, StateError, StateStore
 };
 
 fn get_digest(value: char) -> String {
@@ -14,7 +14,7 @@ fn bind() -> RestoreBinding {
         payload_artifact_id: "payload".into(),
         target_endpoint_id: "endpoint".into(),
         target_identity: "unix:1:2".into(),
-        relative_name: "recovered".into(),
+        relative_name: "recovered".into()
     }
 }
 
@@ -27,7 +27,7 @@ fn prepare_source(store: &mut StateStore) {
             capture_id: "capture".into(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: get_digest('a'),
+            source_selection_digest: get_digest('a')
         })
         .unwrap();
     store
@@ -37,7 +37,7 @@ fn prepare_source(store: &mut StateStore) {
             storage_endpoint_id: "archive".into(),
             storage_identity: "storage".into(),
             relative_name: "artifact_manifest.sealed".into(),
-            key_ref: "key".into(),
+            key_ref: "key".into()
         })
         .unwrap();
     store
@@ -50,7 +50,7 @@ fn prepare_source(store: &mut StateStore) {
             storage_endpoint_id: "archive".into(),
             storage_identity: "storage".into(),
             relative_name: "payload_payload.sealed".into(),
-            key_ref: "key".into(),
+            key_ref: "key".into()
         })
         .unwrap();
     store
@@ -62,8 +62,8 @@ fn prepare_source(store: &mut StateStore) {
                 manifest_digest: get_digest('c'),
                 manifest_entry_count: 5,
                 file_count: 2,
-                payload_bytes: 42,
-            },
+                payload_bytes: 42
+            }
         )
         .unwrap();
 }
@@ -198,7 +198,7 @@ fn migrates_version_four_database() {
     connection
         .execute(
             "INSERT INTO jobs(job_id,revision,definition) VALUES ('legacy',1,'{}')",
-            [],
+            []
         )
         .unwrap();
     drop(connection);

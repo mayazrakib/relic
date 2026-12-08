@@ -8,7 +8,7 @@ fn capture(id: &str) -> CaptureBinding {
         capture_id: id.into(),
         source_view_id: "view".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: digest('a'),
+        source_selection_digest: digest('a')
     }
 }
 
@@ -19,7 +19,7 @@ fn artifact(id: &str, capture_id: &str) -> ManifestArtifactBinding {
         storage_endpoint_id: "endpoint".into(),
         storage_identity: "storage".into(),
         relative_name: format!("artifact_{id}.sealed"),
-        key_ref: "key_ref".into(),
+        key_ref: "key_ref".into()
     }
 }
 

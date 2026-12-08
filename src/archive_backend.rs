@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
 use rustic_core::{
-    BytesList, ErrorKind, FileType, Id, ReadBackend, RusticError, RusticResult, WriteBackend,
+    BytesList, ErrorKind, FileType, Id, ReadBackend, RusticError, RusticResult, WriteBackend
 };
 
 use crate::resources::StageGuard;
@@ -23,7 +23,7 @@ pub struct ArchiveBudgetBackend {
     written_bytes: AtomicU64,
     write_count: AtomicU64,
     is_failed: AtomicBool,
-    mutation_lock: Mutex<()>,
+    mutation_lock: Mutex<()>
 }
 
 impl ArchiveBudgetBackend {
@@ -31,7 +31,7 @@ impl ArchiveBudgetBackend {
         inner: Arc<dyn WriteBackend>,
         max_bytes: u64,
         can_write: bool,
-        guard: StageGuard,
+        guard: StageGuard
     ) -> RusticResult<Self> {
         if max_bytes == 0 || max_bytes > MAX_BUDGET_BYTES {
             return Err(get_backend_error());
@@ -44,7 +44,7 @@ impl ArchiveBudgetBackend {
             written_bytes: AtomicU64::new(0),
             write_count: AtomicU64::new(0),
             is_failed: AtomicBool::new(false),
-            mutation_lock: Mutex::new(()),
+            mutation_lock: Mutex::new(())
         })
     }
 
@@ -100,7 +100,7 @@ impl ReadBackend for ArchiveBudgetBackend {
         id: &Id,
         cacheable: bool,
         offset: u32,
-        length: u32,
+        length: u32
     ) -> RusticResult<Bytes> {
         self.check_read()?;
         self.inner
@@ -139,7 +139,7 @@ impl WriteBackend for ArchiveBudgetBackend {
         tpe: FileType,
         id: &Id,
         cacheable: bool,
-        content: BytesList,
+        content: BytesList
     ) -> RusticResult<()> {
         let _lock = self
             .mutation_lock

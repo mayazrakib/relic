@@ -10,7 +10,7 @@ use clap::Parser;
 )]
 struct Arguments {
     #[arg(long)]
-    state_dir: PathBuf,
+    state_dir: PathBuf
 }
 
 #[tokio::main(flavor = "current_thread")]

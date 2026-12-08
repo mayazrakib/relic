@@ -24,13 +24,13 @@ pub enum SpoolError {
     RESOURCE,
     RANDOM,
     POISONED,
-    IO(std::io::Error),
+    IO(std::io::Error)
 }
 
 #[derive(Clone, Copy)]
 pub struct SpoolLimits {
     pub plaintext_bytes: u64,
-    pub ciphertext_bytes: u64,
+    pub ciphertext_bytes: u64
 }
 
 fn get_nonce(prefix: &[u8; 16], counter: u64) -> [u8; 24] {
@@ -69,7 +69,7 @@ pub fn encrypt_spool<R: Read, W: Write>(
     key: &Zeroizing<[u8; 32]>,
     context: &[u8],
     limits: SpoolLimits,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<(), SpoolError> {
     if context.is_empty() || context.len() > MAX_CONTEXT_BYTES {
         return Err(SpoolError::INVALID_INPUT);
@@ -99,7 +99,7 @@ pub fn encrypt_spool<R: Read, W: Write>(
         written = count_bytes(
             written,
             4 + count as u64 + TAG_BYTES as u64,
-            limits.ciphertext_bytes,
+            limits.ciphertext_bytes
         )?;
         let length = count as u32;
         let aad = get_aad(context, 0, counter, length);
@@ -108,8 +108,8 @@ pub fn encrypt_spool<R: Read, W: Write>(
                 &Array(get_nonce(&prefix, counter)),
                 Payload {
                     msg: &buffer[..count],
-                    aad: &aad,
-                },
+                    aad: &aad
+                }
             )
             .map_err(|_| SpoolError::AUTHENTICATION)?;
         guard.check().map_err(|_| SpoolError::RESOURCE)?;
@@ -130,8 +130,8 @@ pub fn encrypt_spool<R: Read, W: Write>(
             &Array(get_nonce(&prefix, counter)),
             Payload {
                 msg: &final_record,
-                aad: &aad,
-            },
+                aad: &aad
+            }
         )
         .map_err(|_| SpoolError::AUTHENTICATION)?;
     destination
@@ -147,7 +147,7 @@ pub fn decrypt_spool<R: Read, W: Write>(
     key: &Zeroizing<[u8; 32]>,
     context: &[u8],
     limits: SpoolLimits,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<(), SpoolError> {
     if context.is_empty() || context.len() > MAX_CONTEXT_BYTES {
         return Err(SpoolError::INVALID_INPUT);
@@ -197,8 +197,8 @@ pub fn decrypt_spool<R: Read, W: Write>(
                 &Array(get_nonce(&prefix, counter)),
                 Payload {
                     msg: &encrypted,
-                    aad: &aad,
-                },
+                    aad: &aad
+                }
             )
             .map_err(|_| SpoolError::AUTHENTICATION)?;
         let decrypted = Zeroizing::new(decrypted);
@@ -240,7 +240,7 @@ pub struct EncryptedSpoolWriter<W: Write> {
     plaintext_bytes: u64,
     ciphertext_bytes: u64,
     counter: u64,
-    is_poisoned: bool,
+    is_poisoned: bool
 }
 
 impl<W: Write> EncryptedSpoolWriter<W> {
@@ -249,7 +249,7 @@ impl<W: Write> EncryptedSpoolWriter<W> {
         key: &Zeroizing<[u8; 32]>,
         context: &[u8],
         limits: SpoolLimits,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<Self, SpoolError> {
         if context.is_empty() || context.len() > MAX_CONTEXT_BYTES {
             return Err(SpoolError::INVALID_INPUT);
@@ -275,7 +275,7 @@ impl<W: Write> EncryptedSpoolWriter<W> {
             plaintext_bytes: 0,
             ciphertext_bytes,
             counter: 0,
-            is_poisoned: false,
+            is_poisoned: false
         })
     }
 
@@ -293,14 +293,14 @@ impl<W: Write> EncryptedSpoolWriter<W> {
         let next_bytes = count_bytes(
             self.ciphertext_bytes,
             4 + u64::from(length) + TAG_BYTES as u64,
-            self.limits.ciphertext_bytes,
+            self.limits.ciphertext_bytes
         )?;
         let aad = get_aad(&self.context, 0, self.counter, length);
         self.cipher
             .encrypt_in_place(
                 &Array(get_nonce(&self.prefix, self.counter)),
                 &aad,
-                &mut *self.buffer,
+                &mut *self.buffer
             )
             .map_err(|_| SpoolError::AUTHENTICATION)?;
         self.guard.check().map_err(|_| SpoolError::RESOURCE)?;
@@ -334,8 +334,8 @@ impl<W: Write> EncryptedSpoolWriter<W> {
                 &Array(get_nonce(&self.prefix, self.counter)),
                 Payload {
                     msg: &final_record,
-                    aad: &aad,
-                },
+                    aad: &aad
+                }
             )
             .map_err(|_| SpoolError::AUTHENTICATION)?;
         self.guard.check().map_err(|_| SpoolError::RESOURCE)?;
@@ -361,7 +361,7 @@ impl<W: Write> Write for EncryptedSpoolWriter<W> {
             let next_plaintext = count_bytes(
                 self.plaintext_bytes,
                 count as u64,
-                self.limits.plaintext_bytes,
+                self.limits.plaintext_bytes
             )?;
             self.buffer.extend_from_slice(&bytes[..count]);
             self.plaintext_bytes = next_plaintext;
@@ -413,7 +413,7 @@ pub struct EncryptedSpoolReader<R: Read> {
     ciphertext_bytes: u64,
     counter: u64,
     is_verified: bool,
-    is_poisoned: bool,
+    is_poisoned: bool
 }
 
 impl<R: Read> EncryptedSpoolReader<R> {
@@ -422,7 +422,7 @@ impl<R: Read> EncryptedSpoolReader<R> {
         key: &Zeroizing<[u8; 32]>,
         context: &[u8],
         limits: SpoolLimits,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<Self, SpoolError> {
         if context.is_empty() || context.len() > MAX_CONTEXT_BYTES {
             return Err(SpoolError::INVALID_INPUT);
@@ -455,7 +455,7 @@ impl<R: Read> EncryptedSpoolReader<R> {
             ciphertext_bytes,
             counter: 0,
             is_verified: false,
-            is_poisoned: false,
+            is_poisoned: false
         })
     }
 
@@ -485,7 +485,7 @@ impl<R: Read> EncryptedSpoolReader<R> {
         self.ciphertext_bytes = count_bytes(
             self.ciphertext_bytes,
             encrypted_bytes as u64,
-            self.limits.ciphertext_bytes,
+            self.limits.ciphertext_bytes
         )?;
         self.buffer.resize(encrypted_bytes, 0);
         self.source
@@ -496,7 +496,7 @@ impl<R: Read> EncryptedSpoolReader<R> {
             .decrypt_in_place(
                 &Array(get_nonce(&self.prefix, self.counter)),
                 &aad,
-                &mut *self.buffer,
+                &mut *self.buffer
             )
             .map_err(|_| SpoolError::AUTHENTICATION)?;
 
@@ -524,7 +524,7 @@ impl<R: Read> EncryptedSpoolReader<R> {
         self.plaintext_bytes = count_bytes(
             self.plaintext_bytes,
             u64::from(length),
-            self.limits.plaintext_bytes,
+            self.limits.plaintext_bytes
         )?;
         self.counter = self
             .counter
@@ -601,7 +601,7 @@ mod memory_tests {
         let key = Zeroizing::new([23_u8; 32]);
         let limits = SpoolLimits {
             plaintext_bytes: 4 * CHUNK_BYTES as u64,
-            ciphertext_bytes: 5 * CHUNK_BYTES as u64,
+            ciphertext_bytes: 5 * CHUNK_BYTES as u64
         };
         let guard = StageGuard::default();
         let mut writer =

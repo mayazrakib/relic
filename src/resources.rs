@@ -17,7 +17,7 @@ pub struct Demand {
     pub open_files: u64,
     pub cpu_workers: u64,
     pub streams: u64,
-    pub jobs: u64,
+    pub jobs: u64
 }
 
 impl Demand {
@@ -29,7 +29,7 @@ impl Demand {
             open_files: self.open_files.checked_add(other.open_files)?,
             cpu_workers: self.cpu_workers.checked_add(other.cpu_workers)?,
             streams: self.streams.checked_add(other.streams)?,
-            jobs: self.jobs.checked_add(other.jobs)?,
+            jobs: self.jobs.checked_add(other.jobs)?
         })
     }
 
@@ -41,7 +41,7 @@ impl Demand {
             open_files: self.open_files - other.open_files,
             cpu_workers: self.cpu_workers - other.cpu_workers,
             streams: self.streams - other.streams,
-            jobs: self.jobs - other.jobs,
+            jobs: self.jobs - other.jobs
         }
     }
 
@@ -63,7 +63,7 @@ impl Demand {
             open_files: self.open_files.min(other.open_files),
             cpu_workers: self.cpu_workers.min(other.cpu_workers),
             streams: self.streams.min(other.streams),
-            jobs: self.jobs.min(other.jobs),
+            jobs: self.jobs.min(other.jobs)
         }
     }
 }
@@ -72,7 +72,7 @@ impl Demand {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ResourceClass {
     BALANCED,
-    LOW,
+    LOW
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,7 +80,7 @@ pub struct ResourceCaps {
     pub global: Demand,
     pub job: Demand,
     pub endpoint: Demand,
-    pub control_bytes: u64,
+    pub control_bytes: u64
 }
 
 impl ResourceCaps {
@@ -94,7 +94,7 @@ impl ResourceCaps {
             open_files: 64,
             cpu_workers: if low { workers.min(2) } else { workers },
             streams: 16,
-            jobs: if low { 1 } else { 2 },
+            jobs: if low { 1 } else { 2 }
         };
         let mut job = global;
         job.jobs = 1;
@@ -111,7 +111,7 @@ impl ResourceCaps {
             global,
             job,
             endpoint,
-            control_bytes: 32 * MIB,
+            control_bytes: 32 * MIB
         }
     }
 
@@ -120,7 +120,7 @@ impl ResourceCaps {
             global: self.global.intersect(other.global),
             job: self.job.intersect(other.job),
             endpoint: self.endpoint.intersect(other.endpoint),
-            control_bytes: self.control_bytes.min(other.control_bytes),
+            control_bytes: self.control_bytes.min(other.control_bytes)
         }
     }
 }
@@ -134,7 +134,7 @@ pub enum ResourceError {
     CANCELED,
     DEADLINE_EXCEEDED,
     ALLOCATION_FAILED,
-    STATE_UNAVAILABLE,
+    STATE_UNAVAILABLE
 }
 
 impl fmt::Display for ResourceError {
@@ -146,7 +146,7 @@ impl fmt::Display for ResourceError {
             Self::CANCELED => "operation canceled",
             Self::DEADLINE_EXCEEDED => "operation deadline exceeded",
             Self::ALLOCATION_FAILED => "buffer allocation failed",
-            Self::STATE_UNAVAILABLE => "resource accounting unavailable",
+            Self::STATE_UNAVAILABLE => "resource accounting unavailable"
         })
     }
 }
@@ -169,7 +169,7 @@ impl CancellationToken {
 #[derive(Clone, Default)]
 pub struct StageGuard {
     pub cancellation: CancellationToken,
-    pub deadline: Option<Instant>,
+    pub deadline: Option<Instant>
 }
 
 impl StageGuard {
@@ -194,12 +194,12 @@ struct Accounting {
     global: Demand,
     jobs: HashMap<String, Demand>,
     endpoints: HashMap<String, Demand>,
-    control_bytes: u64,
+    control_bytes: u64
 }
 
 struct PoolInner {
     caps: ResourceCaps,
-    accounting: Mutex<Accounting>,
+    accounting: Mutex<Accounting>
 }
 
 #[derive(Clone)]
@@ -213,7 +213,7 @@ impl ResourcePool {
     pub fn with_caps(
         class: ResourceClass,
         available_parallelism: usize,
-        caps: ResourceCaps,
+        caps: ResourceCaps
     ) -> Self {
         Self::from_caps(ResourceCaps::for_class(class, available_parallelism).intersect(caps))
     }
@@ -221,7 +221,7 @@ impl ResourcePool {
     fn from_caps(caps: ResourceCaps) -> Self {
         Self(Arc::new(PoolInner {
             caps,
-            accounting: Mutex::new(Accounting::default()),
+            accounting: Mutex::new(Accounting::default())
         }))
     }
 
@@ -243,7 +243,7 @@ impl ResourcePool {
         job_id: &str,
         endpoint_id: Option<&str>,
         demand: Demand,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<Reservation, ResourceError> {
         guard.check()?;
 
@@ -310,7 +310,7 @@ impl ResourcePool {
             pool: self.0.clone(),
             job_id: job_id.to_owned(),
             endpoint_id: endpoint_id.map(str::to_owned),
-            demand,
+            demand
         })
     }
 
@@ -322,22 +322,22 @@ impl ResourcePool {
                 jobs: 1,
                 ..Demand::default()
             },
-            guard,
+            guard
         )?;
 
         Ok(ActiveJob {
             lease: Arc::new(JobLease {
                 pool: self.clone(),
                 job_id: job_id.to_owned(),
-                _reservation: reservation,
-            }),
+                _reservation: reservation
+            })
         })
     }
 
     pub fn reserve_control(
         &self,
         bytes: u64,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<ControlReservation, ResourceError> {
         guard.check()?;
 
@@ -363,7 +363,7 @@ impl ResourcePool {
         state.control_bytes = total;
         Ok(ControlReservation {
             pool: self.0.clone(),
-            bytes,
+            bytes
         })
     }
 }
@@ -376,7 +376,7 @@ pub struct Reservation {
     pool: Arc<PoolInner>,
     job_id: String,
     endpoint_id: Option<String>,
-    demand: Demand,
+    demand: Demand
 }
 
 impl Drop for Reservation {
@@ -412,12 +412,12 @@ impl Drop for Reservation {
 struct JobLease {
     pool: ResourcePool,
     job_id: String,
-    _reservation: Reservation,
+    _reservation: Reservation
 }
 
 #[derive(Clone)]
 pub struct ActiveJob {
-    lease: Arc<JobLease>,
+    lease: Arc<JobLease>
 }
 
 impl ActiveJob {
@@ -429,7 +429,7 @@ impl ActiveJob {
         &self,
         endpoint_id: Option<&str>,
         demand: Demand,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<StageReservation, ResourceError> {
         if demand.jobs != 0 {
             return Err(ResourceError::INVALID_REQUEST);
@@ -442,19 +442,19 @@ impl ActiveJob {
 
         Ok(StageReservation {
             _reservation: reservation,
-            _job: self.lease.clone(),
+            _job: self.lease.clone()
         })
     }
 }
 
 pub struct StageReservation {
     _reservation: Reservation,
-    _job: Arc<JobLease>,
+    _job: Arc<JobLease>
 }
 
 pub struct ControlReservation {
     pool: Arc<PoolInner>,
-    bytes: u64,
+    bytes: u64
 }
 
 impl Drop for ControlReservation {
@@ -473,7 +473,7 @@ pub struct SharedBuffer(Arc<BufferInner>);
 
 struct BufferInner {
     data: Vec<u8>,
-    _reservation: Reservation,
+    _reservation: Reservation
 }
 
 impl SharedBuffer {
@@ -482,7 +482,7 @@ impl SharedBuffer {
         job_id: &str,
         endpoint_id: Option<&str>,
         size: u64,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<Self, ResourceError> {
         if size == 0 || size > MAX_TRANSFER_BUFFER {
             return Err(ResourceError::INVALID_REQUEST);
@@ -497,7 +497,7 @@ impl SharedBuffer {
                 data_bytes: size,
                 ..Demand::default()
             },
-            guard,
+            guard
         )?;
 
         let mut data = Vec::new();
@@ -507,7 +507,7 @@ impl SharedBuffer {
         guard.check()?;
         Ok(Self(Arc::new(BufferInner {
             data,
-            _reservation: reservation,
+            _reservation: reservation
         })))
     }
 

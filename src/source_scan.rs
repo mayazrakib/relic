@@ -14,7 +14,7 @@ pub struct ScanLimits {
     pub max_open_files: usize,
     pub max_entries: u64,
     pub max_file_bytes: u64,
-    pub max_total_bytes: u64,
+    pub max_total_bytes: u64
 }
 
 #[allow(non_camel_case_types)]
@@ -31,7 +31,7 @@ pub enum ScanError {
     PAYLOAD(crate::payload_capture::PayloadError),
     ENDPOINT,
     RESOURCE(ResourceError),
-    UNSUPPORTED_PLATFORM,
+    UNSUPPORTED_PLATFORM
 }
 
 impl fmt::Display for ScanError {
@@ -48,7 +48,7 @@ impl fmt::Display for ScanError {
             Self::PAYLOAD(_) => "encrypted payload capture failed",
             Self::ENDPOINT => "pinned endpoint changed",
             Self::RESOURCE(_) => "source scan canceled or resource limit reached",
-            Self::UNSUPPORTED_PLATFORM => "source scanner is unavailable on this platform",
+            Self::UNSUPPORTED_PLATFORM => "source scanner is unavailable on this platform"
         })
     }
 }
@@ -80,7 +80,7 @@ pub trait ManifestSink {
         &mut self,
         _source_id: &str,
         _path: &[String],
-        _size_bytes: u64,
+        _size_bytes: u64
     ) -> Result<(), ScanError> {
         Ok(())
     }
@@ -204,7 +204,7 @@ mod unix {
                 fd,
                 name.as_ptr(),
                 stat.as_mut_ptr(),
-                libc::AT_SYMLINK_NOFOLLOW,
+                libc::AT_SYMLINK_NOFOLLOW
             )
         } != 0
         {
@@ -262,7 +262,7 @@ mod unix {
             let descriptor = unsafe {
                 libc::open(
                     path.as_ptr(),
-                    libc::O_RDONLY | libc::O_NONBLOCK | libc::O_CLOEXEC,
+                    libc::O_RDONLY | libc::O_NONBLOCK | libc::O_CLOEXEC
                 )
             };
 
@@ -294,7 +294,7 @@ mod unix {
         entries: u64,
         total_bytes: u64,
         root_device: libc::dev_t,
-        path: Vec<String>,
+        path: Vec<String>
     }
 
     impl<S: ManifestSink> Scanner<'_, S> {
@@ -302,7 +302,7 @@ mod unix {
             &mut self,
             kind: &str,
             size: Option<u64>,
-            digest: Option<String>,
+            digest: Option<String>
         ) -> Result<(), ScanError> {
             self.entries = self
                 .entries
@@ -319,7 +319,7 @@ mod unix {
                 size_bytes: size.map(|value| value.to_string()),
                 content_digest: digest,
                 link_target_base64url: None,
-                metadata: Vec::new(),
+                metadata: Vec::new()
             })?;
             Ok(())
         }
@@ -368,7 +368,7 @@ mod unix {
             &mut self,
             file: File,
             before: &libc::stat,
-            depth: usize,
+            depth: usize
         ) -> Result<(), ScanError> {
             self.guard.check()?;
             self.add_entry("directory", None, None)?;
@@ -421,7 +421,7 @@ mod unix {
         source_id: &str,
         mut sink: S,
         limits: ScanLimits,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<(S, u64), ScanError> {
         if limits.max_depth > 128
             || limits.max_open_files < limits.max_depth.saturating_add(3)
@@ -447,7 +447,7 @@ mod unix {
             entries: 0,
             total_bytes: 0,
             root_device: before.st_dev,
-            path: Vec::new(),
+            path: Vec::new()
         };
         scanner.scan_directory(file, &before, 0)?;
         let count = scanner.entries;
@@ -464,7 +464,7 @@ mod unix {
         source_id: &str,
         mut spool: ManifestSpool,
         limits: ScanLimits,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<ManifestSpool, ScanError> {
         if limits.max_depth > 128
             || limits.max_open_files < limits.max_depth.saturating_add(3)
@@ -485,7 +485,7 @@ mod unix {
                     | libc::O_DIRECTORY
                     | libc::O_NOFOLLOW
                     | libc::O_CLOEXEC
-                    | libc::O_NONBLOCK,
+                    | libc::O_NONBLOCK
             )
         };
         if fd < 0 {
@@ -502,7 +502,7 @@ mod unix {
             entries: 0,
             total_bytes: 0,
             root_device: before.st_dev,
-            path: Vec::new(),
+            path: Vec::new()
         };
         scanner.scan_directory(file, &before, 0)?;
         if !matches_stat(&before, &get_entry_stat(libc::AT_FDCWD, &path)?) {
@@ -558,7 +558,7 @@ pub use unix::{scan_source, scan_source_pinned};
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) use unix::{
-    Directory, get_entry_stat, get_stat, matches_stat, open_at, open_file_for_reading,
+    Directory, get_entry_stat, get_stat, matches_stat, open_at, open_file_for_reading
 };
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
@@ -567,7 +567,7 @@ pub fn scan_source(
     _source_id: &str,
     _spool: ManifestSpool,
     _limits: ScanLimits,
-    _guard: &StageGuard,
+    _guard: &StageGuard
 ) -> Result<ManifestSpool, ScanError> {
     Err(ScanError::UNSUPPORTED_PLATFORM)
 }
@@ -578,7 +578,7 @@ pub fn scan_source_pinned<S: ManifestSink>(
     _source_id: &str,
     _sink: S,
     _limits: ScanLimits,
-    _guard: &StageGuard,
+    _guard: &StageGuard
 ) -> Result<(S, u64), ScanError> {
     Err(ScanError::UNSUPPORTED_PLATFORM)
 }

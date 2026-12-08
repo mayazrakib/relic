@@ -19,7 +19,7 @@ pub enum ArtifactStoreError {
     STATE(StateError),
     MANIFEST(manifest_artifact::ArtifactError),
     PAYLOAD(crate::payload_capture::PayloadError),
-    IO(std::io::Error),
+    IO(std::io::Error)
 }
 
 impl fmt::Display for ArtifactStoreError {
@@ -37,7 +37,7 @@ impl fmt::Display for ArtifactStoreError {
             Self::STATE(_) => "artifact journal rejected the operation",
             Self::MANIFEST(_) => "artifact authentication or manifest validation failed",
             Self::PAYLOAD(_) => "payload authentication or manifest verification failed",
-            Self::IO(_) => "artifact storage I/O failed",
+            Self::IO(_) => "artifact storage I/O failed"
         })
     }
 }
@@ -73,12 +73,12 @@ mod unix {
     use crate::local_endpoint::LocalEndpoint;
     use crate::manifest_artifact::ManifestArtifact;
     use crate::payload_capture::{
-        DiscardPayload, PayloadLimits, PayloadVisitor, verify_payload_with_visitor,
+        DiscardPayload, PayloadLimits, PayloadVisitor, verify_payload_with_visitor
     };
     use crate::resources::StageGuard;
     use crate::state::{
         ManifestArtifactBinding, ManifestArtifactRecord, PayloadArtifactBinding,
-        PayloadArtifactRecord, PayloadArtifactSeal, StateStore,
+        PayloadArtifactRecord, PayloadArtifactSeal, StateStore
     };
 
     const MIN_FREE_BYTES: u64 = 512 * 1024 * 1024;
@@ -88,21 +88,21 @@ mod unix {
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum ArtifactKind {
         MANIFEST,
-        PAYLOAD,
+        PAYLOAD
     }
 
     impl ArtifactKind {
         fn get_prefix(self) -> &'static str {
             match self {
                 Self::MANIFEST => "artifact",
-                Self::PAYLOAD => "payload",
+                Self::PAYLOAD => "payload"
             }
         }
 
         fn get_lock_prefix(self) -> &'static str {
             match self {
                 Self::MANIFEST => "capture",
-                Self::PAYLOAD => "payload_capture",
+                Self::PAYLOAD => "payload_capture"
             }
         }
 
@@ -122,7 +122,7 @@ mod unix {
         changed_nanoseconds: i64,
         links: u64,
         mode: u32,
-        owner: u32,
+        owner: u32
     }
 
     struct CiphertextReader<'a> {
@@ -130,7 +130,7 @@ mod unix {
         guard: &'a StageGuard,
         hasher: Sha256,
         read_bytes: u64,
-        limit_bytes: u64,
+        limit_bytes: u64
     }
 
     impl Read for CiphertextReader<'_> {
@@ -156,7 +156,7 @@ mod unix {
     pub struct ArtifactStore {
         endpoint: LocalEndpoint,
         endpoint_id: String,
-        identity: String,
+        identity: String
     }
 
     pub struct ArtifactStage<'a> {
@@ -168,7 +168,7 @@ mod unix {
         limits: SpoolLimits,
         guard: StageGuard,
         written_bytes: u64,
-        is_failed: bool,
+        is_failed: bool
     }
 
     pub struct PayloadStage<'a>(ArtifactStage<'a>);
@@ -177,7 +177,7 @@ mod unix {
         pub key_ref: &'a str,
         pub key: &'a Zeroizing<[u8; 32]>,
         pub limits: PayloadLimits,
-        pub sorter: &'a mut EncryptedManifestSort,
+        pub sorter: &'a mut EncryptedManifestSort
     }
 
     fn get_payload_location(binding: &PayloadArtifactBinding) -> ManifestArtifactBinding {
@@ -187,7 +187,7 @@ mod unix {
             storage_endpoint_id: binding.storage_endpoint_id.clone(),
             storage_identity: binding.storage_identity.clone(),
             relative_name: binding.relative_name.clone(),
-            key_ref: binding.key_ref.clone(),
+            key_ref: binding.key_ref.clone()
         }
     }
 
@@ -198,7 +198,7 @@ mod unix {
             storage_endpoint_id: binding.storage_endpoint_id.clone(),
             storage_identity: binding.storage_identity.clone(),
             relative_name: binding.relative_name.clone(),
-            key_ref: binding.key_ref.clone(),
+            key_ref: binding.key_ref.clone()
         }
     }
 
@@ -253,7 +253,7 @@ mod unix {
             changed_nanoseconds: metadata.ctime_nsec(),
             links: metadata.nlink(),
             mode: metadata.mode(),
-            owner: metadata.uid(),
+            owner: metadata.uid()
         })
     }
 
@@ -279,7 +279,7 @@ mod unix {
             Ok(Self {
                 endpoint,
                 endpoint_id: endpoint_id.to_owned(),
-                identity,
+                identity
             })
         }
 
@@ -290,7 +290,7 @@ mod unix {
         fn check_binding(
             &self,
             binding: &ManifestArtifactBinding,
-            kind: ArtifactKind,
+            kind: ArtifactKind
         ) -> Result<(), ArtifactStoreError> {
             if !is_id(&binding.artifact_id)
                 || binding.capture_id.is_empty()
@@ -322,7 +322,7 @@ mod unix {
                     self.endpoint.directory().as_raw_fd(),
                     name.as_ptr(),
                     flags | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK,
-                    0o600,
+                    0o600
                 )
             };
 
@@ -341,7 +341,7 @@ mod unix {
             &self,
             id: &str,
             kind: ArtifactKind,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<File, ArtifactStoreError> {
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
             let digest = Sha256::digest(id.as_bytes());
@@ -362,7 +362,7 @@ mod unix {
             match file.try_lock() {
                 Ok(()) => Ok(file),
                 Err(fs::TryLockError::WouldBlock) => Err(ArtifactStoreError::BUSY),
-                Err(fs::TryLockError::Error(error)) => Err(error.into()),
+                Err(fs::TryLockError::Error(error)) => Err(error.into())
             }
         }
 
@@ -375,7 +375,7 @@ mod unix {
                     self.endpoint.directory().as_raw_fd(),
                     name.as_ptr(),
                     output.as_mut_ptr(),
-                    libc::AT_SYMLINK_NOFOLLOW,
+                    libc::AT_SYMLINK_NOFOLLOW
                 )
             };
 
@@ -397,7 +397,7 @@ mod unix {
             state: &mut StateStore,
             binding: &ManifestArtifactBinding,
             limits: SpoolLimits,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<ArtifactStage<'a>, ArtifactStoreError> {
             self.begin_stage(state, binding, ArtifactKind::MANIFEST, limits, guard)
         }
@@ -407,14 +407,14 @@ mod unix {
             state: &mut StateStore,
             binding: &PayloadArtifactBinding,
             limits: SpoolLimits,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<PayloadStage<'a>, ArtifactStoreError> {
             self.begin_stage(
                 state,
                 &get_payload_location(binding),
                 ArtifactKind::PAYLOAD,
                 limits,
-                guard,
+                guard
             )
             .map(PayloadStage)
         }
@@ -424,7 +424,7 @@ mod unix {
             state: &mut StateStore,
             binding: &ManifestArtifactBinding,
             kind: ArtifactKind,
-            limits: SpoolLimits,
+            limits: SpoolLimits
         ) -> Result<(), ArtifactStoreError> {
             self.check_binding(binding, kind)?;
             crate::staging_quota::reserve_owned_staging_quota(
@@ -433,15 +433,15 @@ mod unix {
                 &crate::staging_quota::StagingQuotaBinding {
                     object_kind: match kind {
                         ArtifactKind::MANIFEST => "manifest",
-                        ArtifactKind::PAYLOAD => "payload",
+                        ArtifactKind::PAYLOAD => "payload"
                     }
                     .into(),
                     object_id: binding.artifact_id.clone(),
                     storage_endpoint_id: binding.storage_endpoint_id.clone(),
                     storage_identity: binding.storage_identity.clone(),
                     volume_identity: format!("unix:{}", self.endpoint.identity().device),
-                    max_bytes: limits.ciphertext_bytes,
-                },
+                    max_bytes: limits.ciphertext_bytes
+                }
             )?;
             Ok(())
         }
@@ -452,7 +452,7 @@ mod unix {
             binding: &ManifestArtifactBinding,
             kind: ArtifactKind,
             limits: SpoolLimits,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<ArtifactStage<'a>, ArtifactStoreError> {
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
             check_limits(limits)?;
@@ -505,7 +505,7 @@ mod unix {
                 limits,
                 guard: guard.clone(),
                 written_bytes: 0,
-                is_failed: false,
+                is_failed: false
             })
         }
 
@@ -516,7 +516,7 @@ mod unix {
             file: &mut File,
             key: &Zeroizing<[u8; 32]>,
             limits: SpoolLimits,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<(String, u64, ManifestArtifact), ArtifactStoreError> {
             let capture = state
                 .get_capture(&record.binding.capture_id)?
@@ -528,7 +528,7 @@ mod unix {
                         &capture.binding,
                         key,
                         limits,
-                        guard,
+                        guard
                     )
                     .map_err(ArtifactStoreError::MANIFEST)
                 })?;
@@ -566,7 +566,7 @@ mod unix {
             file: &mut File,
             max_ciphertext_bytes: u64,
             guard: &StageGuard,
-            inspect: impl FnOnce(&mut CiphertextReader<'_>) -> Result<T, ArtifactStoreError>,
+            inspect: impl FnOnce(&mut CiphertextReader<'_>) -> Result<T, ArtifactStoreError>
         ) -> Result<(String, u64, T), ArtifactStoreError> {
             check_file(file)?;
             let before = get_stamp(file)?;
@@ -583,7 +583,7 @@ mod unix {
                     guard,
                     hasher: Sha256::new(),
                     read_bytes: 0,
-                    limit_bytes: length,
+                    limit_bytes: length
                 };
                 let manifest = inspect(&mut reader)?;
 
@@ -609,7 +609,7 @@ mod unix {
             &self,
             binding: &ManifestArtifactBinding,
             file: &File,
-            kind: ArtifactKind,
+            kind: ArtifactKind
         ) -> Result<(), ArtifactStoreError> {
             let staged =
                 self.open_file(&kind.get_pending_name(&binding.artifact_id), libc::O_RDONLY)?;
@@ -631,7 +631,7 @@ mod unix {
                     pending.as_ptr(),
                     self.endpoint.directory().as_raw_fd(),
                     final_name.as_ptr(),
-                    0,
+                    0
                 )
             };
 
@@ -672,7 +672,7 @@ mod unix {
             state: &mut StateStore,
             key_ref: &str,
             key: &Zeroizing<[u8; 32]>,
-            expected: &ManifestArtifact,
+            expected: &ManifestArtifact
         ) -> Result<ManifestArtifactRecord, ArtifactStoreError> {
             if !std::ptr::eq(stage.store, self)
                 || stage.is_failed
@@ -698,7 +698,7 @@ mod unix {
                 &mut stage.file,
                 key,
                 stage.limits,
-                &stage.guard,
+                &stage.guard
             )?;
 
             if actual != *expected
@@ -716,7 +716,7 @@ mod unix {
                     &cipher_digest,
                     length,
                     &actual.digest,
-                    actual.entry_count,
+                    actual.entry_count
                 )
                 .map_err(|_| ArtifactStoreError::OUTCOME_UNKNOWN)
         }
@@ -728,7 +728,7 @@ mod unix {
             file: &mut File,
             verification: &mut PayloadVerification<'_>,
             guard: &StageGuard,
-            visitor: &mut dyn PayloadVisitor,
+            visitor: &mut dyn PayloadVisitor
         ) -> Result<PayloadArtifactSeal, ArtifactStoreError> {
             check_limits(verification.limits.spool)?;
             let capture = state
@@ -763,7 +763,7 @@ mod unix {
                     .as_deref()
                     .ok_or(ArtifactStoreError::RECONCILIATION_REQUIRED)?
                     .parse()
-                    .map_err(|_| ArtifactStoreError::INVALID)?,
+                    .map_err(|_| ArtifactStoreError::INVALID)?
             };
             let (ciphertext_digest, ciphertext_bytes, summary) = Self::inspect_file(
                 file,
@@ -778,10 +778,10 @@ mod unix {
                         guard,
                         verification.sorter,
                         &expected,
-                        visitor,
+                        visitor
                     )
                     .map_err(ArtifactStoreError::PAYLOAD)
-                },
+                }
             )?;
             let seal = PayloadArtifactSeal {
                 ciphertext_digest,
@@ -789,7 +789,7 @@ mod unix {
                 manifest_digest: expected.digest,
                 manifest_entry_count: expected.entry_count,
                 file_count: summary.file_count,
-                payload_bytes: summary.payload_bytes,
+                payload_bytes: summary.payload_bytes
             };
 
             if record.effect_state == "sealed"
@@ -813,7 +813,7 @@ mod unix {
             &self,
             stage: PayloadStage<'_>,
             state: &mut StateStore,
-            verification: &mut PayloadVerification<'_>,
+            verification: &mut PayloadVerification<'_>
         ) -> Result<PayloadArtifactRecord, ArtifactStoreError> {
             let mut stage = stage.0;
 
@@ -850,7 +850,7 @@ mod unix {
                 &mut stage.file,
                 verification,
                 &stage.guard,
-                &mut DiscardPayload,
+                &mut DiscardPayload
             )?;
             stage.guard.check().map_err(ArtifactStoreError::RESOURCE)?;
             self.publish_file(&stage.binding, &stage.file, ArtifactKind::PAYLOAD)?;
@@ -864,7 +864,7 @@ mod unix {
             state: &mut StateStore,
             artifact_id: &str,
             verification: &mut PayloadVerification<'_>,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<PayloadArtifactRecord, ArtifactStoreError> {
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
             check_limits(verification.limits.spool)?;
@@ -882,7 +882,7 @@ mod unix {
                 state,
                 &location,
                 ArtifactKind::PAYLOAD,
-                verification.limits.spool,
+                verification.limits.spool
             )?;
             let _lock =
                 self.acquire_lock(&record.binding.capture_id, ArtifactKind::PAYLOAD, guard)?;
@@ -918,7 +918,7 @@ mod unix {
                 &mut file,
                 verification,
                 guard,
-                &mut DiscardPayload,
+                &mut DiscardPayload
             )?;
             file.sync_all()?;
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
@@ -943,7 +943,7 @@ mod unix {
             artifact_id: &str,
             verification: &mut PayloadVerification<'_>,
             guard: &StageGuard,
-            visitor: &mut dyn PayloadVisitor,
+            visitor: &mut dyn PayloadVisitor
         ) -> Result<PayloadArtifactRecord, ArtifactStoreError> {
             let record = state
                 .get_payload_artifact(artifact_id)?
@@ -980,7 +980,7 @@ mod unix {
             key_ref: &str,
             key: &Zeroizing<[u8; 32]>,
             limits: SpoolLimits,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<ManifestArtifactRecord, ArtifactStoreError> {
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
             check_limits(limits)?;
@@ -1037,7 +1037,7 @@ mod unix {
                     &cipher_digest,
                     length,
                     &manifest.digest,
-                    manifest.entry_count,
+                    manifest.entry_count
                 )
                 .map_err(|_| ArtifactStoreError::OUTCOME_UNKNOWN)
         }
@@ -1113,7 +1113,7 @@ pub struct ArtifactStore;
 impl ArtifactStore {
     pub fn new(
         _endpoint: crate::local_endpoint::LocalEndpoint,
-        _endpoint_id: &str,
+        _endpoint_id: &str
     ) -> Result<Self, ArtifactStoreError> {
         Err(ArtifactStoreError::UNSUPPORTED)
     }

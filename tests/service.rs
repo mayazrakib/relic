@@ -38,7 +38,7 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     assert!(path.join("relic.sock").exists());
     let status = request(
         &path,
-        get_request("get_status", json!({"correlation_id": "correlation_1"})),
+        get_request("get_status", json!({"correlation_id": "correlation_1"}))
     )
     .await
     .unwrap();
@@ -47,7 +47,7 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     let job = get_job();
     let create = get_request(
         "create_job",
-        json!({"correlation_id":"correlation_1", "idempotency_key":"key_1", "job":job}),
+        json!({"correlation_id":"correlation_1", "idempotency_key":"key_1", "job":job})
     );
     let first = request(&path, create.clone()).await.unwrap();
     assert_eq!(first["result"]["job_id"], "job_1");
@@ -57,8 +57,8 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
         &path,
         get_request(
             "get_job",
-            json!({"correlation_id":"correlation_1", "job_id":"job_1"}),
-        ),
+            json!({"correlation_id":"correlation_1", "job_id":"job_1"})
+        )
     )
     .await
     .unwrap();
@@ -66,7 +66,7 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     relic::contracts::validate_response(&loaded).unwrap();
     let listing = request(
         &path,
-        get_request("list_jobs", json!({"correlation_id":"correlation_1"})),
+        get_request("list_jobs", json!({"correlation_id":"correlation_1"}))
     )
     .await
     .unwrap();
@@ -78,8 +78,8 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
         &path,
         get_request(
             "create_job",
-            json!({"correlation_id":"correlation_1", "idempotency_key":"key_2", "job":enabled}),
-        ),
+            json!({"correlation_id":"correlation_1", "idempotency_key":"key_2", "job":enabled})
+        )
     )
     .await
     .unwrap();
@@ -99,7 +99,7 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     drop(raw);
     let again = request(
         &path,
-        get_request("get_status", json!({"correlation_id":"correlation_2"})),
+        get_request("get_status", json!({"correlation_id":"correlation_2"}))
     )
     .await
     .unwrap();

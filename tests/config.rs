@@ -82,7 +82,7 @@ fn validates_cron_shape_and_ranges() {
         "0 0 * * * *",
         "*/0 * * * *",
         "0 24 * * *",
-        "@daily",
+        "@daily"
     ] {
         job["schedule"]["cron"] = json!(cron);
         assert!(validate_job(&job).is_err(), "accepted {cron}");

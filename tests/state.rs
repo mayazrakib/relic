@@ -10,14 +10,14 @@ fn prepare_capture(store: &mut StateStore, binding: &serde_json::Value) {
         capture_id: binding["capture_id"].as_str().unwrap().into(),
         source_view_id: binding["source_view_id"].as_str().unwrap().into(),
         consistency: binding["consistency"].as_str().unwrap().into(),
-        source_selection_digest: binding["policy_digest"].as_str().unwrap().into(),
+        source_selection_digest: binding["policy_digest"].as_str().unwrap().into()
     };
     store.bind_capture(&capture).unwrap();
     store
         .freeze_capture_manifest(
             &capture.capture_id,
             binding["manifest_digest"].as_str().unwrap(),
-            1,
+            1
         )
         .unwrap();
 }
@@ -36,7 +36,7 @@ fn accepts_a_trusted_ancestor_alias_but_rejects_final_directory_symlink() {
     drop(store);
     symlink(
         actual_parent.join("state"),
-        directory.path().join("final_alias"),
+        directory.path().join("final_alias")
     )
     .unwrap();
     assert!(matches!(
@@ -110,7 +110,7 @@ fn binds_intent_once_and_retains_uncertainty_across_reopen() {
             &binding["commit_key"],
             "unknown",
             "published",
-            Some("snapshot_1"),
+            Some("snapshot_1")
         )
         .unwrap();
 }
@@ -149,7 +149,7 @@ fn persists_one_receipt_and_never_overwrites_it_on_retry() {
             &binding["commit_key"],
             "admitted",
             "published",
-            receipt["native_result_id"].as_str(),
+            receipt["native_result_id"].as_str()
         )
         .unwrap();
     assert_eq!(store.record_receipt(&receipt).unwrap(), receipt);

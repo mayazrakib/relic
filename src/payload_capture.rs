@@ -30,7 +30,7 @@ pub enum PayloadError {
     RESOURCE,
     SINK,
     ENCRYPTED(crate::encrypted_spool::SpoolError),
-    IO(std::io::Error),
+    IO(std::io::Error)
 }
 
 impl fmt::Display for PayloadError {
@@ -42,7 +42,7 @@ impl fmt::Display for PayloadError {
             Self::RESOURCE => "source payload resource guard stopped the operation",
             Self::SINK => "source payload consumer failed",
             Self::ENCRYPTED(_) => "source payload authentication or encryption failed",
-            Self::IO(_) => "source payload I/O failed",
+            Self::IO(_) => "source payload I/O failed"
         })
     }
 }
@@ -61,14 +61,14 @@ pub struct PayloadLimits {
     pub max_file_bytes: u64,
     pub max_total_bytes: u64,
     pub max_depth: usize,
-    pub spool: SpoolLimits,
+    pub spool: SpoolLimits
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct PayloadSummary {
     pub entry_count: u64,
     pub file_count: u64,
-    pub payload_bytes: u64,
+    pub payload_bytes: u64
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -77,7 +77,7 @@ pub struct PayloadFile {
     pub source_id: String,
     pub path_encoding: String,
     pub path: Vec<String>,
-    pub size_bytes: String,
+    pub size_bytes: String
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
@@ -85,7 +85,7 @@ pub struct PayloadFile {
 struct SummaryFrame {
     entry_count: String,
     file_count: String,
-    payload_bytes: String,
+    payload_bytes: String
 }
 
 impl From<&PayloadSummary> for SummaryFrame {
@@ -93,7 +93,7 @@ impl From<&PayloadSummary> for SummaryFrame {
         Self {
             entry_count: summary.entry_count.to_string(),
             file_count: summary.file_count.to_string(),
-            payload_bytes: summary.payload_bytes.to_string(),
+            payload_bytes: summary.payload_bytes.to_string()
         }
     }
 }
@@ -102,7 +102,7 @@ struct ActiveFile {
     header: PayloadFile,
     size_bytes: u64,
     written_bytes: u64,
-    hasher: Sha256,
+    hasher: Sha256
 }
 
 pub struct PayloadCapture<S: ManifestSink, W: Write> {
@@ -113,13 +113,13 @@ pub struct PayloadCapture<S: ManifestSink, W: Write> {
     guard: StageGuard,
     active: Option<ActiveFile>,
     summary: PayloadSummary,
-    is_failed: bool,
+    is_failed: bool
 }
 
 pub struct CapturedPayload<S, W> {
     pub metadata: S,
     pub destination: W,
-    pub summary: PayloadSummary,
+    pub summary: PayloadSummary
 }
 
 /// Callbacks receive provisional plaintext. Only a successful visit authenticates
@@ -168,7 +168,7 @@ fn parse_size(text: &str) -> Result<u64, PayloadError> {
 fn check_entry(
     entry: &ManifestEntry,
     capture_id: &str,
-    max_depth: usize,
+    max_depth: usize
 ) -> Result<(), PayloadError> {
     if entry.path.len() > max_depth
         || entry.path_encoding != "unix_bytes"
@@ -181,7 +181,7 @@ fn check_entry(
     let mut validator = ManifestValidator::new(&ManifestHeader {
         schema_version: 1,
         capture_id: capture_id.to_owned(),
-        entry_count: "1".to_owned(),
+        entry_count: "1".to_owned()
     })
     .map_err(|_| PayloadError::INVALID)?;
     validator
@@ -197,14 +197,14 @@ fn get_header(entry: &ManifestEntry) -> Result<PayloadFile, PayloadError> {
         source_id: entry.source_id.clone(),
         path_encoding: entry.path_encoding.clone(),
         path: entry.path.clone(),
-        size_bytes: entry.size_bytes.clone().ok_or(PayloadError::INVALID)?,
+        size_bytes: entry.size_bytes.clone().ok_or(PayloadError::INVALID)?
     })
 }
 
 fn check_file(
     file: &PayloadFile,
     capture_id: &str,
-    limits: PayloadLimits,
+    limits: PayloadLimits
 ) -> Result<u64, PayloadError> {
     let size = parse_size(&file.size_bytes)?;
 
@@ -221,10 +221,10 @@ fn check_file(
             size_bytes: Some(file.size_bytes.clone()),
             content_digest: Some(format!("sha256:{}", "0".repeat(64))),
             link_target_base64url: None,
-            metadata: Vec::new(),
+            metadata: Vec::new()
         },
         capture_id,
-        limits.max_depth,
+        limits.max_depth
     )?;
 
     Ok(size)
@@ -244,7 +244,7 @@ fn get_digest(hasher: Sha256) -> String {
 fn write_frame<W: Write, T: Serialize>(
     writer: &mut W,
     tag: u8,
-    value: &T,
+    value: &T
 ) -> Result<(), PayloadError> {
     let bytes = Zeroizing::new(serde_jcs::to_vec(value).map_err(|_| PayloadError::INVALID)?);
 
@@ -260,7 +260,7 @@ fn write_frame<W: Write, T: Serialize>(
 }
 
 fn read_frame<R: Read, T: for<'a> Deserialize<'a> + Serialize>(
-    reader: &mut R,
+    reader: &mut R
 ) -> Result<T, PayloadError> {
     let mut length = [0; 4];
     reader.read_exact(&mut length)?;
@@ -302,7 +302,7 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
         binding: &CaptureBinding,
         key: &Zeroizing<[u8; 32]>,
         limits: PayloadLimits,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<Self, PayloadError> {
         check_limits(limits)?;
         let context = get_context(binding)?;
@@ -318,7 +318,7 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
             guard: guard.clone(),
             active: None,
             summary: PayloadSummary::default(),
-            is_failed: false,
+            is_failed: false
         })
     }
 
@@ -334,7 +334,7 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
         &mut self,
         source_id: &str,
         path: &[String],
-        size_bytes: u64,
+        size_bytes: u64
     ) -> Result<(), PayloadError> {
         self.check_live()?;
 
@@ -356,7 +356,7 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
             source_id: source_id.to_owned(),
             path_encoding: "unix_bytes".to_owned(),
             path: path.to_vec(),
-            size_bytes: size_bytes.to_string(),
+            size_bytes: size_bytes.to_string()
         };
         check_file(&header, &self.capture_id, self.limits)?;
         let total = self
@@ -374,7 +374,7 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
             header,
             size_bytes,
             written_bytes: 0,
-            hasher: Sha256::new(),
+            hasher: Sha256::new()
         });
 
         Ok(())
@@ -450,7 +450,7 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
         Ok(CapturedPayload {
             metadata: self.metadata,
             destination,
-            summary: self.summary,
+            summary: self.summary
         })
     }
 }
@@ -460,7 +460,7 @@ impl<S: ManifestSink, W: Write> ManifestSink for PayloadCapture<S, W> {
         &mut self,
         source_id: &str,
         path: &[String],
-        size_bytes: u64,
+        size_bytes: u64
     ) -> Result<(), ScanError> {
         let result = self.start_file(source_id, path, size_bytes);
         self.is_failed |= result.is_err();
@@ -492,7 +492,7 @@ pub fn visit_payload<R: Read, V: PayloadVisitor>(
     key: &Zeroizing<[u8; 32]>,
     limits: PayloadLimits,
     guard: &StageGuard,
-    visitor: &mut V,
+    visitor: &mut V
 ) -> Result<PayloadSummary, PayloadError> {
     check_limits(limits)?;
     let context = get_context(binding)?;
@@ -591,14 +591,14 @@ pub fn visit_payload<R: Read, V: PayloadVisitor>(
                 summary.payload_bytes = total;
                 visitor.finish_entry(&entry)?;
             }
-            _ => return Err(PayloadError::INVALID),
+            _ => return Err(PayloadError::INVALID)
         }
     }
 }
 
 struct ManifestVisitor<'a, V: PayloadVisitor + ?Sized> {
     sorter: &'a mut EncryptedManifestSort,
-    visitor: &'a mut V,
+    visitor: &'a mut V
 }
 
 impl<V: PayloadVisitor + ?Sized> PayloadVisitor for ManifestVisitor<'_, V> {
@@ -644,7 +644,7 @@ pub fn verify_payload<R: Read>(
     limits: PayloadLimits,
     guard: &StageGuard,
     sorter: &mut EncryptedManifestSort,
-    expected: &ManifestArtifact,
+    expected: &ManifestArtifact
 ) -> Result<PayloadSummary, PayloadError> {
     verify_payload_with_visitor(
         source,
@@ -654,7 +654,7 @@ pub fn verify_payload<R: Read>(
         guard,
         sorter,
         expected,
-        &mut DiscardPayload,
+        &mut DiscardPayload
     )
 }
 
@@ -667,7 +667,7 @@ pub(crate) fn verify_payload_with_visitor<R: Read, V: PayloadVisitor + ?Sized>(
     guard: &StageGuard,
     sorter: &mut EncryptedManifestSort,
     expected: &ManifestArtifact,
-    visitor: &mut V,
+    visitor: &mut V
 ) -> Result<PayloadSummary, PayloadError> {
     let summary = visit_payload(
         source,
@@ -675,7 +675,7 @@ pub(crate) fn verify_payload_with_visitor<R: Read, V: PayloadVisitor + ?Sized>(
         key,
         limits,
         guard,
-        &mut ManifestVisitor { sorter, visitor },
+        &mut ManifestVisitor { sorter, visitor }
     )?;
 
     if summary.entry_count != expected.entry_count {

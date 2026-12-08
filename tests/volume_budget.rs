@@ -13,7 +13,7 @@ fn create_ready_layout(state: &mut StateStore, id: &str, device: u64, inode: u64
             authority_id: "authority".into(),
             storage_endpoint_id: format!("endpoint_{id}"),
             storage_identity: identity.clone(),
-            repository_key_ref: "key".into(),
+            repository_key_ref: "key".into()
         })
         .unwrap();
     state.prepare_gateway_layout(id).unwrap();
@@ -33,7 +33,7 @@ fn create_ready_layout(state: &mut StateStore, id: &str, device: u64, inode: u64
         volume_identity: format!("unix:{device}"),
         receiver_epoch: 1,
         fence_generation: 1,
-        max_bytes: 1024,
+        max_bytes: 1024
     }
 }
 
@@ -70,7 +70,7 @@ fn initialization_reservation_is_atomic_retained_and_released_once() {
             1,
             &binding,
             CAPACITY,
-            RESERVE + binding.max_bytes,
+            RESERVE + binding.max_bytes
         )
         .unwrap();
     state
@@ -165,7 +165,7 @@ fn node_wide_totals_include_distinct_observed_devices() {
             1,
             &first,
             CAPACITY,
-            RESERVE + 4096 + first.max_bytes,
+            RESERVE + 4096 + first.max_bytes
         )
         .unwrap();
     assert!(matches!(
@@ -194,7 +194,7 @@ fn node_wide_totals_include_distinct_observed_devices() {
             1,
             &second,
             CAPACITY,
-            RESERVE + 4096 + first.max_bytes + second.max_bytes,
+            RESERVE + 4096 + first.max_bytes + second.max_bytes
         )
         .unwrap();
     assert_eq!(
@@ -237,12 +237,12 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
                 1,
                 &binding,
                 CAPACITY,
-                RESERVE + budget,
+                RESERVE + budget
             );
             let status = match outcome {
                 Ok(_) => "started",
                 Err(StateError::QuotaExceeded) => "quota",
-                Err(_) => "unexpected",
+                Err(_) => "unexpected"
             };
             result.send((binding.resource_id, status)).unwrap();
         }));
@@ -255,7 +255,7 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
     }
     let outcomes = [
         result_rx.recv_timeout(Duration::from_secs(10)).unwrap(),
-        result_rx.recv_timeout(Duration::from_secs(10)).unwrap(),
+        result_rx.recv_timeout(Duration::from_secs(10)).unwrap()
     ];
     for thread in threads {
         thread.join().unwrap();

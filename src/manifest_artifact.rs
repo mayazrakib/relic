@@ -23,7 +23,7 @@ pub enum ArtifactError {
     IO(io::Error),
     SPOOL(crate::manifest_spool::SpoolError),
     SORT(crate::encrypted_manifest_sort::SortError),
-    ENCRYPTED(encrypted_spool::SpoolError),
+    ENCRYPTED(encrypted_spool::SpoolError)
 }
 
 impl fmt::Display for ArtifactError {
@@ -37,7 +37,7 @@ impl std::error::Error for ArtifactError {}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ManifestArtifact {
     pub digest: String,
-    pub entry_count: u64,
+    pub entry_count: u64
 }
 
 fn context(binding: &CaptureBinding) -> Result<[u8; 32], ArtifactError> {
@@ -48,7 +48,7 @@ fn context(binding: &CaptureBinding) -> Result<[u8; 32], ArtifactError> {
         &binding.capture_id,
         &binding.source_view_id,
         &binding.consistency,
-        &binding.source_selection_digest,
+        &binding.source_selection_digest
     ];
     if values
         .iter()
@@ -77,7 +77,7 @@ pub struct ManifestArtifactWriter<W: Write> {
     validator: ManifestValidator,
     entry_count: u64,
     is_failed: bool,
-    guard: StageGuard,
+    guard: StageGuard
 }
 
 impl<W: Write> ManifestArtifactWriter<W> {
@@ -87,7 +87,7 @@ impl<W: Write> ManifestArtifactWriter<W> {
         destination: W,
         key: &Zeroizing<[u8; 32]>,
         limits: encrypted_spool::SpoolLimits,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<Self, ArtifactError> {
         let context = context(binding)?;
         let mut writer = EncryptedSpoolWriter::new(destination, key, &context, limits, guard)
@@ -95,7 +95,7 @@ impl<W: Write> ManifestArtifactWriter<W> {
         let header = ManifestHeader {
             schema_version: 1,
             capture_id: binding.capture_id.clone(),
-            entry_count: entry_count.to_string(),
+            entry_count: entry_count.to_string()
         };
         let validator = ManifestValidator::new(&header).map_err(|_| ArtifactError::INVALID)?;
         writer.write_all(DOMAIN).map_err(ArtifactError::IO)?;
@@ -105,7 +105,7 @@ impl<W: Write> ManifestArtifactWriter<W> {
             validator,
             entry_count,
             is_failed: false,
-            guard: guard.clone(),
+            guard: guard.clone()
         })
     }
 
@@ -118,7 +118,7 @@ impl<W: Write> ManifestArtifactWriter<W> {
             self.is_failed = true;
 
             return Err(ArtifactError::ENCRYPTED(
-                encrypted_spool::SpoolError::RESOURCE,
+                encrypted_spool::SpoolError::RESOURCE
             ));
         }
 
@@ -148,7 +148,7 @@ impl<W: Write> ManifestArtifactWriter<W> {
         self.writer.finish().map_err(ArtifactError::ENCRYPTED)?;
         Ok(ManifestArtifact {
             digest,
-            entry_count: self.entry_count,
+            entry_count: self.entry_count
         })
     }
 }
@@ -159,7 +159,7 @@ pub fn seal_manifest<W: Write>(
     destination: W,
     key: &Zeroizing<[u8; 32]>,
     limits: encrypted_spool::SpoolLimits,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<ManifestArtifact, ArtifactError> {
     let mut writer = ManifestArtifactWriter::new(
         binding,
@@ -167,13 +167,13 @@ pub fn seal_manifest<W: Write>(
         destination,
         key,
         limits,
-        guard,
+        guard
     )?;
     spool
         .visit_sorted_with_guard(guard, |entry| {
             writer.add_entry(entry).map_err(|_| {
                 crate::manifest_spool::SpoolError::MANIFEST(
-                    crate::manifest::ManifestError::INVALID("artifact write failed"),
+                    crate::manifest::ManifestError::INVALID("artifact write failed")
                 )
             })
         })
@@ -188,7 +188,7 @@ pub fn seal_sorted_manifest<W: Write>(
     destination: W,
     key: &Zeroizing<[u8; 32]>,
     limits: encrypted_spool::SpoolLimits,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<ManifestArtifact, ArtifactError> {
     let mut writer =
         ManifestArtifactWriter::new(binding, entry_count, destination, key, limits, guard)?;
@@ -218,7 +218,7 @@ struct FrameParser<'a> {
     validator: Option<ManifestValidator>,
     declared_count: u64,
     count: u64,
-    is_invalid: bool,
+    is_invalid: bool
 }
 
 impl<'a> FrameParser<'a> {
@@ -234,7 +234,7 @@ impl<'a> FrameParser<'a> {
             validator: None,
             declared_count: 0,
             count: 0,
-            is_invalid: false,
+            is_invalid: false
         }
     }
 
@@ -320,7 +320,7 @@ impl<'a> FrameParser<'a> {
             .map_err(|_| ArtifactError::INVALID)?;
         Ok(ManifestArtifact {
             digest,
-            entry_count: self.count,
+            entry_count: self.count
         })
     }
 }
@@ -345,7 +345,7 @@ pub fn verify_sealed_manifest<R: Read>(
     key: &Zeroizing<[u8; 32]>,
     limits: encrypted_spool::SpoolLimits,
     guard: &StageGuard,
-    expected_digest: &str,
+    expected_digest: &str
 ) -> Result<ManifestArtifact, ArtifactError> {
     let artifact = inspect_sealed_manifest(source, binding, key, limits, guard)?;
 
@@ -361,7 +361,7 @@ pub fn inspect_sealed_manifest<R: Read>(
     binding: &CaptureBinding,
     key: &Zeroizing<[u8; 32]>,
     limits: encrypted_spool::SpoolLimits,
-    guard: &StageGuard,
+    guard: &StageGuard
 ) -> Result<ManifestArtifact, ArtifactError> {
     let context = context(binding)?;
     let mut parser = FrameParser::new(binding, guard);

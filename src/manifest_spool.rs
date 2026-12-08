@@ -17,7 +17,7 @@ const MAX_FRAME_BYTES: usize = 1024 * 1024;
 pub struct SpoolLimits {
     pub max_entries: u64,
     pub max_frame_bytes: usize,
-    pub max_spool_bytes: u64,
+    pub max_spool_bytes: u64
 }
 
 #[allow(non_camel_case_types)]
@@ -33,7 +33,7 @@ pub enum SpoolError {
     DATABASE(rusqlite::Error),
     JSON(serde_json::Error),
     MANIFEST(ManifestError),
-    RESOURCE(ResourceError),
+    RESOURCE(ResourceError)
 }
 
 impl fmt::Display for SpoolError {
@@ -52,7 +52,7 @@ impl fmt::Display for SpoolError {
             Self::DATABASE(error) => write!(formatter, "spool database: {error}"),
             Self::JSON(error) => write!(formatter, "spool encoding: {error}"),
             Self::MANIFEST(error) => write!(formatter, "spool manifest: {error}"),
-            Self::RESOURCE(error) => write!(formatter, "spool resource guard: {error}"),
+            Self::RESOURCE(error) => write!(formatter, "spool resource guard: {error}")
         }
     }
 }
@@ -93,7 +93,7 @@ pub struct ManifestSpool {
     connection: Connection,
     limits: SpoolLimits,
     count: u64,
-    is_poisoned: bool,
+    is_poisoned: bool
 }
 
 impl ManifestSpool {
@@ -161,14 +161,14 @@ impl ManifestSpool {
         }
 
         connection.execute_batch(
-            "CREATE TABLE entries (sort_key BLOB PRIMARY KEY, frame BLOB NOT NULL) WITHOUT ROWID;",
+            "CREATE TABLE entries (sort_key BLOB PRIMARY KEY, frame BLOB NOT NULL) WITHOUT ROWID;"
         )?;
 
         Ok(Self {
             connection,
             limits,
             count: 0,
-            is_poisoned: false,
+            is_poisoned: false
         })
     }
 
@@ -183,7 +183,7 @@ impl ManifestSpool {
         let header = ManifestHeader {
             schema_version: 1,
             capture_id: "spool_validation".into(),
-            entry_count: "1".into(),
+            entry_count: "1".into()
         };
         let mut validator = ManifestValidator::new(&header)?;
         validator.add_entry(entry)?;
@@ -196,7 +196,7 @@ impl ManifestSpool {
         let key = encode_sort_key(entry)?;
         let result = self.connection.execute(
             "INSERT INTO entries (sort_key, frame) VALUES (?1, ?2)",
-            params![key, frame],
+            params![key, frame]
         );
 
         match result {
@@ -222,13 +222,13 @@ impl ManifestSpool {
     pub fn finish_with_guard(
         &self,
         capture_id: &str,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<String, SpoolError> {
         guard.check()?;
         let header = ManifestHeader {
             schema_version: 1,
             capture_id: capture_id.to_owned(),
-            entry_count: self.count.to_string(),
+            entry_count: self.count.to_string()
         };
         let mut validator = ManifestValidator::new(&header)?;
         self.visit_sorted_with_guard(guard, |entry| {
@@ -251,7 +251,7 @@ impl ManifestSpool {
     pub fn visit_sorted_with_guard<F>(
         &self,
         guard: &StageGuard,
-        mut visit: F,
+        mut visit: F
     ) -> Result<(), SpoolError>
     where
         F: FnMut(&ManifestEntry) -> Result<(), SpoolError>,

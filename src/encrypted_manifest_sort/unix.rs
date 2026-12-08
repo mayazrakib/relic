@@ -28,7 +28,7 @@ const RUN_CHUNK_OVERHEAD_BYTES: u64 = 20;
 
 struct Row {
     key: Zeroizing<Vec<u8>>,
-    frame: Zeroizing<Vec<u8>>,
+    frame: Zeroizing<Vec<u8>>
 }
 
 struct Run {
@@ -39,7 +39,7 @@ struct Run {
     entry_count: u64,
     level: usize,
     device: u64,
-    inode: u64,
+    inode: u64
 }
 
 pub struct EncryptedManifestSort {
@@ -57,7 +57,7 @@ pub struct EncryptedManifestSort {
     merges_completed: u64,
     next_run_id: u64,
     nonce: [u8; 16],
-    is_failed: bool,
+    is_failed: bool
 }
 
 fn get_io_error() -> SortError {
@@ -71,7 +71,7 @@ fn get_cipher_bytes(plain_bytes: u64) -> Result<u64, SortError> {
             bytes.checked_add(
                 plain_bytes
                     .div_ceil(CHUNK_BYTES)
-                    .checked_mul(RUN_CHUNK_OVERHEAD_BYTES)?,
+                    .checked_mul(RUN_CHUNK_OVERHEAD_BYTES)?
             )
         })
         .ok_or(SortError::LIMIT)
@@ -82,7 +82,7 @@ impl EncryptedManifestSort {
         directory: &Path,
         key: &Zeroizing<[u8; 32]>,
         limits: SortLimits,
-        guard: &StageGuard,
+        guard: &StageGuard
     ) -> Result<Self, SortError> {
         guard.check().map_err(SortError::RESOURCE)?;
         let metadata_bytes = limits
@@ -97,7 +97,7 @@ impl EncryptedManifestSort {
                     .max_frame_bytes
                     .checked_mul(3)
                     .and_then(|bytes| bytes.checked_add(2 * CHUNK_BYTES as usize))
-                    .ok_or(SortError::LIMIT)?,
+                    .ok_or(SortError::LIMIT)?
             )
             .ok_or(SortError::LIMIT)?;
         let merge_total = merge_bytes
@@ -105,7 +105,7 @@ impl EncryptedManifestSort {
                 limits
                     .max_frame_bytes
                     .checked_mul(4)
-                    .ok_or(SortError::LIMIT)?,
+                    .ok_or(SortError::LIMIT)?
             )
             .and_then(|bytes| bytes.checked_add(limits.max_chunk_bytes))
             .and_then(|bytes| bytes.checked_add(VALIDATION_RESERVE_BYTES))
@@ -166,7 +166,7 @@ impl EncryptedManifestSort {
             merges_completed: 0,
             next_run_id: 0,
             nonce,
-            is_failed: false,
+            is_failed: false
         })
     }
 
@@ -185,7 +185,7 @@ impl EncryptedManifestSort {
             merges_completed: self.merges_completed,
             reserved_ciphertext_bytes: self.ciphertext_bytes,
             peak_reserved_ciphertext_bytes: self.peak_ciphertext_bytes,
-            total_reserved_ciphertext_bytes: self.total_ciphertext_bytes,
+            total_reserved_ciphertext_bytes: self.total_ciphertext_bytes
         }
     }
 
@@ -203,7 +203,7 @@ impl EncryptedManifestSort {
         let mut validator = ManifestValidator::new(&ManifestHeader {
             schema_version: 1,
             capture_id: "sort_validation".into(),
-            entry_count: "1".into(),
+            entry_count: "1".into()
         })
         .map_err(SortError::MANIFEST)?;
         validator.add_entry(entry).map_err(SortError::MANIFEST)?;
@@ -246,7 +246,7 @@ impl EncryptedManifestSort {
         &mut self,
         plain_bytes: u64,
         entry_count: u64,
-        level: usize,
+        level: usize
     ) -> Result<File, SortError> {
         self.guard.check().map_err(SortError::RESOURCE)?;
 
@@ -288,7 +288,7 @@ impl EncryptedManifestSort {
                 self.directory.as_raw_fd(),
                 name.as_ptr(),
                 libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC,
-                0o600,
+                0o600
             )
         };
 
@@ -307,7 +307,7 @@ impl EncryptedManifestSort {
             entry_count,
             level,
             device: metadata.dev(),
-            inode: metadata.ino(),
+            inode: metadata.ino()
         });
         self.ciphertext_bytes = total;
         self.peak_ciphertext_bytes = self.peak_ciphertext_bytes.max(total);
@@ -346,9 +346,9 @@ impl EncryptedManifestSort {
             &run.context,
             SpoolLimits {
                 plaintext_bytes: run.plain_bytes,
-                ciphertext_bytes: run.cipher_bytes,
+                ciphertext_bytes: run.cipher_bytes
             },
-            &self.guard,
+            &self.guard
         )
         .map_err(SortError::ENCRYPTED)?;
 
@@ -372,7 +372,7 @@ impl EncryptedManifestSort {
             libc::openat(
                 self.directory.as_raw_fd(),
                 run.name.as_ptr(),
-                libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK,
+                libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK
             )
         };
 
@@ -403,7 +403,7 @@ impl EncryptedManifestSort {
     fn merge_rows(
         &self,
         indices: &[usize],
-        mut visit: impl FnMut(&Row) -> Result<(), SortError>,
+        mut visit: impl FnMut(&Row) -> Result<(), SortError>
     ) -> Result<(), SortError> {
         if indices.len() > self.limits.max_fan_in {
             return Err(SortError::LIMIT);
@@ -428,9 +428,9 @@ impl EncryptedManifestSort {
                 &run.context,
                 SpoolLimits {
                     plaintext_bytes: run.plain_bytes,
-                    ciphertext_bytes: run.cipher_bytes,
+                    ciphertext_bytes: run.cipher_bytes
                 },
-                &self.guard,
+                &self.guard
             )
             .map_err(SortError::ENCRYPTED)?;
             heads.push(read_row(&mut reader, self.limits.max_frame_bytes)?);
@@ -520,9 +520,9 @@ impl EncryptedManifestSort {
             &output.context,
             SpoolLimits {
                 plaintext_bytes: output.plain_bytes,
-                ciphertext_bytes: output.cipher_bytes,
+                ciphertext_bytes: output.cipher_bytes
             },
-            &self.guard,
+            &self.guard
         )
         .map_err(SortError::ENCRYPTED)?;
         self.merge_rows(indices, |row| {
@@ -597,7 +597,7 @@ impl EncryptedManifestSort {
                 self.directory.as_raw_fd(),
                 run.name.as_ptr(),
                 output.as_mut_ptr(),
-                libc::AT_SYMLINK_NOFOLLOW,
+                libc::AT_SYMLINK_NOFOLLOW
             )
         };
 
@@ -659,7 +659,7 @@ impl EncryptedManifestSort {
         let mut validator = ManifestValidator::new(&ManifestHeader {
             schema_version: 1,
             capture_id: capture_id.to_owned(),
-            entry_count: self.entry_count.to_string(),
+            entry_count: self.entry_count.to_string()
         })
         .map_err(SortError::MANIFEST)?;
         let indices: Vec<usize> = (0..self.runs.len()).collect();
@@ -733,10 +733,10 @@ fn get_sort_key(entry: &ManifestEntry) -> Result<Vec<u8>, SortError> {
                     decoded_bytes
                         .checked_mul(2)
                         .and_then(|length| length.checked_add(1))
-                        .ok_or(SortError::LIMIT)?,
+                        .ok_or(SortError::LIMIT)?
                 )
                 .ok_or(SortError::LIMIT)
-        },
+        }
     )?;
     let mut result = Zeroizing::new(Vec::new());
     result
@@ -749,7 +749,7 @@ fn get_sort_key(entry: &ManifestEntry) -> Result<Vec<u8>, SortError> {
         let bytes = Zeroizing::new(
             URL_SAFE_NO_PAD
                 .decode(component)
-                .map_err(|_| SortError::INVALID)?,
+                .map_err(|_| SortError::INVALID)?
         );
 
         for byte in bytes.iter() {

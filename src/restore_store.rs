@@ -5,7 +5,7 @@ pub struct RestoreLimits {
     pub max_entries: u64,
     pub max_payload_bytes: u64,
     pub max_depth: usize,
-    pub max_open_files: usize,
+    pub max_open_files: usize
 }
 
 #[derive(Debug)]
@@ -22,7 +22,7 @@ pub enum RestoreStoreError {
     RESOURCE,
     STATE(crate::state::StateError),
     ARTIFACT(crate::artifact_store::ArtifactStoreError),
-    IO(std::io::Error),
+    IO(std::io::Error)
 }
 
 impl fmt::Display for RestoreStoreError {
@@ -39,7 +39,7 @@ impl fmt::Display for RestoreStoreError {
             Self::RESOURCE => "restore resource guard stopped the operation",
             Self::STATE(_) => "restore journal rejected the operation",
             Self::ARTIFACT(_) => "restore payload verification failed",
-            Self::IO(_) => "restore storage I/O failed",
+            Self::IO(_) => "restore storage I/O failed"
         })
     }
 }
@@ -78,7 +78,7 @@ mod unix {
     use crate::resources::StageGuard;
     use crate::restore::{RestoreName, open_restore_directory};
     use crate::source_scan::{
-        Directory, get_entry_stat, get_stat, matches_stat, open_at, open_file_for_reading,
+        Directory, get_entry_stat, get_stat, matches_stat, open_at, open_file_for_reading
     };
     use crate::state::{RestoreBinding, RestoreRecord, StateStore};
 
@@ -88,7 +88,7 @@ mod unix {
     pub struct RestoreStore {
         endpoint: LocalEndpoint,
         endpoint_id: String,
-        identity: String,
+        identity: String
     }
 
     pub struct RestoreStage<'a> {
@@ -100,7 +100,7 @@ mod unix {
         limits: RestoreLimits,
         guard: StageGuard,
         is_verified: bool,
-        is_failed: bool,
+        is_failed: bool
     }
 
     struct ActiveFile {
@@ -108,7 +108,7 @@ mod unix {
         parent: File,
         initial: libc::stat,
         expected_bytes: u64,
-        processed_bytes: u64,
+        processed_bytes: u64
     }
 
     struct TreeVisitor<'a> {
@@ -117,14 +117,14 @@ mod unix {
         guard: &'a StageGuard,
         active: Option<ActiveFile>,
         is_compare: bool,
-        buffer: Zeroizing<[u8; BUFFER_BYTES]>,
+        buffer: Zeroizing<[u8; BUFFER_BYTES]>
     }
 
     #[derive(Default, PartialEq, Eq)]
     struct Census {
         entries: u64,
         files: u64,
-        bytes: u64,
+        bytes: u64
     }
 
     fn is_id(value: &str) -> bool {
@@ -162,7 +162,7 @@ mod unix {
     fn open_file(
         parent: &File,
         name: &CStr,
-        flags: libc::c_int,
+        flags: libc::c_int
     ) -> Result<File, RestoreStoreError> {
         // The live parent descriptor and validated component remain valid through openat.
         let descriptor = unsafe {
@@ -170,7 +170,7 @@ mod unix {
                 parent.as_raw_fd(),
                 name.as_ptr(),
                 flags | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK,
-                0o600,
+                0o600
             )
         };
 
@@ -218,7 +218,7 @@ mod unix {
             {
                 Ok(false)
             }
-            Err(_) => Err(RestoreStoreError::CHANGED),
+            Err(_) => Err(RestoreStoreError::CHANGED)
         }
     }
 
@@ -240,7 +240,7 @@ mod unix {
 
     fn get_expected(
         record: &RestoreRecord,
-        limits: RestoreLimits,
+        limits: RestoreLimits
     ) -> Result<Census, RestoreStoreError> {
         let expected = Census {
             entries: record
@@ -254,7 +254,7 @@ mod unix {
             bytes: record
                 .payload_bytes
                 .parse()
-                .map_err(|_| RestoreStoreError::INVALID)?,
+                .map_err(|_| RestoreStoreError::INVALID)?
         };
 
         if expected.entries == 0
@@ -270,7 +270,7 @@ mod unix {
     fn get_path(
         source_id: &str,
         path: &[String],
-        limits: RestoreLimits,
+        limits: RestoreLimits
     ) -> Result<Vec<RestoreName>, PayloadError> {
         if source_id.is_empty()
             || source_id.len() > 128
@@ -309,13 +309,13 @@ mod unix {
                 self.root,
                 &components[..components.len() - 1],
                 !self.is_compare,
-                || self.guard.check().is_err(),
+                || self.guard.check().is_err()
             )
             .map_err(|_| PayloadError::SINK)?;
             let name = CString::new(
                 URL_SAFE_NO_PAD
                     .decode(header.path.last().ok_or(PayloadError::INVALID)?)
-                    .map_err(|_| PayloadError::INVALID)?,
+                    .map_err(|_| PayloadError::INVALID)?
             )
             .map_err(|_| PayloadError::INVALID)?;
             let file = if self.is_compare {
@@ -326,7 +326,7 @@ mod unix {
                 open_file(
                     &parent,
                     &name,
-                    libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+                    libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL
                 )
                 .map_err(|_| PayloadError::SINK)?
             };
@@ -346,7 +346,7 @@ mod unix {
                 parent,
                 initial,
                 expected_bytes,
-                processed_bytes: 0,
+                processed_bytes: 0
             });
 
             Ok(())
@@ -408,7 +408,7 @@ mod unix {
                     if active.file.read(&mut trailing)? != 0
                         || !matches_stat(
                             &active.initial,
-                            &get_stat(active.file.as_raw_fd()).map_err(|_| PayloadError::SINK)?,
+                            &get_stat(active.file.as_raw_fd()).map_err(|_| PayloadError::SINK)?
                         )
                     {
                         return Err(PayloadError::INVALID);
@@ -428,7 +428,7 @@ mod unix {
         depth: usize,
         limits: RestoreLimits,
         guard: &StageGuard,
-        total: &mut Census,
+        total: &mut Census
     ) -> Result<(), RestoreStoreError> {
         guard.check().map_err(|_| RestoreStoreError::RESOURCE)?;
         let before = get_stat(file.as_raw_fd()).map_err(|_| RestoreStoreError::CHANGED)?;
@@ -478,7 +478,7 @@ mod unix {
                 total.bytes = total
                     .bytes
                     .checked_add(
-                        u64::try_from(stat.st_size).map_err(|_| RestoreStoreError::CHANGED)?,
+                        u64::try_from(stat.st_size).map_err(|_| RestoreStoreError::CHANGED)?
                     )
                     .ok_or(RestoreStoreError::CAPACITY)?;
 
@@ -514,7 +514,7 @@ mod unix {
             Ok(Self {
                 endpoint,
                 endpoint_id: endpoint_id.to_owned(),
-                identity,
+                identity
             })
         }
 
@@ -526,7 +526,7 @@ mod unix {
             &self,
             state: &StateStore,
             binding: &RestoreBinding,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<(), RestoreStoreError> {
             #[cfg(target_os = "linux")]
             crate::physical_registry::check_registered_roots(
@@ -534,9 +534,9 @@ mod unix {
                 &[crate::physical_registry::PhysicalRootClaim {
                     kind: crate::physical_registry::PhysicalRootKind::RESTORE,
                     owner_id: &binding.target_endpoint_id,
-                    endpoint: &self.endpoint,
+                    endpoint: &self.endpoint
                 }],
-                guard,
+                guard
             )
             .map_err(|_| RestoreStoreError::RECONCILIATION_REQUIRED)?;
             #[cfg(not(target_os = "linux"))]
@@ -571,13 +571,13 @@ mod unix {
             let file = open_file(
                 self.endpoint.directory(),
                 &name,
-                libc::O_RDWR | libc::O_CREAT,
+                libc::O_RDWR | libc::O_CREAT
             )?;
 
             match file.try_lock() {
                 Ok(()) => Ok(file),
                 Err(fs::TryLockError::WouldBlock) => Err(RestoreStoreError::BUSY),
-                Err(fs::TryLockError::Error(error)) => Err(error.into()),
+                Err(fs::TryLockError::Error(error)) => Err(error.into())
             }
         }
 
@@ -609,7 +609,7 @@ mod unix {
             state: &mut StateStore,
             binding: &RestoreBinding,
             limits: RestoreLimits,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<RestoreStage<'a>, RestoreStoreError> {
             check_limits(limits)?;
             self.check_binding(binding)?;
@@ -619,9 +619,9 @@ mod unix {
                 &[crate::physical_registry::PhysicalRootClaim {
                     kind: crate::physical_registry::PhysicalRootKind::RESTORE,
                     owner_id: &binding.target_endpoint_id,
-                    endpoint: &self.endpoint,
+                    endpoint: &self.endpoint
                 }],
-                guard,
+                guard
             )
             .map_err(|_| RestoreStoreError::RECONCILIATION_REQUIRED)?;
             let record = state.prepare_restore(binding)?;
@@ -672,7 +672,7 @@ mod unix {
                 limits,
                 guard: guard.clone(),
                 is_verified: false,
-                is_failed: false,
+                is_failed: false
             })
         }
 
@@ -686,7 +686,7 @@ mod unix {
             verification: &mut PayloadVerification<'_>,
             limits: RestoreLimits,
             guard: &StageGuard,
-            is_compare: bool,
+            is_compare: bool
         ) -> Result<(), RestoreStoreError> {
             let expected = get_expected(record, limits)?;
             let payload = state
@@ -707,7 +707,7 @@ mod unix {
                 guard,
                 active: None,
                 is_compare,
-                buffer: Zeroizing::new([0; BUFFER_BYTES]),
+                buffer: Zeroizing::new([0; BUFFER_BYTES])
             };
             artifacts
                 .visit_sealed_payload(
@@ -715,7 +715,7 @@ mod unix {
                     &record.binding.payload_artifact_id,
                     verification,
                     guard,
-                    &mut visitor,
+                    &mut visitor
                 )
                 .map_err(RestoreStoreError::ARTIFACT)?;
 
@@ -742,7 +742,7 @@ mod unix {
             stage: &mut RestoreStage<'_>,
             state: &mut StateStore,
             artifacts: &ArtifactStore,
-            verification: &mut PayloadVerification<'_>,
+            verification: &mut PayloadVerification<'_>
         ) -> Result<RestoreRecord, RestoreStoreError> {
             let result = (|| {
                 if !std::ptr::eq(stage.store, self) || stage.is_failed || stage.is_verified {
@@ -770,7 +770,7 @@ mod unix {
                     verification,
                     stage.limits,
                     &stage.guard,
-                    false,
+                    false
                 )?;
                 self.check_stage(stage)?;
                 stage.container.sync_all()?;
@@ -789,7 +789,7 @@ mod unix {
             stage: RestoreStage<'_>,
             state: &mut StateStore,
             artifacts: &ArtifactStore,
-            verification: &mut PayloadVerification<'_>,
+            verification: &mut PayloadVerification<'_>
         ) -> Result<RestoreRecord, RestoreStoreError> {
             if !std::ptr::eq(stage.store, self) || stage.is_failed || !stage.is_verified {
                 return Err(RestoreStoreError::INVALID);
@@ -808,7 +808,7 @@ mod unix {
                 verification,
                 stage.limits,
                 &stage.guard,
-                true,
+                true
             )?;
 
             self.publish_verified(stage, state)
@@ -817,7 +817,7 @@ mod unix {
         fn publish_verified(
             &self,
             stage: RestoreStage<'_>,
-            state: &mut StateStore,
+            state: &mut StateStore
         ) -> Result<RestoreRecord, RestoreStoreError> {
             if !std::ptr::eq(stage.store, self) || stage.is_failed || !stage.is_verified {
                 return Err(RestoreStoreError::INVALID);
@@ -856,7 +856,7 @@ mod unix {
                     c"tree".as_ptr(),
                     self.endpoint.directory().as_raw_fd(),
                     final_name.as_ptr(),
-                    libc::RENAME_NOREPLACE,
+                    libc::RENAME_NOREPLACE
                 )
             };
             #[cfg(target_os = "macos")]
@@ -866,7 +866,7 @@ mod unix {
                     c"tree".as_ptr(),
                     self.endpoint.directory().as_raw_fd(),
                     final_name.as_ptr(),
-                    libc::RENAME_EXCL,
+                    libc::RENAME_EXCL
                 )
             };
 
@@ -902,7 +902,7 @@ mod unix {
             artifacts: &ArtifactStore,
             verification: &mut PayloadVerification<'_>,
             limits: RestoreLimits,
-            guard: &StageGuard,
+            guard: &StageGuard
         ) -> Result<RestoreRecord, RestoreStoreError> {
             check_limits(limits)?;
             let record = state
@@ -965,7 +965,7 @@ mod unix {
                     verification,
                     limits,
                     guard,
-                    true,
+                    true
                 )?;
                 self.endpoint.directory().sync_all()?;
 
@@ -991,7 +991,7 @@ mod unix {
                 verification,
                 limits,
                 guard,
-                true,
+                true
             )?;
             state.mark_restore_verified(restore_id)?;
             let stage = RestoreStage {
@@ -1003,7 +1003,7 @@ mod unix {
                 limits,
                 guard: guard.clone(),
                 is_verified: true,
-                is_failed: false,
+                is_failed: false
             };
 
             self.publish_verified(stage, state)
@@ -1021,7 +1021,7 @@ pub struct RestoreStore;
 impl RestoreStore {
     pub fn new(
         _endpoint: crate::local_endpoint::LocalEndpoint,
-        _endpoint_id: &str,
+        _endpoint_id: &str
     ) -> Result<Self, RestoreStoreError> {
         Err(RestoreStoreError::UNSUPPORTED)
     }

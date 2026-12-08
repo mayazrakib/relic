@@ -12,12 +12,12 @@ pub struct StagingQuotaBinding {
     pub storage_endpoint_id: String,
     pub storage_identity: String,
     pub volume_identity: String,
-    pub max_bytes: u64,
+    pub max_bytes: u64
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StagingQuotaRecord {
-    pub binding: StagingQuotaBinding,
+    pub binding: StagingQuotaBinding
 }
 
 /// Admit a reservation against a physically pinned root and its actual capacity.
@@ -27,7 +27,7 @@ pub struct StagingQuotaRecord {
 pub fn reserve_owned_staging_quota(
     state: &mut crate::state::StateStore,
     endpoint: &crate::local_endpoint::LocalEndpoint,
-    binding: &StagingQuotaBinding,
+    binding: &StagingQuotaBinding
 ) -> Result<StagingQuotaRecord, crate::state::StateError> {
     use crate::state::StateError;
     endpoint
@@ -42,21 +42,21 @@ pub fn reserve_owned_staging_quota(
     #[cfg(target_os = "linux")]
     if binding.object_kind != "gateway_scratch" {
         use crate::physical_registry::{
-            PhysicalRegistryError, PhysicalRootClaim, PhysicalRootKind,
+            PhysicalRegistryError, PhysicalRootClaim, PhysicalRootKind
         };
         crate::physical_registry::register_roots(
             state,
             &[PhysicalRootClaim {
                 kind: PhysicalRootKind::STAGING,
                 owner_id: &binding.storage_endpoint_id,
-                endpoint,
+                endpoint
             }],
-            &crate::resources::StageGuard::default(),
+            &crate::resources::StageGuard::default()
         )
         .map_err(|error| match error {
             PhysicalRegistryError::INVENTORY_REQUIRED => StateError::InventoryRequired,
             PhysicalRegistryError::LIMIT => StateError::QuotaExceeded,
-            _ => StateError::EffectConflict,
+            _ => StateError::EffectConflict
         })?;
     }
     if !state.has_staging_quota_storage(&binding.storage_identity)? && !is_empty(endpoint)? {
@@ -71,7 +71,7 @@ pub fn reserve_owned_staging_quota(
     #[cfg(target_os = "linux")]
     let capacity_guard = crate::physical_registry::acquire_capacity_guard(
         state,
-        &crate::resources::StageGuard::default(),
+        &crate::resources::StageGuard::default()
     )
     .map_err(|_| StateError::EffectConflict)?;
     let capacity = endpoint
@@ -86,7 +86,7 @@ pub fn reserve_owned_staging_quota(
 
 #[cfg(unix)]
 fn is_empty(
-    endpoint: &crate::local_endpoint::LocalEndpoint,
+    endpoint: &crate::local_endpoint::LocalEndpoint
 ) -> Result<bool, crate::state::StateError> {
     use crate::state::StateError;
     use std::ffi::CStr;
@@ -107,7 +107,7 @@ fn is_empty(
         libc::openat(
             endpoint.directory().as_raw_fd(),
             c".".as_ptr(),
-            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_CLOEXEC,
+            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_CLOEXEC
         )
     };
     if opened < 0 {
@@ -172,7 +172,7 @@ fn is_empty(
 pub fn reserve_owned_staging_quota(
     _state: &mut crate::state::StateStore,
     _endpoint: &crate::local_endpoint::LocalEndpoint,
-    _binding: &StagingQuotaBinding,
+    _binding: &StagingQuotaBinding
 ) -> Result<StagingQuotaRecord, crate::state::StateError> {
     Err(crate::state::StateError::EffectConflict)
 }

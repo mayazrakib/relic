@@ -7,7 +7,7 @@ use std::path::Path;
 use rustic_backend::BackendOptions;
 use rustic_core::{
     BackupOptions, CheckOptions, ConfigOptions, Credentials, KeyOptions, LocalDestination,
-    LsOptions, PathList, Repository, RepositoryOptions, RestoreOptions, SnapshotOptions,
+    LsOptions, PathList, Repository, RepositoryOptions, RestoreOptions, SnapshotOptions
 };
 
 fn get_path_text(path: &Path) -> Result<&str, io::Error> {
@@ -21,7 +21,7 @@ fn read_credentials(path: &Path) -> Result<Credentials, Box<dyn Error>> {
 
     if bytes.is_empty() || bytes.len() > 4096 {
         return Err(
-            io::Error::new(io::ErrorKind::InvalidInput, "invalid password file size").into(),
+            io::Error::new(io::ErrorKind::InvalidInput, "invalid password file size").into()
         );
     }
 
@@ -32,7 +32,7 @@ fn read_credentials(path: &Path) -> Result<Credentials, Box<dyn Error>> {
     if password.is_empty() || password.contains(['\r', '\n']) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "password must be one nonempty line",
+            "password must be one nonempty line"
         )
         .into());
     }
@@ -44,11 +44,11 @@ pub fn run_local_proof(
     repository: &Path,
     source: &Path,
     destination: &Path,
-    password_file: &Path,
+    password_file: &Path
 ) -> Result<String, Box<dyn Error>> {
     if destination.exists() {
         return Err(
-            io::Error::new(io::ErrorKind::AlreadyExists, "restore destination exists").into(),
+            io::Error::new(io::ErrorKind::AlreadyExists, "restore destination exists").into()
         );
     }
 
@@ -61,7 +61,7 @@ pub fn run_local_proof(
     let repository = Repository::new(&options, &backends)?.init(
         &credentials,
         &KeyOptions::default(),
-        &config,
+        &config
     )?;
     let repository = repository.to_indexed_ids()?;
     let paths: PathList = [source.to_path_buf()].into_iter().collect();

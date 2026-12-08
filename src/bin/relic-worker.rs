@@ -20,7 +20,7 @@ fn main() {
             WorkerProtocolError::STATE => 5,
             WorkerProtocolError::RESOURCE => 6,
             WorkerProtocolError::ENGINE => 7,
-            WorkerProtocolError::VERIFICATION => 8,
+            WorkerProtocolError::VERIFICATION => 8
         };
         eprintln!("Archive worker failed.");
         std::process::exit(code);
