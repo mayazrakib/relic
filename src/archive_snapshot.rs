@@ -155,7 +155,10 @@ fn get_census(
     let directory_stamp = get_stamp(&metadata);
     let mut files = BTreeMap::new();
     let mut total_bytes = 0u64;
-    for entry in fs::read_dir(format!("/proc/self/fd/{}", directory.as_raw_fd()))
+    for entry in fs::read_dir(format!(
+        "/proc/self/fd/{}",
+        directory.as_raw_fd()
+    ))
         .map_err(|_| SnapshotError::STORAGE)?
     {
         guard.check().map_err(|_| SnapshotError::RESOURCE)?;
@@ -410,18 +413,27 @@ mod tests {
             &path,
             b""
         ).unwrap();
-        assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::LIMIT));
+        assert_eq!(
+            get_error(&endpoint, &guard),
+            Some(SnapshotError::LIMIT)
+        );
         fs::write(
             &path,
             b"123456789"
         ).unwrap();
-        assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::LIMIT));
+        assert_eq!(
+            get_error(&endpoint, &guard),
+            Some(SnapshotError::LIMIT)
+        );
         fs::remove_file(&path).unwrap();
         fs::write(
             root.path().join("snapshots").join(get_name('A')),
             b"x"
         ).unwrap();
-        assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::STORAGE));
+        assert_eq!(
+            get_error(&endpoint, &guard),
+            Some(SnapshotError::STORAGE)
+        );
     }
 
     #[test]
@@ -440,18 +452,30 @@ mod tests {
             &external,
             &path
         ).unwrap();
-        assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::STORAGE));
+        assert_eq!(
+            get_error(&endpoint, &guard),
+            Some(SnapshotError::STORAGE)
+        );
         fs::remove_file(&path).unwrap();
         symlink(
             &external,
             &path
         ).unwrap();
-        assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::STORAGE));
+        assert_eq!(
+            get_error(&endpoint, &guard),
+            Some(SnapshotError::STORAGE)
+        );
         fs::remove_file(&path).unwrap();
         let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
         // SAFETY: path is a live NUL-terminated string in a private temporary directory.
-        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
-        assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::STORAGE));
+        assert_eq!(
+            unsafe { libc::mkfifo(name.as_ptr(), 0o600) },
+            0
+        );
+        assert_eq!(
+            get_error(&endpoint, &guard),
+            Some(SnapshotError::STORAGE)
+        );
     }
 
     #[test]
@@ -466,9 +490,15 @@ mod tests {
             ).unwrap();
         }
         let guard = StageGuard::default();
-        assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::LIMIT));
+        assert_eq!(
+            get_error(&endpoint, &guard),
+            Some(SnapshotError::LIMIT)
+        );
         guard.cancellation.cancel();
-        assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::RESOURCE));
+        assert_eq!(
+            get_error(&endpoint, &guard),
+            Some(SnapshotError::RESOURCE)
+        );
     }
 
     #[test]
@@ -476,13 +506,19 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let endpoint = create_endpoint(root.path());
         let guard = StageGuard::default();
-        assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::STORAGE));
+        assert_eq!(
+            get_error(&endpoint, &guard),
+            Some(SnapshotError::STORAGE)
+        );
         let external = tempfile::tempdir().unwrap();
         symlink(
             external.path(),
             root.path().join("snapshots")
         ).unwrap();
-        assert_eq!(get_error(&endpoint, &guard), Some(SnapshotError::STORAGE));
+        assert_eq!(
+            get_error(&endpoint, &guard),
+            Some(SnapshotError::STORAGE)
+        );
     }
     #[test]
     fn ciphertext_budget_applies_to_all_snapshots_together() {
@@ -517,7 +553,10 @@ mod tests {
             &snapshot,
             &mut counter
         ).unwrap();
-        assert_eq!(counter.used, size);
+        assert_eq!(
+            counter.used,
+            size
+        );
         assert_eq!(
             count_metadata(&snapshot, &mut counter),
             Err(SnapshotError::LIMIT)

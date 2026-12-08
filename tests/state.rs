@@ -68,8 +68,14 @@ fn persists_revisioned_jobs_and_rejects_stale_updates() {
         .unwrap();
     drop(store);
     let reopened = StateStore::open(&directory.path().join("state")).unwrap();
-    assert_eq!(reopened.get_job("documents").unwrap().unwrap().revision, 2);
-    assert_eq!(reopened.list_jobs("", 10).unwrap().len(), 1);
+    assert_eq!(
+        reopened.get_job("documents").unwrap().unwrap().revision,
+        2
+    );
+    assert_eq!(
+        reopened.list_jobs("", 10).unwrap().len(),
+        1
+    );
 }
 
 #[test]
@@ -83,7 +89,10 @@ fn binds_intent_once_and_retains_uncertainty_across_reopen() {
         &binding
     );
     let record = store.bind_publication(&binding).unwrap();
-    assert_eq!(record.effect_state, "prepared");
+    assert_eq!(
+        record.effect_state,
+        "prepared"
+    );
     assert_eq!(
         store.bind_publication(&binding).unwrap().payload_hash,
         record.payload_hash
@@ -167,10 +176,16 @@ fn persists_one_receipt_and_never_overwrites_it_on_retry() {
             receipt["native_result_id"].as_str()
         )
         .unwrap();
-    assert_eq!(store.record_receipt(&receipt).unwrap(), receipt);
+    assert_eq!(
+        store.record_receipt(&receipt).unwrap(),
+        receipt
+    );
     let mut retry = receipt.clone();
     retry["committed_at"] = json!("2026-11-10T00:05:00Z");
-    assert_eq!(store.record_receipt(&retry).unwrap(), receipt);
+    assert_eq!(
+        store.record_receipt(&retry).unwrap(),
+        receipt
+    );
     drop(store);
     let reopened = StateStore::open(&directory.path().join("state")).unwrap();
     assert_eq!(
@@ -241,14 +256,23 @@ fn rejects_invalid_publication_and_lists_recovery_in_pages() {
         "",
         1
     ).unwrap();
-    assert_eq!(first.len(), 1);
+    assert_eq!(
+        first.len(),
+        1
+    );
     let cursor = serde_jcs::to_string(&first[0].commit_key).unwrap();
     let second = store.list_recoverable(
         &cursor,
         1
     ).unwrap();
-    assert_eq!(second.len(), 1);
-    assert_ne!(first[0].commit_key, second[0].commit_key);
+    assert_eq!(
+        second.len(),
+        1
+    );
+    assert_ne!(
+        first[0].commit_key,
+        second[0].commit_key
+    );
     assert!(store.list_recoverable("", 0).is_err());
 }
 

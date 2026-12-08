@@ -76,7 +76,10 @@ fn sorts_decoded_bytes_and_enforces_limits() {
             Ok(())
         })
         .unwrap();
-    assert_eq!(seen, vec!["documents", "other"]);
+    assert_eq!(
+        seen,
+        vec!["documents", "other"]
+    );
     spool.finish("capture_1").unwrap();
 }
 
@@ -148,7 +151,10 @@ fn disk_exhaustion_poisoning_prevents_finalization() {
     .unwrap();
     match spool.add_entry(&item) {
         Err(SpoolError::DATABASE(rusqlite::Error::SqliteFailure(error, _))) => {
-            assert_eq!(error.code, rusqlite::ErrorCode::DiskFull)
+            assert_eq!(
+                error.code,
+                rusqlite::ErrorCode::DiskFull
+            )
         }
         result => panic!("expected SQLITE_FULL, received {result:?}")
     }
@@ -182,7 +188,10 @@ fn accepts_private_parent_alias_and_rejects_shared_parent() {
         &alias.join("manifest.sqlite"),
         limits()
     ).unwrap();
-    assert_eq!(spool.get_entry_count(), 0);
+    assert_eq!(
+        spool.get_entry_count(),
+        0
+    );
     std::fs::set_permissions(
         &private,
         std::fs::Permissions::from_mode(0o755)

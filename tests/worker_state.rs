@@ -128,5 +128,8 @@ fn grants_database_files_without_granting_other_state_files() {
         limits,
         &StageGuard::default()
     ).unwrap();
-    assert_eq!(output.stdout, b"restricted\n");
+    assert_eq!(
+        output.stdout,
+        b"restricted\n"
+    );
 }

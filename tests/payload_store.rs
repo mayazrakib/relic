@@ -119,7 +119,10 @@ impl Fixture {
                 capture_id: "capture_1".into(),
                 source_view_id: "view_1".into(),
                 consistency: "best_effort".into(),
-                source_selection_digest: format!("sha256:{}", "a".repeat(64))
+                source_selection_digest: format!(
+                    "sha256:{}",
+                    "a".repeat(64)
+                )
             }
         }
     }
@@ -293,12 +296,18 @@ fn commits_and_reopens_payload_bound_to_sealed_manifest() {
         stage,
         &mut state
     ).unwrap();
-    assert_eq!(sealed.effect_state, "sealed");
+    assert_eq!(
+        sealed.effect_state,
+        "sealed"
+    );
     assert_eq!(
         sealed.payload_bytes.as_deref(),
         Some(CONTENT.len().to_string().as_str())
     );
-    assert_eq!(sealed.file_count.as_deref(), Some("1"));
+    assert_eq!(
+        sealed.file_count.as_deref(),
+        Some("1")
+    );
     let ciphertext = fs::read(fixture.artifacts.join("payload_one.sealed")).unwrap();
     let digest = format!(
         "sha256:{}",
@@ -307,7 +316,10 @@ fn commits_and_reopens_payload_bound_to_sealed_manifest() {
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>()
     );
-    assert_eq!(sealed.ciphertext_digest.as_deref(), Some(digest.as_str()));
+    assert_eq!(
+        sealed.ciphertext_digest.as_deref(),
+        Some(digest.as_str())
+    );
     assert_eq!(
         sealed.ciphertext_bytes.as_deref(),
         Some(ciphertext.len().to_string().as_str())
@@ -322,9 +334,18 @@ fn commits_and_reopens_payload_bound_to_sealed_manifest() {
     drop(state);
     let mut reopened = fixture.open_state();
     let capture = reopened.get_capture("capture_1").unwrap().unwrap();
-    assert_eq!(capture.manifest_artifact_id.as_deref(), Some("one"));
-    assert_eq!(capture.payload_artifact_id.as_deref(), Some("one"));
-    assert_eq!(fixture.reconcile(&mut reopened).unwrap(), sealed);
+    assert_eq!(
+        capture.manifest_artifact_id.as_deref(),
+        Some("one")
+    );
+    assert_eq!(
+        capture.payload_artifact_id.as_deref(),
+        Some("one")
+    );
+    assert_eq!(
+        fixture.reconcile(&mut reopened).unwrap(),
+        sealed
+    );
 }
 
 #[test]
@@ -350,10 +371,16 @@ fn reconciles_pending_linked_and_final_process_boundaries() {
         drop(state);
         let mut state = fixture.open_state();
         let record = fixture.reconcile(&mut state).unwrap();
-        assert_eq!(record.effect_state, "sealed");
+        assert_eq!(
+            record.effect_state,
+            "sealed"
+        );
         assert!(final_path.exists());
         assert!(!pending.exists());
-        assert_eq!(fixture.reconcile(&mut state).unwrap(), record);
+        assert_eq!(
+            fixture.reconcile(&mut state).unwrap(),
+            record
+        );
     }
 }
 
@@ -407,7 +434,10 @@ fn live_owner_blocks_payload_recovery_but_not_manifest_operations() {
             &fixture.guard
         )
         .unwrap();
-    assert_eq!(manifest.effect_state, "sealed");
+    assert_eq!(
+        manifest.effect_state,
+        "sealed"
+    );
     drop(stage);
     assert_eq!(
         fixture.reconcile(&mut state).unwrap().effect_state,
@@ -443,7 +473,10 @@ fn refuses_wrong_key_reference_key_and_storage_identity_without_mutation() {
                 )
                 .is_err()
         );
-        assert_eq!(fs::read(&path).unwrap(), bytes);
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            bytes
+        );
         assert_eq!(
             state
                 .get_payload_artifact("one")
@@ -519,7 +552,10 @@ fn preserves_incomplete_or_corrupt_payload_and_conflicting_native_files() {
         }
 
         assert!(fixture.reconcile(&mut state).is_err());
-        assert_eq!(fs::read(&pending).unwrap(), bytes);
+        assert_eq!(
+            fs::read(&pending).unwrap(),
+            bytes
+        );
         assert_eq!(
             state
                 .get_payload_artifact("one")
@@ -530,7 +566,10 @@ fn preserves_incomplete_or_corrupt_payload_and_conflicting_native_files() {
         );
 
         if fault == "different_inode" {
-            assert_eq!(fs::read(&final_path).unwrap(), bytes);
+            assert_eq!(
+                fs::read(&final_path).unwrap(),
+                bytes
+            );
         } else {
             assert!(!final_path.exists());
         }
@@ -588,8 +627,14 @@ fn refuses_changed_sealed_ciphertext_before_republication() {
         Err(ArtifactStoreError::RECONCILIATION_REQUIRED)
     ));
     assert!(!final_path.exists());
-    assert_eq!(fs::read(&pending).unwrap(), ciphertext);
-    assert_eq!(state.get_payload_artifact("one").unwrap().unwrap(), sealed);
+    assert_eq!(
+        fs::read(&pending).unwrap(),
+        ciphertext
+    );
+    assert_eq!(
+        state.get_payload_artifact("one").unwrap().unwrap(),
+        sealed
+    );
 }
 
 #[test]

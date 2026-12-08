@@ -126,8 +126,14 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         &sealed.digest
     )
     .unwrap();
-    assert_eq!(verified, sealed);
-    assert_eq!(verified.digest, publication["manifest_digest"]);
+    assert_eq!(
+        verified,
+        sealed
+    );
+    assert_eq!(
+        verified.digest,
+        publication["manifest_digest"]
+    );
     store
         .freeze_capture_manifest(
             &binding.capture_id,
@@ -136,7 +142,10 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         )
         .unwrap();
     let intent = store.bind_publication(&publication).unwrap();
-    assert_eq!(intent.effect_state, "prepared");
+    assert_eq!(
+        intent.effect_state,
+        "prepared"
+    );
     drop(store);
     let mut reopened = StateStore::open(&state_path).unwrap();
     assert_eq!(
@@ -151,8 +160,14 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
     std::fs::remove_file(artifact_path).unwrap();
     std::fs::remove_file(temporary.path().join("ordering.sqlite")).unwrap();
     drop(job);
-    assert_eq!(pool.usage().unwrap().0.jobs, 1);
+    assert_eq!(
+        pool.usage().unwrap().0.jobs,
+        1
+    );
     drop(stage);
     drop(control);
-    assert_eq!(pool.usage().unwrap(), (Demand::default(), 0));
+    assert_eq!(
+        pool.usage().unwrap(),
+        (Demand::default(), 0)
+    );
 }

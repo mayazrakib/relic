@@ -763,7 +763,10 @@ mod linux {
             }
             let parent = membership.parent().ok_or(WorkerError::UNSUPPORTED)?;
             check_parent(parent)?;
-            let path = parent.join(format!("worker_{}", uuid::Uuid::now_v7().simple()));
+            let path = parent.join(format!(
+                "worker_{}",
+                uuid::Uuid::now_v7().simple()
+            ));
             fs::create_dir(&path).map_err(|_| WorkerError::UNSUPPORTED)?;
             let directory = match open_directory_nofollow(&path) {
                 Ok(directory) => directory,
@@ -1445,14 +1448,20 @@ mod linux {
 
         #[test]
         fn accepts_only_canonical_worker_group_paths() {
-            let name = format!("worker_{}", "a".repeat(32));
+            let name = format!(
+                "worker_{}",
+                "a".repeat(32)
+            );
             assert!(validate_worker_path(&format!("/scope/{name}"), "/scope").is_ok());
             for group in [
                 format!("/scope/./{name}"),
                 format!("/scope//{name}"),
                 format!("/scope/{name}/x"),
                 "/scope/worker_bad".into(),
-                format!("/scope/worker_{}", "A".repeat(32))
+                format!(
+                    "/scope/worker_{}",
+                    "A".repeat(32)
+                )
             ] {
                 assert!(validate_worker_path(&group, "/scope").is_err());
             }

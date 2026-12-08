@@ -4,7 +4,10 @@ use relic::state::{
 };
 
 fn digest(value: char) -> String {
-    format!("sha256:{}", value.to_string().repeat(64))
+    format!(
+        "sha256:{}",
+        value.to_string().repeat(64)
+    )
 }
 
 fn capture(id: &str) -> CaptureBinding {
@@ -115,8 +118,14 @@ fn seals_only_with_linked_manifest_and_persists_immutable_record() {
         Some(result)
     );
     let capture = reopened.get_capture("capture").unwrap().unwrap();
-    assert_eq!(capture.manifest_artifact_id.as_deref(), Some("same"));
-    assert_eq!(capture.payload_artifact_id.as_deref(), Some("same"));
+    assert_eq!(
+        capture.manifest_artifact_id.as_deref(),
+        Some("same")
+    );
+    assert_eq!(
+        capture.payload_artifact_id.as_deref(),
+        Some("same")
+    );
 }
 
 #[test]
@@ -134,7 +143,10 @@ fn validates_inputs_and_abandonment() {
         "",
         1
     ).unwrap();
-    assert_eq!(page.len(), 1);
+    assert_eq!(
+        page.len(),
+        1
+    );
     assert_eq!(
         store
             .list_pending_payloads(&page[0].binding.artifact_id, 1)

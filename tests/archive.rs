@@ -54,7 +54,10 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
         archive.lookup("ab12", "ef56"),
         Err(ArchiveError::Conflict)
     ));
-    assert_eq!(archive.backup(&source, "ab12", "cd34").unwrap(), snapshot);
+    assert_eq!(
+        archive.backup(&source, "ab12", "cd34").unwrap(),
+        snapshot
+    );
     archive.check().unwrap();
     let restored = directory.path().join("restored");
     archive.restore(
@@ -64,7 +67,10 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
     let recovered = restored
         .join(source.strip_prefix("/").unwrap())
         .join("message");
-    assert_eq!(fs::read(&recovered).unwrap(), b"archive proof\n");
+    assert_eq!(
+        fs::read(&recovered).unwrap(),
+        b"archive proof\n"
+    );
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

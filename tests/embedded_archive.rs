@@ -71,12 +71,18 @@ fn restores_embedded_archive_content_and_mode() {
         &password
     )
     .unwrap();
-    assert_eq!(snapshot.len(), 64);
+    assert_eq!(
+        snapshot.len(),
+        64
+    );
     let tiny = find_file(
         &destination,
         "tiny"
     ).expect("tiny file missing");
-    assert_eq!(fs::read(&tiny).unwrap(), b"embedded proof\n");
+    assert_eq!(
+        fs::read(&tiny).unwrap(),
+        b"embedded proof\n"
+    );
     assert_eq!(
         fs::read(find_file(&destination, "medium").expect("medium file missing")).unwrap(),
         medium

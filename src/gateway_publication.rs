@@ -63,7 +63,11 @@ impl LocalGatewayStore {
         let scratch = resolve_endpoint(&self.root.join(".relic-scratch"))?;
         let identity = scratch.identity();
         if layout.scratch_identity.as_deref()
-            != Some(format!("unix:{}:{}", identity.device, identity.inode).as_str())
+            != Some(format!(
+                "unix:{}:{}",
+                identity.device,
+                identity.inode
+            ).as_str())
         {
             return Err(GatewayStoreError::STORAGE);
         }
@@ -71,8 +75,15 @@ impl LocalGatewayStore {
             object_kind: "gateway_scratch".into(),
             object_id: resource.binding.resource_id.clone(),
             storage_endpoint_id: self.endpoint_id.clone(),
-            storage_identity: format!("unix:{}:{}", identity.device, identity.inode),
-            volume_identity: format!("unix:{}", identity.device),
+            storage_identity: format!(
+                "unix:{}:{}",
+                identity.device,
+                identity.inode
+            ),
+            volume_identity: format!(
+                "unix:{}",
+                identity.device
+            ),
             max_bytes: SCRATCH_BYTES
         };
         if is_recovery {
@@ -145,7 +156,11 @@ impl LocalGatewayStore {
         let parent_identity = parent.identity();
         let repository_identity = repository.identity();
         if run.container_identity.as_deref()
-            != Some(format!("unix:{}:{}", parent_identity.device, parent_identity.inode).as_str())
+            != Some(format!(
+                "unix:{}:{}",
+                parent_identity.device,
+                parent_identity.inode
+            ).as_str())
             || run.repository_identity.as_deref()
                 != Some(
                     format!(

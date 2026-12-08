@@ -257,7 +257,10 @@ mod linux {
             return Err(Error::STATE);
         }
         let reopened =
-            File::open(format!("/proc/self/fd/{}", file.as_raw_fd())).map_err(|_| Error::IO)?;
+            File::open(format!(
+                "/proc/self/fd/{}",
+                file.as_raw_fd()
+            )).map_err(|_| Error::IO)?;
         let actual = reopened.metadata().map_err(|_| Error::IO)?;
         if actual.dev() != metadata.dev() || actual.ino() != metadata.ino() {
             return Err(Error::STATE);
@@ -311,7 +314,10 @@ mod linux {
         {
             return Err(Error::IO);
         }
-        let file = fs::File::open(format!("/proc/self/fd/{}", pinned.as_raw_fd()))
+        let file = fs::File::open(format!(
+            "/proc/self/fd/{}",
+            pinned.as_raw_fd()
+        ))
             .map_err(|_| Error::IO)?;
         let actual = file.metadata().map_err(|_| Error::IO)?;
         if actual.dev() != expected.dev() || actual.ino() != expected.ino() {
@@ -384,7 +390,10 @@ mod linux {
                 return Err(Error::RESOURCE);
             }
             let directory_before = directory.metadata().map_err(|_| Error::IO)?;
-            let entries = fs::read_dir(format!("/proc/self/fd/{}", directory.as_raw_fd()))
+            let entries = fs::read_dir(format!(
+                "/proc/self/fd/{}",
+                directory.as_raw_fd()
+            ))
                 .map_err(|_| Error::IO)?;
             for entry in entries {
                 guard.check().map_err(|_| Error::RESOURCE)?;
@@ -574,7 +583,10 @@ mod linux {
             .checked_sub(retained)
             .filter(|n| *n > 0)
             .ok_or(Error::RESOURCE)?;
-        let name = format!(".relic-sort-{}", uuid::Uuid::now_v7().simple());
+        let name = format!(
+            ".relic-sort-{}",
+            uuid::Uuid::now_v7().simple()
+        );
         let component = std::ffi::CString::new(name.as_str()).map_err(|_| Error::INVALID)?;
         // SAFETY: parent descriptor is pinned and component is a valid generated name.
         if unsafe { libc::mkdirat(
@@ -640,12 +652,30 @@ mod linux {
         execution: &crate::gateway_state::GatewayExecutionRecord
     ) -> Result<Option<usize>, Error> {
         let tags = [
-            format!("relic-admission-{}", admission.binding.admission_id),
-            format!("relic-resource-{}", admission.binding.resource_id),
-            format!("relic-payload-{}", admission.binding.payload_hash),
-            format!("relic-execution-{}", execution.ordinal),
-            format!("relic-epoch-{}", execution.receiver_epoch),
-            format!("relic-fence-{}", execution.fence_generation)
+            format!(
+                "relic-admission-{}",
+                admission.binding.admission_id
+            ),
+            format!(
+                "relic-resource-{}",
+                admission.binding.resource_id
+            ),
+            format!(
+                "relic-payload-{}",
+                admission.binding.payload_hash
+            ),
+            format!(
+                "relic-execution-{}",
+                execution.ordinal
+            ),
+            format!(
+                "relic-epoch-{}",
+                execution.receiver_epoch
+            ),
+            format!(
+                "relic-fence-{}",
+                execution.fence_generation
+            )
         ];
         let mut result = None;
         for (index, snapshot) in snapshots.iter().enumerate() {
@@ -899,7 +929,11 @@ mod linux {
                 || lock_metadata.len() != 0
                 || run.owner_lock_identity.as_deref()
                     != Some(
-                        format!("unix:{}:{}", lock_metadata.dev(), lock_metadata.ino()).as_str()
+                        format!(
+                            "unix:{}:{}",
+                            lock_metadata.dev(),
+                            lock_metadata.ino()
+                        ).as_str()
                     )
             {
                 return Err(Error::STATE);
@@ -949,10 +983,16 @@ mod linux {
             if snapshot.id.to_hex().as_str() != admission.binding.native_snapshot_id
                 || !snapshot
                     .tags
-                    .contains(&format!("relic-run-{}", run.binding.run_id))
+                    .contains(&format!(
+                        "relic-run-{}",
+                        run.binding.run_id
+                    ))
                 || !snapshot
                     .tags
-                    .contains(&format!("relic-stage-{}", run.binding.stage_id))
+                    .contains(&format!(
+                        "relic-stage-{}",
+                        run.binding.stage_id
+                    ))
             {
                 return Err(Error::VERIFICATION);
             }
@@ -982,12 +1022,30 @@ mod linux {
                     return Err(Error::VERIFICATION);
                 }
                 for tag in [
-                    format!("relic-admission-{}", id),
-                    format!("relic-resource-{}", request.resource_id),
-                    format!("relic-payload-{}", admission.binding.payload_hash),
-                    format!("relic-execution-{}", ordinal),
-                    format!("relic-epoch-{}", execution.receiver_epoch),
-                    format!("relic-fence-{}", execution.fence_generation)
+                    format!(
+                        "relic-admission-{}",
+                        id
+                    ),
+                    format!(
+                        "relic-resource-{}",
+                        request.resource_id
+                    ),
+                    format!(
+                        "relic-payload-{}",
+                        admission.binding.payload_hash
+                    ),
+                    format!(
+                        "relic-execution-{}",
+                        ordinal
+                    ),
+                    format!(
+                        "relic-epoch-{}",
+                        execution.receiver_epoch
+                    ),
+                    format!(
+                        "relic-fence-{}",
+                        execution.fence_generation
+                    )
                 ] {
                     tagged.tags.add(tag);
                 }
@@ -1232,7 +1290,11 @@ mod linux {
             || resource.fence_generation != request.fence_generation
             || resource.binding.repository_key_ref != request.target_key_ref
             || resource.binding.storage_identity
-                != format!("unix:{}:{}", root.identity().device, root.identity().inode)
+                != format!(
+                    "unix:{}:{}",
+                    root.identity().device,
+                    root.identity().inode
+                )
         {
             return Err(Error::STATE);
         }
@@ -1263,7 +1325,10 @@ mod linux {
             || growth.effect_state != "held"
             || growth.binding.resource_id != request.resource_id
             || growth.binding.storage_identity != resource.binding.storage_identity
-            || growth.binding.volume_identity != format!("unix:{}", root.identity().device)
+            || growth.binding.volume_identity != format!(
+                "unix:{}",
+                root.identity().device
+            )
             || growth.binding.receiver_epoch != request.receiver_epoch
             || growth.binding.fence_generation != request.fence_generation
             || growth.binding.max_bytes != request.repository_max_bytes
@@ -1423,7 +1488,10 @@ mod linux {
         if is_initialize {
             let mut owner_seen = false;
             let mut scratch_seen = false;
-            for entry in fs::read_dir(format!("/proc/self/fd/{}", root.directory().as_raw_fd()))
+            for entry in fs::read_dir(format!(
+                "/proc/self/fd/{}",
+                root.directory().as_raw_fd()
+            ))
                 .map_err(|_| Error::IO)?
             {
                 guard.check().map_err(|_| Error::RESOURCE)?;

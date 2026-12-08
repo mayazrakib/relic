@@ -51,7 +51,10 @@ fn capture() -> CaptureBinding {
         capture_id: "capture_1".into(),
         source_view_id: "view_1".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: format!("sha256:{}", "a".repeat(64))
+        source_selection_digest: format!(
+            "sha256:{}",
+            "a".repeat(64)
+        )
     }
 }
 
@@ -118,8 +121,14 @@ fn commits_verified_artifact_and_reconciles_after_reopen() {
     let record = store
         .commit(stage, &mut state, "manifest_key", &key, &manifest)
         .unwrap();
-    assert_eq!(record.effect_state, "sealed");
-    assert_eq!(record.binding.key_ref, "manifest_key");
+    assert_eq!(
+        record.effect_state,
+        "sealed"
+    );
+    assert_eq!(
+        record.binding.key_ref,
+        "manifest_key"
+    );
     let ciphertext = fs::read(directory.path().join("artifact_one.sealed")).unwrap();
     let expected_checksum = format!(
         "sha256:{}",
@@ -223,7 +232,11 @@ fn recovers_completed_ciphertext_across_native_publication_boundaries() {
         let record = store
             .reconcile(&mut state, "one", "manifest_key", &key, limits(), &guard)
             .unwrap();
-        assert_eq!(record.effect_state, "sealed", "failed at {point}");
+        assert_eq!(
+            record.effect_state,
+            "sealed",
+            "failed at {point}"
+        );
         assert_eq!(
             record.manifest_digest.as_deref(),
             Some(manifest.digest.as_str())
@@ -420,7 +433,10 @@ fn missing_effect_is_terminal_and_quota_failure_is_not_committed() {
     let record = store
         .reconcile(&mut state, "one", "manifest_key", &key, limits(), &guard)
         .unwrap();
-    assert_eq!(record.effect_state, "abandoned");
+    assert_eq!(
+        record.effect_state,
+        "abandoned"
+    );
     assert!(store.begin(&mut state, &binding, limits(), &guard).is_err());
 
     let other_root = create_directory();

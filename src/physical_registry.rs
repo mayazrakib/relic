@@ -114,7 +114,11 @@ fn check_guard(
     Ok(())
 }
 fn get_identity_text(value: FileIdentity) -> String {
-    format!("unix:{}:{}", value.device, value.inode)
+    format!(
+        "unix:{}:{}",
+        value.device,
+        value.inode
+    )
 }
 fn check_private(
     file: &File,
@@ -183,7 +187,10 @@ fn open_lock(
         &pin,
         false
     )?;
-    let file = File::open(format!("/proc/thread-self/fd/{}", pin.as_raw_fd()))
+    let file = File::open(format!(
+        "/proc/thread-self/fd/{}",
+        pin.as_raw_fd()
+    ))
         .map_err(|_| PhysicalRegistryError::STORAGE)?;
     if get_identity_text(get_file_identity(&file)?) != get_identity_text(get_file_identity(&pin)?) {
         return Err(PhysicalRegistryError::STORAGE);

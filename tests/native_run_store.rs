@@ -17,7 +17,10 @@ use relic::worker_runtime::WorkerLimits;
 use zeroize::Zeroizing;
 
 fn get_digest(value: char) -> String {
-    format!("sha256:{}", value.to_string().repeat(64))
+    format!(
+        "sha256:{}",
+        value.to_string().repeat(64)
+    )
 }
 
 fn get_stage(id: &str) -> ArchiveStageBinding {
@@ -145,7 +148,11 @@ fn get_private_directory() -> tempfile::TempDir {
 
 fn get_identity(path: &Path) -> String {
     let metadata = fs::metadata(path).unwrap();
-    format!("unix:{}:{}", metadata.dev(), metadata.ino())
+    format!(
+        "unix:{}:{}",
+        metadata.dev(),
+        metadata.ino()
+    )
 }
 
 #[test]
@@ -172,7 +179,10 @@ fn prepares_private_layout_and_replays_without_replacing_it() {
             &StageGuard::default()
         )
         .unwrap();
-    assert_eq!(result.effect_state, "ready");
+    assert_eq!(
+        result.effect_state,
+        "ready"
+    );
     let container = native.join("native_run_1");
     assert_eq!(
         result.container_identity.as_deref(),
@@ -190,7 +200,10 @@ fn prepares_private_layout_and_replays_without_replacing_it() {
         result.owner_lock_identity.as_deref(),
         Some(get_identity(&container.join("owner.lock")).as_str())
     );
-    assert_eq!(fs::metadata(&container).unwrap().mode() & 0o7777, 0o700);
+    assert_eq!(
+        fs::metadata(&container).unwrap().mode() & 0o7777,
+        0o700
+    );
     assert_eq!(
         fs::metadata(container.join("owner.lock")).unwrap().mode() & 0o7777,
         0o600
@@ -215,7 +228,10 @@ fn prepares_private_layout_and_replays_without_replacing_it() {
             .prepare(&mut state, &changed, &StageGuard::default())
             .is_err()
     );
-    assert_eq!(get_identity(&container), result.container_identity.unwrap());
+    assert_eq!(
+        get_identity(&container),
+        result.container_identity.unwrap()
+    );
 }
 
 #[test]
@@ -266,7 +282,10 @@ fn preserves_unknown_preexisting_container_and_rejects_unsealed_source() {
         store.prepare(&mut state, &binding, &StageGuard::default()),
         Err(NativeRunError::RECONCILIATION_REQUIRED)
     ));
-    assert_eq!(fs::read(foreign.join("sentinel")).unwrap(), b"preserve");
+    assert_eq!(
+        fs::read(foreign.join("sentinel")).unwrap(),
+        b"preserve"
+    );
     assert_eq!(
         state.get_native_run("run_1").unwrap().unwrap().effect_state,
         "prepared"
@@ -343,7 +362,10 @@ fn rejects_replaced_owner_and_extra_layout_entries() {
             "ready"
         );
         if scenario == "extra" {
-            assert_eq!(fs::read(container.join("unexpected")).unwrap(), b"keep");
+            assert_eq!(
+                fs::read(container.join("unexpected")).unwrap(),
+                b"keep"
+            );
         }
     }
 }
@@ -395,7 +417,10 @@ fn reconciles_recorded_staging_without_running_a_worker() {
                 object_id: "run_1".into(),
                 storage_endpoint_id: binding.storage_endpoint_id.clone(),
                 storage_identity: binding.storage_identity.clone(),
-                volume_identity: format!("unix:{}", metadata.dev()),
+                volume_identity: format!(
+                    "unix:{}",
+                    metadata.dev()
+                ),
                 max_bytes: 24 * 1024 * 1024 + 84
             },
             16 * 1024 * 1024 * 1024,
@@ -451,8 +476,14 @@ fn reconciles_recorded_staging_without_running_a_worker() {
         "run_1",
         &execution
     ).unwrap();
-    assert_eq!(record.effect_state, "ready");
-    assert_eq!(record.creation_attempts, 0);
+    assert_eq!(
+        record.effect_state,
+        "ready"
+    );
+    assert_eq!(
+        record.creation_attempts,
+        0
+    );
     assert!(container.join("repository").is_dir());
     assert!(container.join("scratch").is_dir());
     assert!(container.join("owner.lock").is_file());
@@ -581,16 +612,28 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
         "unknown"
     );
     let held = pool.usage().unwrap().0;
-    assert_eq!(held.jobs, 1);
-    assert_eq!(held.data_bytes, 32 * 1024 * 1024);
+    assert_eq!(
+        held.jobs,
+        1
+    );
+    assert_eq!(
+        held.data_bytes,
+        32 * 1024 * 1024
+    );
     assert!(held.spool_bytes > 0);
     assert!(matches!(
         other_store.prepare(&mut state, &binding, &guard),
         Err(NativeRunError::BUSY)
     ));
     assert!(store.reap_pending("run_1", &guard).unwrap());
-    assert_eq!(pool.usage().unwrap().0.data_bytes, 0);
-    assert_eq!(pool.usage().unwrap().0.spool_bytes, 0);
+    assert_eq!(
+        pool.usage().unwrap().0.data_bytes,
+        0
+    );
+    assert_eq!(
+        pool.usage().unwrap().0.spool_bytes,
+        0
+    );
     assert_eq!(
         other_store
             .prepare(&mut state, &binding, &guard)
@@ -675,10 +718,22 @@ fn legacy_unrecorded_running_and_unknown_runs_require_reconciliation() {
             Err(NativeRunError::RECONCILIATION_REQUIRED)
         ));
         let record = state.get_native_run("run_1").unwrap().unwrap();
-        assert_eq!(record.effect_state, initial);
-        assert_eq!(record.scope_protocol, 0);
-        assert_eq!(record.creation_attempts, 1);
-        assert_eq!(record.verification_attempts, 0);
+        assert_eq!(
+            record.effect_state,
+            initial
+        );
+        assert_eq!(
+            record.scope_protocol,
+            0
+        );
+        assert_eq!(
+            record.creation_attempts,
+            1
+        );
+        assert_eq!(
+            record.verification_attempts,
+            0
+        );
     }
 }
 
@@ -734,7 +789,10 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
         "run_1",
         "create"
     ).unwrap();
-    assert_eq!(started.operation_token.as_deref(), Some("create:1"));
+    assert_eq!(
+        started.operation_token.as_deref(),
+        Some("create:1")
+    );
     let container = native.join("native_run_1");
     let markers = root.join("markers");
     fs::create_dir(&markers).unwrap();
@@ -829,10 +887,22 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
     assert!(!scope.exists());
     assert!(worker.join().unwrap().is_err());
     let record = state.get_native_run("run_1").unwrap().unwrap();
-    assert_eq!(record.effect_state, "unknown");
-    assert_eq!(record.creation_attempts, 1);
-    assert_eq!(record.verification_attempts, 1);
-    assert_eq!(record.verification_failures, 1);
+    assert_eq!(
+        record.effect_state,
+        "unknown"
+    );
+    assert_eq!(
+        record.creation_attempts,
+        1
+    );
+    assert_eq!(
+        record.verification_attempts,
+        1
+    );
+    assert_eq!(
+        record.verification_failures,
+        1
+    );
     let owner = fs::File::open(container.join("owner.lock")).unwrap();
     owner.try_lock().unwrap();
 }

@@ -115,7 +115,11 @@ fn get_repository_budget(record: &NativeRunRecord) -> Result<u64, NativeRunError
 
 fn get_identity(file: &File) -> Result<String, NativeRunError> {
     let metadata = file.metadata().map_err(|_| NativeRunError::STORAGE)?;
-    Ok(format!("unix:{}:{}", metadata.dev(), metadata.ino()))
+    Ok(format!(
+        "unix:{}:{}",
+        metadata.dev(),
+        metadata.ino()
+    ))
 }
 
 fn get_worker_identity(text: &str) -> Result<WorkerDirectoryIdentity, NativeRunError> {
@@ -237,7 +241,10 @@ fn open_lock(
         &pinned,
         false
     )?;
-    let file = File::open(format!("/proc/self/fd/{}", pinned.as_raw_fd()))
+    let file = File::open(format!(
+        "/proc/self/fd/{}",
+        pinned.as_raw_fd()
+    ))
         .map_err(|_| NativeRunError::STORAGE)?;
     if get_identity(&file)? != get_identity(&pinned)? {
         return Err(NativeRunError::STORAGE);
@@ -322,7 +329,10 @@ fn is_present(
 }
 
 fn check_empty(directory: &File) -> Result<(), NativeRunError> {
-    if fs::read_dir(format!("/proc/self/fd/{}", directory.as_raw_fd()))
+    if fs::read_dir(format!(
+        "/proc/self/fd/{}",
+        directory.as_raw_fd()
+    ))
         .map_err(|_| NativeRunError::STORAGE)?
         .next()
         .is_some()
@@ -415,7 +425,11 @@ impl NativeRunStore {
         let metadata = fs::symlink_metadata(&self.root).map_err(|_| NativeRunError::STORAGE)?;
         if !metadata.is_dir()
             || metadata.file_type().is_symlink()
-            || format!("unix:{}:{}", metadata.dev(), metadata.ino()) != self.identity
+            || format!(
+                "unix:{}:{}",
+                metadata.dev(),
+                metadata.ino()
+            ) != self.identity
         {
             return Err(NativeRunError::STORAGE);
         }
@@ -429,7 +443,10 @@ impl NativeRunStore {
         self.revalidate()?;
         if record.binding.storage_endpoint_id != self.endpoint_id
             || record.binding.storage_identity != self.identity
-            || record.binding.relative_name != format!("native_{}", record.binding.run_id)
+            || record.binding.relative_name != format!(
+                "native_{}",
+                record.binding.run_id
+            )
         {
             return Err(NativeRunError::STORAGE);
         }
@@ -441,7 +458,10 @@ impl NativeRunStore {
         record: &NativeRunRecord
     ) -> Result<File, NativeRunError> {
         self.validate_record(record)?;
-        let name = get_name(&format!(".native_{}.lock", record.binding.run_id))?;
+        let name = get_name(&format!(
+            ".native_{}.lock",
+            record.binding.run_id
+        ))?;
         let file = open_lock(
             self.endpoint.directory(),
             &name,
@@ -465,7 +485,10 @@ impl NativeRunStore {
         self.validate_record(record)?;
         check_slot(
             self.endpoint.directory(),
-            &get_name(&format!(".native_{}.lock", record.binding.run_id))?,
+            &get_name(&format!(
+                ".native_{}.lock",
+                record.binding.run_id
+            ))?,
             &get_identity(file)?,
             false
         )
@@ -502,7 +525,10 @@ impl NativeRunStore {
         {
             return Err(NativeRunError::STORAGE);
         }
-        let mut names = fs::read_dir(format!("/proc/self/fd/{}", container.as_raw_fd()))
+        let mut names = fs::read_dir(format!(
+            "/proc/self/fd/{}",
+            container.as_raw_fd()
+        ))
             .map_err(|_| NativeRunError::STORAGE)?;
         let mut count = 0;
         for item in &mut names {
@@ -555,7 +581,10 @@ impl NativeRunStore {
                 || saved.binding.storage_endpoint_id != record.binding.storage_endpoint_id
                 || saved.binding.storage_identity != record.binding.storage_identity
                 || saved.binding.volume_identity
-                    != format!("unix:{}", self.endpoint.identity().device)
+                    != format!(
+                        "unix:{}",
+                        self.endpoint.identity().device
+                    )
                 || saved.binding.max_bytes
                     != get_repository_budget(record)?
                         .checked_add(SCRATCH_BYTES)
@@ -573,7 +602,10 @@ impl NativeRunStore {
                 object_id: record.binding.run_id.clone(),
                 storage_endpoint_id: record.binding.storage_endpoint_id.clone(),
                 storage_identity: record.binding.storage_identity.clone(),
-                volume_identity: format!("unix:{}", self.endpoint.identity().device),
+                volume_identity: format!(
+                    "unix:{}",
+                    self.endpoint.identity().device
+                ),
                 max_bytes: get_repository_budget(record)?
                     .checked_add(SCRATCH_BYTES)
                     .ok_or(NativeRunError::CAPACITY)?
@@ -600,7 +632,10 @@ impl NativeRunStore {
         self.revalidate()?;
         if binding.storage_endpoint_id != self.endpoint_id
             || binding.storage_identity != self.identity
-            || binding.relative_name != format!("native_{}", binding.run_id)
+            || binding.relative_name != format!(
+                "native_{}",
+                binding.run_id
+            )
         {
             return Err(NativeRunError::INVALID);
         }

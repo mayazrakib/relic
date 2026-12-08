@@ -27,7 +27,10 @@ fn admission_is_atomic_and_releases_every_counter() {
     let reservation = pool
         .reserve("job", Some("endpoint"), demand, &guard())
         .unwrap();
-    assert_eq!(pool.usage().unwrap().0, demand);
+    assert_eq!(
+        pool.usage().unwrap().0,
+        demand
+    );
     let invalid = Demand {
         streams: 5,
         ..Demand::default()
@@ -36,9 +39,15 @@ fn admission_is_atomic_and_releases_every_counter() {
         pool.reserve("job", Some("endpoint"), invalid, &guard()),
         Err(ResourceError::EXHAUSTED)
     ));
-    assert_eq!(pool.usage().unwrap().0, demand);
+    assert_eq!(
+        pool.usage().unwrap().0,
+        demand
+    );
     drop(reservation);
-    assert_eq!(pool.usage().unwrap(), (Demand::default(), 0));
+    assert_eq!(
+        pool.usage().unwrap(),
+        (Demand::default(), 0)
+    );
 }
 
 #[test]
@@ -95,7 +104,10 @@ fn endpoint_limits_preserve_other_endpoint_and_control_capacity() {
         Err(ResourceError::EXHAUSTED)
     ));
     drop((slow, fast, control));
-    assert_eq!(pool.usage().unwrap(), (Demand::default(), 0));
+    assert_eq!(
+        pool.usage().unwrap(),
+        (Demand::default(), 0)
+    );
 }
 
 #[test]
@@ -108,10 +120,22 @@ fn low_profile_and_caps_only_reduce_limits() {
         ResourceClass::LOW,
         8
     ).caps();
-    assert_eq!(low.global.data_bytes * 2, balanced.global.data_bytes);
-    assert_eq!(low.global.cache_bytes * 2, balanced.global.cache_bytes);
-    assert_eq!(low.global.jobs, 1);
-    assert_eq!(low.global.cpu_workers, 2);
+    assert_eq!(
+        low.global.data_bytes * 2,
+        balanced.global.data_bytes
+    );
+    assert_eq!(
+        low.global.cache_bytes * 2,
+        balanced.global.cache_bytes
+    );
+    assert_eq!(
+        low.global.jobs,
+        1
+    );
+    assert_eq!(
+        low.global.cpu_workers,
+        2
+    );
     let mut requested = balanced;
     requested.global.data_bytes = u64::MAX;
     requested.endpoint.streams = 2;
@@ -120,8 +144,14 @@ fn low_profile_and_caps_only_reduce_limits() {
         8,
         requested
     ).caps();
-    assert_eq!(capped.global.data_bytes, balanced.global.data_bytes);
-    assert_eq!(capped.endpoint.streams, 2);
+    assert_eq!(
+        capped.global.data_bytes,
+        balanced.global.data_bytes
+    );
+    assert_eq!(
+        capped.endpoint.streams,
+        2
+    );
 }
 
 #[test]
@@ -138,11 +168,20 @@ fn shared_buffer_is_charged_until_last_owner_drops() {
         &guard()
     ).unwrap();
     let copy = buffer.clone();
-    assert_eq!(buffer.as_slice().len(), 1024);
+    assert_eq!(
+        buffer.as_slice().len(),
+        1024
+    );
     drop(buffer);
-    assert_eq!(pool.usage().unwrap().0.data_bytes, 1024);
+    assert_eq!(
+        pool.usage().unwrap().0.data_bytes,
+        1024
+    );
     drop(copy);
-    assert_eq!(pool.usage().unwrap().0.data_bytes, 0);
+    assert_eq!(
+        pool.usage().unwrap().0.data_bytes,
+        0
+    );
     assert!(matches!(
         SharedBuffer::new(&pool, "job", None, 8 * 1024 * 1024 + 1, &guard()),
         Err(ResourceError::INVALID_REQUEST)
@@ -200,7 +239,10 @@ fn cancellation_deadline_and_overflow_fail_without_charging() {
         ),
         Err(ResourceError::OVERFLOW)
     ));
-    assert_eq!(pool.usage().unwrap().0.data_bytes, 1);
+    assert_eq!(
+        pool.usage().unwrap().0.data_bytes,
+        1
+    );
     drop(held);
 }
 
@@ -239,8 +281,14 @@ fn concurrent_admission_never_oversubscribes() {
         .map(|thread| thread.join().unwrap())
         .filter(|is_success| *is_success)
         .count();
-    assert_eq!(successes, 1);
-    assert_eq!(pool.usage().unwrap().0, Demand::default());
+    assert_eq!(
+        successes,
+        1
+    );
+    assert_eq!(
+        pool.usage().unwrap().0,
+        Demand::default()
+    );
 }
 
 #[test]
@@ -283,11 +331,20 @@ fn releases_interleaved_reservations_without_losing_shared_identity() {
         )
         .unwrap();
     drop(first);
-    assert_eq!(pool.usage().unwrap().0.streams, 2);
+    assert_eq!(
+        pool.usage().unwrap().0.streams,
+        2
+    );
     drop(second);
-    assert_eq!(pool.usage().unwrap().0.streams, 1);
+    assert_eq!(
+        pool.usage().unwrap().0.streams,
+        1
+    );
     drop(third);
-    assert_eq!(pool.usage().unwrap().0, Demand::default());
+    assert_eq!(
+        pool.usage().unwrap().0,
+        Demand::default()
+    );
 }
 
 #[test]
@@ -333,15 +390,24 @@ fn active_job_remains_admitted_until_all_stages_are_dropped() {
         Err(ResourceError::INVALID_REQUEST)
     ));
     drop(job);
-    assert_eq!(pool.usage().unwrap().0.jobs, 1);
+    assert_eq!(
+        pool.usage().unwrap().0.jobs,
+        1
+    );
     assert!(matches!(
         pool.admit_job("job_2", &guard()),
         Err(ResourceError::EXHAUSTED)
     ));
     drop(stage);
-    assert_eq!(pool.usage().unwrap().0.jobs, 1);
+    assert_eq!(
+        pool.usage().unwrap().0.jobs,
+        1
+    );
     drop(other_stage);
-    assert_eq!(pool.usage().unwrap().0, Demand::default());
+    assert_eq!(
+        pool.usage().unwrap().0,
+        Demand::default()
+    );
     assert!(pool.admit_job("job_2", &guard()).is_ok());
 }
 
@@ -372,8 +438,17 @@ fn failed_or_canceled_stage_does_not_change_job_lease() {
         ),
         Err(ResourceError::CANCELED)
     ));
-    assert_eq!(pool.usage().unwrap().0.jobs, 1);
-    assert_eq!(pool.usage().unwrap().0.streams, 0);
+    assert_eq!(
+        pool.usage().unwrap().0.jobs,
+        1
+    );
+    assert_eq!(
+        pool.usage().unwrap().0.streams,
+        0
+    );
     drop(job);
-    assert_eq!(pool.usage().unwrap().0, Demand::default());
+    assert_eq!(
+        pool.usage().unwrap().0,
+        Demand::default()
+    );
 }

@@ -4,7 +4,10 @@ use relic::state::{
 };
 
 fn get_digest(value: char) -> String {
-    format!("sha256:{}", value.to_string().repeat(64))
+    format!(
+        "sha256:{}",
+        value.to_string().repeat(64)
+    )
 }
 
 fn get_stage(id: &str) -> ArchiveStageBinding {
@@ -142,10 +145,22 @@ fn requires_sealed_stage_and_binds_snapshot_immutably() {
         .unwrap();
     let binding = get_run("run_1");
     let record = store.prepare_native_run(&binding).unwrap();
-    assert_eq!(record.manifest_digest, get_digest('c'));
-    assert_eq!(record.source_catalog_digest, get_digest('3'));
-    assert_eq!(record.file_count, "2");
-    assert_eq!(store.prepare_native_run(&binding).unwrap(), record);
+    assert_eq!(
+        record.manifest_digest,
+        get_digest('c')
+    );
+    assert_eq!(
+        record.source_catalog_digest,
+        get_digest('3')
+    );
+    assert_eq!(
+        record.file_count,
+        "2"
+    );
+    assert_eq!(
+        store.prepare_native_run(&binding).unwrap(),
+        record
+    );
     let mut changed = binding.clone();
     changed.storage_identity = "unix:1:4".into();
     assert!(matches!(
@@ -187,7 +202,10 @@ fn permits_one_creation_and_preserves_snapshot_through_unknown_verification() {
     let sealed = store
         .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 42)
         .unwrap();
-    assert_eq!(sealed.effect_state, "verified");
+    assert_eq!(
+        sealed.effect_state,
+        "verified"
+    );
     assert_eq!(
         store
             .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 42)
@@ -203,12 +221,18 @@ fn permits_one_creation_and_preserves_snapshot_through_unknown_verification() {
         1
     );
     let unknown = store.mark_native_unknown("run_1").unwrap();
-    assert_eq!(unknown.verification_failures, 1);
+    assert_eq!(
+        unknown.verification_failures,
+        1
+    );
     assert_eq!(
         unknown.native_snapshot_id.as_deref(),
         Some("a".repeat(64).as_str())
     );
-    assert_eq!(store.mark_native_unknown("run_1").unwrap(), unknown);
+    assert_eq!(
+        store.mark_native_unknown("run_1").unwrap(),
+        unknown
+    );
     assert_eq!(
         store
             .mark_native_ready("run_1", "repository_inode", "lock_inode", "scratch_inode")
@@ -221,7 +245,10 @@ fn permits_one_creation_and_preserves_snapshot_through_unknown_verification() {
     ));
     drop(store);
     let reopened = StateStore::open(&path).unwrap();
-    assert_eq!(reopened.get_native_run("run_1").unwrap(), Some(unknown));
+    assert_eq!(
+        reopened.get_native_run("run_1").unwrap(),
+        Some(unknown)
+    );
 }
 
 #[test]
@@ -244,10 +271,19 @@ fn caps_failed_reverification_and_does_not_repeat_creation() {
             "run_1",
             "verify"
         ).unwrap();
-        assert_eq!(running.verification_attempts, attempt);
+        assert_eq!(
+            running.verification_attempts,
+            attempt
+        );
         let unknown = store.mark_native_unknown("run_1").unwrap();
-        assert_eq!(unknown.verification_failures, attempt as u32);
-        assert_eq!(store.mark_native_unknown("run_1").unwrap(), unknown);
+        assert_eq!(
+            unknown.verification_failures,
+            attempt as u32
+        );
+        assert_eq!(
+            store.mark_native_unknown("run_1").unwrap(),
+            unknown
+        );
     }
     assert!(store.start_native_run("run_1", "verify").is_err());
     assert_eq!(
@@ -279,7 +315,10 @@ fn paginates_pending_and_migrates_schema_six() {
     assert!(store.list_pending_native_runs("", 0).is_err());
     assert!(store.list_pending_native_runs("", 1001).is_err());
     store.abandon_native_run("run_a").unwrap();
-    assert_eq!(store.list_pending_native_runs("", 10).unwrap().len(), 1);
+    assert_eq!(
+        store.list_pending_native_runs("", 10).unwrap().len(),
+        1
+    );
     drop(store);
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     connection
@@ -293,10 +332,16 @@ fn paginates_pending_and_migrates_schema_six() {
 
 fn get_worker_identity(inode: u64) -> relic::worker_identity::WorkerIdentity {
     relic::worker_identity::WorkerIdentity {
-        host_id: format!("sha256:{}", "a".repeat(64)),
+        host_id: format!(
+            "sha256:{}",
+            "a".repeat(64)
+        ),
         boot_id: "01234567-89ab-cdef-0123-456789abcdef".into(),
         cgroup_namespace_inode: 10,
-        group_path: format!("/scope/worker_{}", "a".repeat(32)),
+        group_path: format!(
+            "/scope/worker_{}",
+            "a".repeat(32)
+        ),
         group_inode: inode,
         parent_path: "/scope".into(),
         parent_inode: 11
@@ -317,13 +362,22 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
         "run_1",
         "create"
     ).unwrap();
-    assert_eq!(first.scope_protocol, 1);
-    assert_eq!(first.operation_token.as_deref(), Some("create:1"));
+    assert_eq!(
+        first.scope_protocol,
+        1
+    );
+    assert_eq!(
+        first.operation_token.as_deref(),
+        Some("create:1")
+    );
     let identity = get_worker_identity(12);
     let bound = store
         .bind_native_run_worker("run_1", "create", "create:1", &identity)
         .unwrap();
-    assert_eq!(bound.worker_identity.as_ref(), Some(&identity));
+    assert_eq!(
+        bound.worker_identity.as_ref(),
+        Some(&identity)
+    );
     assert_eq!(
         store
             .bind_native_run_worker("run_1", "create", "create:1", &identity)
@@ -358,7 +412,10 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
         "run_1",
         "verify"
     ).unwrap();
-    assert_eq!(verify.operation_token.as_deref(), Some("verify:1"));
+    assert_eq!(
+        verify.operation_token.as_deref(),
+        Some("verify:1")
+    );
     assert!(verify.worker_identity.is_none());
     assert!(
         store
@@ -380,7 +437,10 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
         "run_1",
         "verify"
     ).unwrap();
-    assert_eq!(verify.operation_token.as_deref(), Some("verify:2"));
+    assert_eq!(
+        verify.operation_token.as_deref(),
+        Some("verify:2")
+    );
     assert!(
         store
             .bind_native_run_worker("run_1", "verify", "verify:1", &identity)
@@ -431,8 +491,14 @@ fn migration_keeps_legacy_running_scope_explicitly_unrecorded() {
     drop(db);
     let mut store = StateStore::open(&path).unwrap();
     let legacy = store.get_native_run("run_1").unwrap().unwrap();
-    assert_eq!(legacy.effect_state, "running");
-    assert_eq!(legacy.scope_protocol, 0);
+    assert_eq!(
+        legacy.effect_state,
+        "running"
+    );
+    assert_eq!(
+        legacy.scope_protocol,
+        0
+    );
     assert!(legacy.operation_token.is_none());
     assert!(legacy.worker_identity.is_none());
     assert!(
@@ -446,8 +512,14 @@ fn migration_keeps_legacy_running_scope_explicitly_unrecorded() {
             .is_err()
     );
     let legacy_unknown = store.get_native_run("run_2").unwrap().unwrap();
-    assert_eq!(legacy_unknown.effect_state, "unknown");
-    assert_eq!(legacy_unknown.scope_protocol, 0);
+    assert_eq!(
+        legacy_unknown.effect_state,
+        "unknown"
+    );
+    assert_eq!(
+        legacy_unknown.scope_protocol,
+        0
+    );
     assert!(legacy_unknown.worker_identity.is_none());
 }
 
@@ -473,5 +545,8 @@ fn unknown_transition_revokes_an_unbound_prefork_callback() {
             .bind_native_run_worker("run_1", "create", "create:1", &get_worker_identity(12))
             .is_err()
     );
-    assert_eq!(store.get_native_run("run_1").unwrap().unwrap(), unknown);
+    assert_eq!(
+        store.get_native_run("run_1").unwrap().unwrap(),
+        unknown
+    );
 }

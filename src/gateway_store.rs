@@ -100,7 +100,11 @@ impl Drop for PendingGateway {
 
 fn get_identity(file: &File) -> Result<String, GatewayStoreError> {
     let metadata = file.metadata().map_err(|_| GatewayStoreError::STORAGE)?;
-    Ok(format!("unix:{}:{}", metadata.dev(), metadata.ino()))
+    Ok(format!(
+        "unix:{}:{}",
+        metadata.dev(),
+        metadata.ino()
+    ))
 }
 
 fn get_worker_identity(text: &str) -> Result<WorkerDirectoryIdentity, GatewayStoreError> {
@@ -215,7 +219,10 @@ fn open_lock(
         &pinned,
         false
     )?;
-    let file = File::open(format!("/proc/self/fd/{}", pinned.as_raw_fd()))
+    let file = File::open(format!(
+        "/proc/self/fd/{}",
+        pinned.as_raw_fd()
+    ))
         .map_err(|_| GatewayStoreError::STORAGE)?;
     if get_identity(&file)? != get_identity(&pinned)? {
         return Err(GatewayStoreError::STORAGE);
@@ -300,7 +307,10 @@ fn is_present(
 }
 
 fn check_empty(directory: &File) -> Result<(), GatewayStoreError> {
-    if fs::read_dir(format!("/proc/self/fd/{}", directory.as_raw_fd()))
+    if fs::read_dir(format!(
+        "/proc/self/fd/{}",
+        directory.as_raw_fd()
+    ))
         .map_err(|_| GatewayStoreError::STORAGE)?
         .next()
         .is_some()
@@ -365,7 +375,11 @@ impl LocalGatewayStore {
         let metadata = fs::symlink_metadata(&self.root).map_err(|_| GatewayStoreError::STORAGE)?;
         if !metadata.is_dir()
             || metadata.file_type().is_symlink()
-            || format!("unix:{}:{}", metadata.dev(), metadata.ino()) != self.identity
+            || format!(
+                "unix:{}:{}",
+                metadata.dev(),
+                metadata.ino()
+            ) != self.identity
         {
             return Err(GatewayStoreError::STORAGE);
         }
@@ -715,7 +729,10 @@ impl LocalGatewayStore {
             ordinal,
             resource_id: resource.binding.resource_id.clone(),
             storage_identity: self.identity.clone(),
-            volume_identity: format!("unix:{}", self.endpoint.identity().device),
+            volume_identity: format!(
+                "unix:{}",
+                self.endpoint.identity().device
+            ),
             receiver_epoch: resource.receiver_epoch,
             fence_generation: resource.fence_generation,
             max_bytes: context.repository_max_bytes

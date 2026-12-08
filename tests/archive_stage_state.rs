@@ -4,7 +4,10 @@ use relic::state::{
 };
 
 fn get_digest(value: char) -> String {
-    format!("sha256:{}", value.to_string().repeat(64))
+    format!(
+        "sha256:{}",
+        value.to_string().repeat(64)
+    )
 }
 
 fn get_stage(id: &str) -> ArchiveStageBinding {
@@ -86,10 +89,22 @@ fn requires_sealed_linked_artifacts_and_immutable_stage() {
     let mut store = StateStore::open(&other.path().join("state")).unwrap();
     create_sealed_capture(&mut store);
     let stage = store.prepare_archive_stage(&binding).unwrap();
-    assert_eq!(stage.file_count, "2");
-    assert_eq!(stage.payload_bytes, "42");
-    assert_eq!(stage.payload_ciphertext_digest, get_digest('d'));
-    assert_eq!(store.prepare_archive_stage(&binding).unwrap(), stage);
+    assert_eq!(
+        stage.file_count,
+        "2"
+    );
+    assert_eq!(
+        stage.payload_bytes,
+        "42"
+    );
+    assert_eq!(
+        stage.payload_ciphertext_digest,
+        get_digest('d')
+    );
+    assert_eq!(
+        store.prepare_archive_stage(&binding).unwrap(),
+        stage
+    );
     let mut changed = binding.clone();
     changed.key_ref = "other".into();
     assert!(matches!(
@@ -164,7 +179,10 @@ fn checks_file_bounds_replay_seal_and_reopen() {
     let stage = store
         .seal_archive_stage("stage_1", &get_digest('1'), 100, "catalog")
         .unwrap();
-    assert_eq!(stage.effect_state, "sealed");
+    assert_eq!(
+        stage.effect_state,
+        "sealed"
+    );
     assert_eq!(
         store
             .seal_archive_stage("stage_1", &get_digest('1'), 100, "catalog")
@@ -178,7 +196,10 @@ fn checks_file_bounds_replay_seal_and_reopen() {
     assert!(store.abandon_archive_stage("stage_1").is_err());
     drop(store);
     let reopened = StateStore::open(&path).unwrap();
-    assert_eq!(reopened.get_archive_stage("stage_1").unwrap(), Some(stage));
+    assert_eq!(
+        reopened.get_archive_stage("stage_1").unwrap(),
+        Some(stage)
+    );
     assert_eq!(
         reopened.get_archive_file("stage_1", "file_1").unwrap(),
         Some(sealed)
@@ -247,5 +268,8 @@ fn migrates_existing_schema_five_to_current() {
     let version: u32 = connection
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!(version, 14);
+    assert_eq!(
+        version,
+        14
+    );
 }

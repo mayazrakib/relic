@@ -82,18 +82,33 @@ fn creates_private_layout_and_replays_immutable_identities() {
             &guard
         )
         .unwrap();
-    assert_eq!(layout.effect_state, "ready");
+    assert_eq!(
+        layout.effect_state,
+        "ready"
+    );
     let root = fixture.directory.path().join("target");
     for name in [".relic-owner.lock", ".relic-coordinator.lock"] {
         let metadata = fs::symlink_metadata(root.join(name)).unwrap();
         assert!(metadata.is_file());
-        assert_eq!(metadata.mode() & 0o7777, 0o600);
-        assert_eq!(metadata.nlink(), 1);
-        assert_eq!(metadata.len(), 0);
+        assert_eq!(
+            metadata.mode() & 0o7777,
+            0o600
+        );
+        assert_eq!(
+            metadata.nlink(),
+            1
+        );
+        assert_eq!(
+            metadata.len(),
+            0
+        );
     }
     let scratch = fs::symlink_metadata(root.join(".relic-scratch")).unwrap();
     assert!(scratch.is_dir());
-    assert_eq!(scratch.mode() & 0o7777, 0o700);
+    assert_eq!(
+        scratch.mode() & 0o7777,
+        0o700
+    );
     assert_eq!(
         fixture
             .store
@@ -227,7 +242,10 @@ fn foreign_files_and_replaced_layout_are_preserved_and_rejected() {
             .prepare(&mut fixture.state, &fixture.binding, &guard)
             .is_err()
     );
-    assert_eq!(fs::read(&foreign).unwrap(), b"preserved");
+    assert_eq!(
+        fs::read(&foreign).unwrap(),
+        b"preserved"
+    );
     fs::remove_file(&foreign).unwrap();
     fixture
         .store
@@ -376,17 +394,29 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
         "resource",
         &context
     ).unwrap();
-    assert_eq!(resource.effect_state, "ready");
-    assert_eq!(state.get_total_held_destination_growth().unwrap(), 0);
+    assert_eq!(
+        resource.effect_state,
+        "ready"
+    );
+    assert_eq!(
+        state.get_total_held_destination_growth().unwrap(),
+        0
+    );
     let repository_id = resource.repository_id.clone().unwrap();
-    assert_eq!(repository_id.len(), 64);
+    assert_eq!(
+        repository_id.len(),
+        64
+    );
     assert!(
         repository_id
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
     );
     let layout = state.get_gateway_layout("resource").unwrap().unwrap();
-    assert_eq!(layout.initialization_attempts, 1);
+    assert_eq!(
+        layout.initialization_attempts,
+        1
+    );
     assert!(layout.containment.is_some());
     assert_eq!(
         store.initialize(&mut state, "resource", &context).unwrap(),
@@ -415,14 +445,23 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
     let recovered = store
         .reconcile_initialization(&mut state, "resource", &context)
         .unwrap();
-    assert_eq!(recovered.effect_state, "ready");
-    assert_eq!(state.get_total_held_destination_growth().unwrap(), 0);
+    assert_eq!(
+        recovered.effect_state,
+        "ready"
+    );
+    assert_eq!(
+        state.get_total_held_destination_growth().unwrap(),
+        0
+    );
     assert_eq!(
         recovered.repository_id.as_deref(),
         Some(repository_id.as_str())
     );
     let recovered_layout = state.get_gateway_layout("resource").unwrap().unwrap();
-    assert_eq!(recovered_layout.initialization_attempts, 1);
+    assert_eq!(
+        recovered_layout.initialization_attempts,
+        1
+    );
     assert!(recovered_layout.containment.is_some());
 }
 
@@ -471,7 +510,10 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
                 scratch.identity().device,
                 scratch.identity().inode
             ),
-            volume_identity: format!("unix:{}", scratch.identity().device),
+            volume_identity: format!(
+                "unix:{}",
+                scratch.identity().device
+            ),
             max_bytes: 8 * 1024 * 1024
         }
     )

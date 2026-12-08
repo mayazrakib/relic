@@ -181,7 +181,10 @@ impl Fixture {
             capture_id: "capture_1".into(),
             source_view_id: "view_1".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: format!("sha256:{}", "a".repeat(64))
+            source_selection_digest: format!(
+                "sha256:{}",
+                "a".repeat(64)
+            )
         };
         state.bind_capture(&binding).unwrap();
         let manifest = ManifestArtifactBinding {
@@ -246,7 +249,10 @@ impl Fixture {
             &guard
         )
         .unwrap();
-        assert_eq!(count, 4);
+        assert_eq!(
+            count,
+            4
+        );
         let captured = sink.finish().unwrap();
         let mut sorter = captured.metadata;
         let sealed = seal_sorted_manifest(
@@ -345,7 +351,10 @@ fn restores_real_payload_and_recovers_verified_and_renamed_staging() {
             }
         )
         .unwrap();
-        assert_eq!(verified.effect_state, "verified");
+        assert_eq!(
+            verified.effect_state,
+            "verified"
+        );
         let inode = fs::metadata(fixture.get_pending_tree("restore_1"))
             .unwrap()
             .ino();
@@ -390,7 +399,10 @@ fn restores_real_payload_and_recovers_verified_and_renamed_staging() {
             )
             .unwrap()
         };
-        assert_eq!(published.effect_state, "published");
+        assert_eq!(
+            published.effect_state,
+            "published"
+        );
         assert_eq!(
             fs::metadata(fixture.get_output_path("restore_1"))
                 .unwrap()
@@ -412,7 +424,10 @@ fn restores_real_payload_and_recovers_verified_and_renamed_staging() {
         );
         drop(fixture.state);
         let state = StateStore::open(&fixture.root.join("state")).unwrap();
-        assert_eq!(state.get_restore("restore_1").unwrap().unwrap(), published);
+        assert_eq!(
+            state.get_restore("restore_1").unwrap().unwrap(),
+            published
+        );
     }
 }
 
@@ -460,8 +475,14 @@ fn restores_multirecord_payload_without_whole_file_buffers() {
         }
     )
     .unwrap();
-    assert_eq!(result.effect_state, "published");
-    assert_eq!(result.payload_bytes, expected.len().to_string());
+    assert_eq!(
+        result.effect_state,
+        "published"
+    );
+    assert_eq!(
+        result.payload_bytes,
+        expected.len().to_string()
+    );
     assert_eq!(
         fs::read(
             fixture
@@ -502,7 +523,10 @@ fn refuses_existing_targets_and_live_owner() {
         ));
         assert!(fs::symlink_metadata(&output).is_ok());
         if kind == "file" {
-            assert_eq!(fs::read(output).unwrap(), b"preserve");
+            assert_eq!(
+                fs::read(output).unwrap(),
+                b"preserve"
+            );
         }
     }
     let mut fixture = Fixture::new();
@@ -725,7 +749,10 @@ fn reconciles_absent_prepared_intent_and_rejects_replaced_final_tree() {
         }
     )
     .unwrap();
-    assert_eq!(result.effect_state, "abandoned");
+    assert_eq!(
+        result.effect_state,
+        "abandoned"
+    );
     let binding = fixture.get_binding("restore_2");
     let mut stage = fixture
         .restore

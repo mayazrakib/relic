@@ -755,8 +755,14 @@ mod memory_tests {
             total_bytes += count;
         }
 
-        assert_eq!(total_bytes, 24 * input.len());
-        assert_eq!(reader.buffer.capacity(), 0);
+        assert_eq!(
+            total_bytes,
+            24 * input.len()
+        );
+        assert_eq!(
+            reader.buffer.capacity(),
+            0
+        );
         reader.finish().unwrap();
     }
 }

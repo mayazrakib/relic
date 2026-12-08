@@ -64,9 +64,18 @@ fn frame(bytes: &[u8]) -> Vec<u8> {
 fn reads_exact_bounded_request_and_rejects_trailing_or_unknown_data() {
     let bytes = serde_json::to_vec(&get_request()).unwrap();
     let parsed = read_request(Cursor::new(frame(&bytes))).unwrap();
-    assert_eq!(parsed.stage_binding.stage_id, "stage_1");
-    assert_eq!(parsed.archive_key, [7; 32]);
-    assert_eq!(parsed.operation_token, "create:1");
+    assert_eq!(
+        parsed.stage_binding.stage_id,
+        "stage_1"
+    );
+    assert_eq!(
+        parsed.archive_key,
+        [7; 32]
+    );
+    assert_eq!(
+        parsed.operation_token,
+        "create:1"
+    );
     let mut missing_token: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     missing_token
         .as_object_mut()
@@ -112,10 +121,19 @@ fn writes_length_framed_bounded_report() {
         &report
     ).unwrap();
     let length = u32::from_be_bytes(bytes[..4].try_into().unwrap()) as usize;
-    assert_eq!(length, bytes.len() - 4);
+    assert_eq!(
+        length,
+        bytes.len() - 4
+    );
     let decoded: ArchiveWorkerReport = serde_json::from_slice(&bytes[4..]).unwrap();
-    assert_eq!(decoded.entry_count, 2);
-    assert_eq!(decoded.operation_token, "create:1");
+    assert_eq!(
+        decoded.entry_count,
+        2
+    );
+    assert_eq!(
+        decoded.operation_token,
+        "create:1"
+    );
     let oversized = ArchiveWorkerReport {
         stage_id: "x".repeat(17_000),
         ..report

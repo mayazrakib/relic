@@ -27,7 +27,10 @@ fn request_framing_rejects_trailing_truncated_duplicate_and_unknown_fields() {
     );
     assert!(read_request(Cursor::new(get_frame(&largest))).is_ok());
     let result = read_request(Cursor::new(get_frame(&encoded))).unwrap();
-    assert_eq!(result.resource_id, "resource");
+    assert_eq!(
+        result.resource_id,
+        "resource"
+    );
     assert!(result.source_password.is_none());
     let mut trailing = get_frame(&encoded);
     trailing.push(0);
@@ -77,9 +80,15 @@ fn reports_are_length_prefixed_and_enforce_the_limit() {
         &report
     ).unwrap();
     let length = u32::from_be_bytes(bytes[..4].try_into().unwrap()) as usize;
-    assert_eq!(length, bytes.len() - 4);
+    assert_eq!(
+        length,
+        bytes.len() - 4
+    );
     let decoded: Value = serde_json::from_slice(&bytes[4..]).unwrap();
-    assert_eq!(decoded["repository_id"], "a".repeat(64));
+    assert_eq!(
+        decoded["repository_id"],
+        "a".repeat(64)
+    );
     report.resource_id = "x".repeat(16384);
     assert!(write_report(Vec::new(), &report).is_err());
 }

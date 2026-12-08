@@ -23,10 +23,16 @@ fn create_ready_layout(
         .unwrap();
     state.prepare_gateway_layout(id).unwrap();
     state
-        .bind_gateway_owner(id, &format!("unix:{device}:{}", inode + 1))
+        .bind_gateway_owner(id, &format!(
+            "unix:{device}:{}",
+            inode + 1
+        ))
         .unwrap();
     state
-        .bind_gateway_scratch(id, &format!("unix:{device}:{}", inode + 2))
+        .bind_gateway_scratch(id, &format!(
+            "unix:{device}:{}",
+            inode + 2
+        ))
         .unwrap();
     state.seal_gateway_layout(id).unwrap();
     GrowthBinding {
@@ -65,8 +71,14 @@ fn initialization_reservation_is_atomic_retained_and_released_once() {
         Err(StateError::QuotaExceeded)
     ));
     let layout = state.get_gateway_layout("one").unwrap().unwrap();
-    assert_eq!(layout.effect_state, "ready");
-    assert_eq!(layout.initialization_attempts, 0);
+    assert_eq!(
+        layout.effect_state,
+        "ready"
+    );
+    assert_eq!(
+        layout.initialization_attempts,
+        0
+    );
     assert!(
         state
             .get_destination_growth("initialization", "one", 0)
@@ -114,8 +126,14 @@ fn initialization_reservation_is_atomic_retained_and_released_once() {
     let result = state
         .complete_gateway_initialization_with_growth("one", 1, 1, &"a".repeat(64), &binding)
         .unwrap();
-    assert_eq!(result.effect_state, "initialized");
-    assert_eq!(state.get_total_held_destination_growth().unwrap(), 0);
+    assert_eq!(
+        result.effect_state,
+        "initialized"
+    );
+    assert_eq!(
+        state.get_total_held_destination_growth().unwrap(),
+        0
+    );
     assert_eq!(
         state
             .get_destination_growth("initialization", "one", 0)
@@ -160,7 +178,10 @@ fn raw_completion_does_not_release_growth_hold() {
     state
         .complete_gateway_initialization_with_growth("one", 1, 1, &"a".repeat(64), &binding)
         .unwrap();
-    assert_eq!(state.get_total_held_destination_growth().unwrap(), 0);
+    assert_eq!(
+        state.get_total_held_destination_growth().unwrap(),
+        0
+    );
 }
 
 #[test]
@@ -250,7 +271,10 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
         20
     );
     let budget = first.max_bytes;
-    assert_eq!(budget, second.max_bytes);
+    assert_eq!(
+        budget,
+        second.max_bytes
+    );
     drop(state);
     let (ready_tx, ready_rx) = mpsc::channel();
     let (result_tx, result_rx) = mpsc::channel();
@@ -310,17 +334,29 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
         1
     );
     let state = StateStore::open(&path).unwrap();
-    assert_eq!(state.get_total_held_destination_growth().unwrap(), budget);
+    assert_eq!(
+        state.get_total_held_destination_growth().unwrap(),
+        budget
+    );
     for (id, status) in outcomes {
         let layout = state.get_gateway_layout(&id).unwrap().unwrap();
         let hold = state
             .get_destination_growth("initialization", &id, 0)
             .unwrap();
         if status == "started" {
-            assert_eq!(layout.effect_state, "initializing");
-            assert_eq!(hold.unwrap().effect_state, "held");
+            assert_eq!(
+                layout.effect_state,
+                "initializing"
+            );
+            assert_eq!(
+                hold.unwrap().effect_state,
+                "held"
+            );
         } else {
-            assert_eq!(layout.effect_state, "ready");
+            assert_eq!(
+                layout.effect_state,
+                "ready"
+            );
             assert!(hold.is_none());
         }
     }
@@ -446,7 +482,10 @@ fn legacy_inventory_requires_every_obligation_and_preserves_charges() {
         Err(StateError::InventoryRequired)
     ));
     let recorded = state.record_destination_growth_inventory(&first).unwrap();
-    assert_eq!(recorded.effect_state, "held");
+    assert_eq!(
+        recorded.effect_state,
+        "held"
+    );
     assert_eq!(
         state.record_destination_growth_inventory(&first).unwrap(),
         recorded

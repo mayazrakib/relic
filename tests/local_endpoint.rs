@@ -27,7 +27,10 @@ fn pins_identity_reports_capacity_and_rejects_replacement() {
         &path,
         identity
     ).unwrap();
-    assert_eq!(endpoint.identity(), identity);
+    assert_eq!(
+        endpoint.identity(),
+        identity
+    );
     let capacity = endpoint.capacity().unwrap();
     assert!(capacity.available_bytes <= capacity.capacity_bytes);
     fs::rename(
@@ -93,7 +96,10 @@ fn sibling_scopes_are_emitted_only_with_sufficient_mount_evidence() {
     match get_disjoint_scope_evidence(&[&left_endpoint, &right_endpoint]) {
         Ok(scopes) => {
             assert!(left_endpoint.mount_id().is_some());
-            assert_ne!(scopes[0].domain, scopes[1].domain);
+            assert_ne!(
+                scopes[0].domain,
+                scopes[1].domain
+            );
         }
         Err(EndpointError::AMBIGUOUS_SCOPE) => {}
         Err(error) => panic!("unexpected endpoint error: {error}")
@@ -136,7 +142,10 @@ fn native_temp_and_test_binary_directory_can_be_proven_disjoint() {
         && right.mount_id().is_some()
     {
         let scopes = get_disjoint_scope_evidence(&[&left, &right]).unwrap();
-        assert_ne!(scopes[0].domain, scopes[1].domain);
+        assert_ne!(
+            scopes[0].domain,
+            scopes[1].domain
+        );
     }
 }
 
@@ -208,7 +217,10 @@ fn physical_observations_detect_overlap_and_reject_malformed_or_stale_evidence()
         Err(EndpointError::AMBIGUOUS_SCOPE)
     ));
     let mut stale = right.clone();
-    stale.mountinfo_sha256 = format!("sha256:{}", "0".repeat(64));
+    stale.mountinfo_sha256 = format!(
+        "sha256:{}",
+        "0".repeat(64)
+    );
     assert!(matches!(
         compare_physical_scope_observations(&left, &stale),
         Err(EndpointError::AMBIGUOUS_SCOPE)

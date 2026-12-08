@@ -287,7 +287,10 @@ mod unix {
 
         #[cfg(target_os = "linux")]
         {
-            let path = CString::new(format!("/proc/self/fd/{}", file.as_raw_fd()))
+            let path = CString::new(format!(
+                "/proc/self/fd/{}",
+                file.as_raw_fd()
+            ))
                 .map_err(|_| ScanError::UNSUPPORTED_ENTRY)?;
             // The live O_PATH descriptor pins a verified regular inode. This kernel
             // procfs reference intentionally follows that descriptor, not a source name.
@@ -651,7 +654,10 @@ mod unix {
             let mut bytes = Vec::new();
             readable.read_to_end(&mut bytes).unwrap();
 
-            assert_eq!(bytes, b"verified content");
+            assert_eq!(
+                bytes,
+                b"verified content"
+            );
         }
 
         #[test]

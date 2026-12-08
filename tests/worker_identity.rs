@@ -130,7 +130,10 @@ fn live_worker_is_killed_only_for_matching_recorded_scope() {
     foreign.cgroup_namespace_inode = foreign.cgroup_namespace_inode.saturating_add(1);
     assert!(quiesce_recorded_worker(&foreign, &StageGuard::default()).is_err());
     foreign = identity.clone();
-    foreign.host_id = format!("sha256:{}", "0".repeat(64));
+    foreign.host_id = format!(
+        "sha256:{}",
+        "0".repeat(64)
+    );
     foreign.boot_id = "00000000-0000-0000-0000-000000000000".into();
     assert!(quiesce_recorded_worker(&foreign, &StageGuard::default()).is_err());
     assert!(path.exists());

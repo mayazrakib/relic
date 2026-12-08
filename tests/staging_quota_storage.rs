@@ -27,7 +27,11 @@ fn create_binding(
     endpoint: &LocalEndpoint
 ) -> StagingQuotaBinding {
     let identity = endpoint.identity();
-    let storage_identity = format!("unix:{}:{}", identity.device, identity.inode);
+    let storage_identity = format!(
+        "unix:{}:{}",
+        identity.device,
+        identity.inode
+    );
     state
         .bind_capture(&CaptureBinding {
             authority_id: "authority".into(),
@@ -36,7 +40,10 @@ fn create_binding(
             capture_id: "capture".into(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: format!("sha256:{}", "a".repeat(64))
+            source_selection_digest: format!(
+                "sha256:{}",
+                "a".repeat(64)
+            )
         })
         .unwrap();
     state
@@ -54,7 +61,10 @@ fn create_binding(
         object_id: "manifest".into(),
         storage_endpoint_id: "storage".into(),
         storage_identity,
-        volume_identity: format!("unix:{}", identity.device),
+        volume_identity: format!(
+            "unix:{}",
+            identity.device
+        ),
         max_bytes: 1024
     }
 }
@@ -76,15 +86,25 @@ fn rejects_unregistered_nonempty_root_and_preserves_orphan() {
         reserve_owned_staging_quota(&mut state, &endpoint, &binding),
         Err(StateError::EffectConflict)
     ));
-    assert_eq!(fs::read(orphan).unwrap(), b"retained");
-    assert_eq!(state.get_staging_quota_usage().unwrap(), 0);
+    assert_eq!(
+        fs::read(orphan).unwrap(),
+        b"retained"
+    );
+    assert_eq!(
+        state.get_staging_quota_usage().unwrap(),
+        0
+    );
     assert!(!state.is_staging_quota_inventory_complete().unwrap());
     drop(state);
     let mut state = StateStore::open(&temp.path().join("state")).unwrap();
     assert!(!state.is_staging_quota_inventory_complete().unwrap());
     let other = create_endpoint(&temp.path().join("other"));
     let identity = other.identity();
-    let storage_identity = format!("unix:{}:{}", identity.device, identity.inode);
+    let storage_identity = format!(
+        "unix:{}:{}",
+        identity.device,
+        identity.inode
+    );
     state
         .prepare_payload_artifact(&relic::state::PayloadArtifactBinding {
             artifact_id: "payload_other".into(),
@@ -100,7 +120,10 @@ fn rejects_unregistered_nonempty_root_and_preserves_orphan() {
         object_id: "payload_other".into(),
         storage_endpoint_id: "other".into(),
         storage_identity,
-        volume_identity: format!("unix:{}", identity.device),
+        volume_identity: format!(
+            "unix:{}",
+            identity.device
+        ),
         max_bytes: 1024
     };
     assert!(matches!(
@@ -144,5 +167,8 @@ fn empty_root_admits_and_reopened_registered_storage_keeps_charge() {
         reserve_owned_staging_quota(&mut state, &endpoint, &binding).unwrap(),
         record
     );
-    assert_eq!(state.get_staging_quota_usage().unwrap(), 1024);
+    assert_eq!(
+        state.get_staging_quota_usage().unwrap(),
+        1024
+    );
 }

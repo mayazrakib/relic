@@ -16,10 +16,16 @@ fn get_resource() -> GatewayResourceBinding {
 }
 fn get_identity(inode: u64) -> WorkerIdentity {
     WorkerIdentity {
-        host_id: format!("sha256:{}", "a".repeat(64)),
+        host_id: format!(
+            "sha256:{}",
+            "a".repeat(64)
+        ),
         boot_id: "01234567-89ab-cdef-0123-456789abcdef".into(),
         cgroup_namespace_inode: 1,
-        group_path: format!("/scope/worker_{}", "a".repeat(32)),
+        group_path: format!(
+            "/scope/worker_{}",
+            "a".repeat(32)
+        ),
         group_inode: inode,
         parent_path: "/scope".into(),
         parent_inode: 2
@@ -71,12 +77,18 @@ fn verification_attempts_and_worker_scope_are_durable_and_bounded() {
     let first = store
         .start_gateway_verification("admission", 1, 1, 1)
         .unwrap();
-    assert_eq!(first.verify_attempts, 1);
+    assert_eq!(
+        first.verify_attempts,
+        1
+    );
     let identity = get_identity(3);
     let bound = store
         .bind_gateway_verification_worker("admission", 1, 1, 1, 1, &identity)
         .unwrap();
-    assert_eq!(bound.verification_worker_identity.as_ref(), Some(&identity));
+    assert_eq!(
+        bound.verification_worker_identity.as_ref(),
+        Some(&identity)
+    );
     assert_eq!(
         store
             .bind_gateway_verification_worker("admission", 1, 1, 1, 1, &identity)
@@ -104,7 +116,10 @@ fn verification_attempts_and_worker_scope_are_durable_and_bounded() {
     let second = store
         .start_gateway_verification("admission", 1, 1, 1)
         .unwrap();
-    assert_eq!(second.verify_attempts, 2);
+    assert_eq!(
+        second.verify_attempts,
+        2
+    );
     assert!(second.verification_worker_identity.is_none());
     assert!(
         store
@@ -162,7 +177,10 @@ fn scratch_reservation_is_fixed_bound_and_retained() {
         .unwrap();
     drop(store);
     let store = StateStore::open(&path).unwrap();
-    assert_eq!(store.get_staging_quota_usage().unwrap(), SCRATCH);
+    assert_eq!(
+        store.get_staging_quota_usage().unwrap(),
+        SCRATCH
+    );
     assert_eq!(
         store
             .get_staging_quota("gateway_scratch", "resource")
@@ -187,7 +205,10 @@ fn schema_ten_bound_scratch_closes_inventory_until_trusted_inventory() {
             capture_id: "capture".into(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: format!("sha256:{}", "a".repeat(64))
+            source_selection_digest: format!(
+                "sha256:{}",
+                "a".repeat(64)
+            )
         })
         .unwrap();
     store
@@ -261,5 +282,8 @@ fn schema_ten_bound_scratch_closes_inventory_until_trusted_inventory() {
         )
         .unwrap();
     store.mark_staging_quota_inventory_complete().unwrap();
-    assert_eq!(store.get_staging_quota_usage().unwrap(), SCRATCH + 99);
+    assert_eq!(
+        store.get_staging_quota_usage().unwrap(),
+        SCRATCH + 99
+    );
 }

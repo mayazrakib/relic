@@ -90,11 +90,17 @@ fn contains_child_below_the_verified_parent_and_closes_secret_input() {
         &StageGuard::default()
     )
     .unwrap();
-    assert_eq!(output.stdout, b"verified");
+    assert_eq!(
+        output.stdout,
+        b"verified"
+    );
     assert!(
         output.memory_peak_bytes > 0 && output.memory_peak_bytes <= get_limits().memory_max_bytes
     );
-    assert_eq!(output.memory_limit_events, 0);
+    assert_eq!(
+        output.memory_limit_events,
+        0
+    );
 }
 
 #[test]
@@ -216,7 +222,10 @@ fn denies_cgroup_escape_network_namespace_and_ungranted_file_access() {
             get_limits(),
             &StageGuard::default()
         ).unwrap();
-    assert_eq!(output.stdout, b"restrictions verified\n");
+    assert_eq!(
+        output.stdout,
+        b"restrictions verified\n"
+    );
 }
 
 #[test]
@@ -254,13 +263,19 @@ fn grants_repository_writes_while_preserving_readonly_sources() {
         &StageGuard::default()
     )
     .unwrap();
-    assert_eq!(output.stdout, b"roles verified\n");
+    assert_eq!(
+        output.stdout,
+        b"roles verified\n"
+    );
     assert_eq!(
         fs::read(source.join("selected")).unwrap(),
         b"selected bytes"
     );
     assert!(!source.join("unexpected").exists());
-    assert_eq!(fs::read(repository.join("allowed")).unwrap(), b"allowed");
+    assert_eq!(
+        fs::read(repository.join("allowed")).unwrap(),
+        b"allowed"
+    );
 }
 
 #[test]
@@ -330,7 +345,10 @@ fn retains_recovery_handle_until_worker_termination_is_proved() {
     let Err(WorkerError::OUTCOME_UNKNOWN(mut stop)) = result else {
         panic!("expected uncertain termination");
     };
-    assert_eq!(stop.reason, WorkerStopReason::UNREAPED);
+    assert_eq!(
+        stop.reason,
+        WorkerStopReason::UNREAPED
+    );
     let mut pending = stop
         .recovery
         .take()

@@ -42,20 +42,50 @@ impl fmt::Display for SpoolError {
         formatter: &mut fmt::Formatter<'_>
     ) -> fmt::Result {
         match self {
-            Self::INVALID_LIMITS => write!(formatter, "invalid spool limits"),
+            Self::INVALID_LIMITS => write!(
+                formatter,
+                "invalid spool limits"
+            ),
             Self::INSECURE_DIRECTORY => write!(
                 formatter,
                 "spool directory is not private and owner controlled"
             ),
-            Self::ENTRY_LIMIT => write!(formatter, "manifest entry limit reached"),
-            Self::FRAME_LIMIT => write!(formatter, "manifest frame limit reached"),
-            Self::DUPLICATE => write!(formatter, "duplicate manifest path"),
-            Self::POISONED => write!(formatter, "spool failed and must be discarded"),
-            Self::IO(error) => write!(formatter, "spool I/O: {error}"),
-            Self::DATABASE(error) => write!(formatter, "spool database: {error}"),
-            Self::JSON(error) => write!(formatter, "spool encoding: {error}"),
-            Self::MANIFEST(error) => write!(formatter, "spool manifest: {error}"),
-            Self::RESOURCE(error) => write!(formatter, "spool resource guard: {error}")
+            Self::ENTRY_LIMIT => write!(
+                formatter,
+                "manifest entry limit reached"
+            ),
+            Self::FRAME_LIMIT => write!(
+                formatter,
+                "manifest frame limit reached"
+            ),
+            Self::DUPLICATE => write!(
+                formatter,
+                "duplicate manifest path"
+            ),
+            Self::POISONED => write!(
+                formatter,
+                "spool failed and must be discarded"
+            ),
+            Self::IO(error) => write!(
+                formatter,
+                "spool I/O: {error}"
+            ),
+            Self::DATABASE(error) => write!(
+                formatter,
+                "spool database: {error}"
+            ),
+            Self::JSON(error) => write!(
+                formatter,
+                "spool encoding: {error}"
+            ),
+            Self::MANIFEST(error) => write!(
+                formatter,
+                "spool manifest: {error}"
+            ),
+            Self::RESOURCE(error) => write!(
+                formatter,
+                "spool resource guard: {error}"
+            )
         }
     }
 }

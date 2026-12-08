@@ -73,7 +73,10 @@ fn binding() -> CaptureBinding {
         capture_id: "capture_1".into(),
         source_view_id: "view_1".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: format!("sha256:{}", "a".repeat(64))
+        source_selection_digest: format!(
+            "sha256:{}",
+            "a".repeat(64)
+        )
     }
 }
 
@@ -217,11 +220,26 @@ fn recovers_empty_small_and_multirecord_payloads_with_bounded_chunks() {
             &mut recovery
         )
         .unwrap();
-        assert_eq!(summary.payload_bytes, length as u64);
-        assert_eq!(summary.entry_count, 1);
-        assert_eq!(summary.file_count, 1);
-        assert_eq!(recovery.files, vec![bytes]);
-        assert_eq!(recovery.entries.len(), 1);
+        assert_eq!(
+            summary.payload_bytes,
+            length as u64
+        );
+        assert_eq!(
+            summary.entry_count,
+            1
+        );
+        assert_eq!(
+            summary.file_count,
+            1
+        );
+        assert_eq!(
+            recovery.files,
+            vec![bytes]
+        );
+        assert_eq!(
+            recovery.entries.len(),
+            1
+        );
         assert!(recovery.max_chunk_bytes <= 65_536);
         assert!(!ciphertext.windows(12).any(|bytes| bytes == b"private_file"));
     }
@@ -564,7 +582,10 @@ fn does_not_accept_provisional_payload_without_final_authentication() {
         )
         .is_err()
     );
-    assert_eq!(recovery.files, vec![b"provisional bytes".to_vec()]);
+    assert_eq!(
+        recovery.files,
+        vec![b"provisional bytes".to_vec()]
+    );
 }
 
 #[test]
@@ -795,9 +816,18 @@ mod unix {
                 .unwrap(),
             entry_count: count
         };
-        assert_eq!(count, 4);
-        assert_eq!(result.summary.file_count, 2);
-        assert_eq!(result.summary.payload_bytes, original.len() as u64);
+        assert_eq!(
+            count,
+            4
+        );
+        assert_eq!(
+            result.summary.file_count,
+            2
+        );
+        assert_eq!(
+            result.summary.payload_bytes,
+            original.len() as u64
+        );
         drop(result);
         drop(endpoint);
         fs::remove_dir_all(&source).unwrap();
@@ -816,7 +846,10 @@ mod unix {
             &expected
         )
         .unwrap();
-        assert_eq!(verified.payload_bytes, original.len() as u64);
+        assert_eq!(
+            verified.payload_bytes,
+            original.len() as u64
+        );
         let mut recovery = Recovery::default();
         visit_payload(
             File::open(&artifact_path).unwrap(),
@@ -873,7 +906,10 @@ mod unix {
             fs::read(restored.join("docs/private_data")).unwrap(),
             original
         );
-        assert_eq!(fs::metadata(restored.join("empty")).unwrap().len(), 0);
+        assert_eq!(
+            fs::metadata(restored.join("empty")).unwrap().len(),
+            0
+        );
         assert_eq!(
             state
                 .get_capture(&binding.capture_id)
@@ -887,7 +923,10 @@ mod unix {
         drop(verified_sorter);
         drop(reservation);
         drop(job);
-        assert_eq!(pool.usage().unwrap(), (Demand::default(), 0));
+        assert_eq!(
+            pool.usage().unwrap(),
+            (Demand::default(), 0)
+        );
     }
 
     #[test]

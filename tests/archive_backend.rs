@@ -117,16 +117,28 @@ fn admits_exact_budget_and_rejects_excess_before_native_write() {
             chunks
         )
         .unwrap();
-    assert_eq!(backend.get_written_bytes(), 5);
+    assert_eq!(
+        backend.get_written_bytes(),
+        5
+    );
     assert!(
         backend
             .write_bytes(FileType::Pack, &Id::default(), false, vec![1].into())
             .is_err()
     );
-    assert_eq!(inner.writes.load(Ordering::Acquire), 1);
-    assert_eq!(backend.get_written_bytes(), 5);
+    assert_eq!(
+        inner.writes.load(Ordering::Acquire),
+        1
+    );
+    assert_eq!(
+        backend.get_written_bytes(),
+        5
+    );
     assert!(backend.create().is_err());
-    assert_eq!(inner.creates.load(Ordering::Acquire), 1);
+    assert_eq!(
+        inner.creates.load(Ordering::Acquire),
+        1
+    );
 }
 
 #[test]
@@ -152,7 +164,10 @@ fn failed_native_write_stays_charged_and_blocks_later_mutations() {
         )
         .unwrap_err();
     assert!(!error.to_string().contains("secret backend detail"));
-    assert_eq!(backend.get_written_bytes(), 3);
+    assert_eq!(
+        backend.get_written_bytes(),
+        3
+    );
     inner.should_fail.store(
         false,
         Ordering::Release
@@ -163,7 +178,10 @@ fn failed_native_write_stays_charged_and_blocks_later_mutations() {
             .is_err()
     );
     assert!(backend.create().is_err());
-    assert_eq!(inner.writes.load(Ordering::Acquire), 1);
+    assert_eq!(
+        inner.writes.load(Ordering::Acquire),
+        1
+    );
     assert_eq!(
         backend.read_full(FileType::Pack, &Id::default()).unwrap(),
         Bytes::from_static(b"readable")
@@ -192,10 +210,22 @@ fn readonly_backend_never_delegates_mutation_or_warmup() {
             .is_err()
     );
     assert!(backend.warm_up(FileType::Pack, &Id::default()).is_err());
-    assert_eq!(inner.creates.load(Ordering::Acquire), 0);
-    assert_eq!(inner.writes.load(Ordering::Acquire), 0);
-    assert_eq!(inner.removes.load(Ordering::Acquire), 0);
-    assert_eq!(backend.get_written_bytes(), 0);
+    assert_eq!(
+        inner.creates.load(Ordering::Acquire),
+        0
+    );
+    assert_eq!(
+        inner.writes.load(Ordering::Acquire),
+        0
+    );
+    assert_eq!(
+        inner.removes.load(Ordering::Acquire),
+        0
+    );
+    assert_eq!(
+        backend.get_written_bytes(),
+        0
+    );
 }
 
 #[test]
@@ -231,9 +261,18 @@ fn parallel_writers_never_exceed_budget() {
         .map(|worker| worker.join().unwrap())
         .filter(|success| *success)
         .count();
-    assert_eq!(accepted, 8);
-    assert_eq!(backend.get_written_bytes(), 8);
-    assert_eq!(inner.writes.load(Ordering::Acquire), 8);
+    assert_eq!(
+        accepted,
+        8
+    );
+    assert_eq!(
+        backend.get_written_bytes(),
+        8
+    );
+    assert_eq!(
+        inner.writes.load(Ordering::Acquire),
+        8
+    );
 }
 
 #[test]
@@ -275,5 +314,8 @@ fn rejects_invalid_limits_and_bounds_write_count() {
             )
             .is_err()
     );
-    assert_eq!(inner.writes.load(Ordering::Acquire), 10_000);
+    assert_eq!(
+        inner.writes.load(Ordering::Acquire),
+        10_000
+    );
 }

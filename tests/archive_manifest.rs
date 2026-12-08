@@ -46,7 +46,10 @@ fn get_binding() -> CaptureBinding {
         capture_id: "capture_1".into(),
         source_view_id: "view_1".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: format!("sha256:{}", "a".repeat(64))
+        source_selection_digest: format!(
+            "sha256:{}",
+            "a".repeat(64)
+        )
     }
 }
 
@@ -310,8 +313,14 @@ fn verifies_complete_frozen_archive_and_multirecord_file_content() {
         &snapshot,
         &expected
     ).unwrap();
-    assert_eq!(report.manifest, expected);
-    assert_eq!(report.file_count, 3);
+    assert_eq!(
+        report.manifest,
+        expected
+    );
+    assert_eq!(
+        report.file_count,
+        3
+    );
     assert_eq!(
         report.payload_bytes,
         medium.len() as u64 + b"expected archive contents\n".len() as u64
@@ -648,7 +657,10 @@ fn rejects_native_nodes_with_inconsistent_declared_and_stored_sizes() {
         let node = repository
             .node_from_snapshot_and_path(&snapshot, "sources/documents/data.txt")
             .unwrap();
-        assert_eq!(node.meta.size, declared_bytes);
+        assert_eq!(
+            node.meta.size,
+            declared_bytes
+        );
         let file = repository.open_file(&node).unwrap();
         assert_eq!(
             repository.read_file_at(&file, 0, 100).unwrap().as_ref(),

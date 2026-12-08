@@ -223,11 +223,23 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         &guard
     )
     .unwrap();
-    assert_eq!(count, 2);
+    assert_eq!(
+        count,
+        2
+    );
     let captured = capture.finish().unwrap();
-    assert_eq!(captured.summary.entry_count, 2);
-    assert_eq!(captured.summary.file_count, 1);
-    assert_eq!(captured.summary.payload_bytes, 4);
+    assert_eq!(
+        captured.summary.entry_count,
+        2
+    );
+    assert_eq!(
+        captured.summary.file_count,
+        1
+    );
+    assert_eq!(
+        captured.summary.payload_bytes,
+        4
+    );
     let mut sorter = captured.metadata;
     let payload_stage = captured.destination;
     let expected_checksum = format!(
@@ -241,7 +253,10 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
     sorter
         .visit_sorted(&binding.capture_id, |entry| {
             if entry.kind == "file" {
-                assert_eq!(entry.size_bytes.as_deref(), Some("4"));
+                assert_eq!(
+                    entry.size_bytes.as_deref(),
+                    Some("4")
+                );
                 assert_eq!(
                     entry.content_digest.as_deref(),
                     Some(expected_checksum.as_str())
@@ -287,7 +302,10 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
     let committed = artifacts
         .commit(stage, &mut store, "key_1", &key, &artifact)
         .unwrap();
-    assert_eq!(committed.effect_state, "sealed");
+    assert_eq!(
+        committed.effect_state,
+        "sealed"
+    );
     drop(sorter);
     let mut verifier =
         EncryptedManifestSort::create(
@@ -309,18 +327,36 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             &mut verification
         )
         .unwrap();
-    assert_eq!(committed_payload.effect_state, "sealed");
-    assert_eq!(committed_payload.file_count.as_deref(), Some("1"));
-    assert_eq!(committed_payload.payload_bytes.as_deref(), Some("4"));
+    assert_eq!(
+        committed_payload.effect_state,
+        "sealed"
+    );
+    assert_eq!(
+        committed_payload.file_count.as_deref(),
+        Some("1")
+    );
+    assert_eq!(
+        committed_payload.payload_bytes.as_deref(),
+        Some("4")
+    );
     drop(verifier);
     let capture = store.get_capture(&binding.capture_id).unwrap().unwrap();
     assert_eq!(
         capture.manifest_digest.as_deref(),
         Some(artifact.digest.as_str())
     );
-    assert_eq!(capture.manifest_entry_count.as_deref(), Some("2"));
-    assert_eq!(capture.manifest_artifact_id.as_deref(), Some("artifact_1"));
-    assert_eq!(capture.payload_artifact_id.as_deref(), Some("payload_1"));
+    assert_eq!(
+        capture.manifest_entry_count.as_deref(),
+        Some("2")
+    );
+    assert_eq!(
+        capture.manifest_artifact_id.as_deref(),
+        Some("artifact_1")
+    );
+    assert_eq!(
+        capture.payload_artifact_id.as_deref(),
+        Some("payload_1")
+    );
     drop(artifacts);
     drop(store);
     let metadata = fs::metadata(&artifact_directory).unwrap();
@@ -347,7 +383,10 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             &guard
         )
         .unwrap();
-    assert_eq!(reconciled, committed);
+    assert_eq!(
+        reconciled,
+        committed
+    );
     let mut verifier =
         EncryptedManifestSort::create(
             &runs,
@@ -364,19 +403,34 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
     let reconciled_payload = reopened_artifacts
         .reconcile_payload(&mut reopened_state, "payload_1", &mut verification, &guard)
         .unwrap();
-    assert_eq!(reconciled_payload, committed_payload);
+    assert_eq!(
+        reconciled_payload,
+        committed_payload
+    );
     drop(verifier);
     let capture = reopened_state
         .get_capture(&binding.capture_id)
         .unwrap()
         .unwrap();
-    assert_eq!(capture.manifest_artifact_id.as_deref(), Some("artifact_1"));
-    assert_eq!(capture.payload_artifact_id.as_deref(), Some("payload_1"));
+    assert_eq!(
+        capture.manifest_artifact_id.as_deref(),
+        Some("artifact_1")
+    );
+    assert_eq!(
+        capture.payload_artifact_id.as_deref(),
+        Some("payload_1")
+    );
     drop(reopened_state);
     drop(reopened_artifacts);
     drop(endpoint);
     drop(job);
-    assert_eq!(pool.usage().unwrap().0.jobs, 1);
+    assert_eq!(
+        pool.usage().unwrap().0.jobs,
+        1
+    );
     drop(stage_reservation);
-    assert_eq!(pool.usage().unwrap().0, Demand::default());
+    assert_eq!(
+        pool.usage().unwrap().0,
+        Demand::default()
+    );
 }

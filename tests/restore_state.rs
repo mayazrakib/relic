@@ -4,7 +4,10 @@ use relic::state::{
 };
 
 fn get_digest(value: char) -> String {
-    format!("sha256:{}", value.to_string().repeat(64))
+    format!(
+        "sha256:{}",
+        value.to_string().repeat(64)
+    )
 }
 
 fn bind() -> RestoreBinding {
@@ -79,8 +82,14 @@ fn persists_reservations_and_guarded_transitions() {
     ));
     prepare_source(&mut store);
     let intent = store.prepare_restore(&bind()).unwrap();
-    assert_eq!(intent.effect_state, "prepared");
-    assert_eq!(store.prepare_restore(&bind()).unwrap(), intent);
+    assert_eq!(
+        intent.effect_state,
+        "prepared"
+    );
+    assert_eq!(
+        store.prepare_restore(&bind()).unwrap(),
+        intent
+    );
     let mut changed = bind();
     changed.target_identity = "unix:3:4".into();
     assert!(matches!(
@@ -98,7 +107,10 @@ fn persists_reservations_and_guarded_transitions() {
         store.prepare_restore(&other),
         Err(StateError::EffectConflict)
     ));
-    assert_eq!(store.list_pending_restores("", 1).unwrap().len(), 1);
+    assert_eq!(
+        store.list_pending_restores("", 1).unwrap().len(),
+        1
+    );
     store.mark_restore_staging(
         "restore1",
         "unix:1:3"
@@ -134,9 +146,18 @@ fn persists_reservations_and_guarded_transitions() {
     drop(store);
     let reopened = StateStore::open(&path).unwrap();
     let record = reopened.get_restore("restore1").unwrap().unwrap();
-    assert_eq!(record.effect_state, "published");
-    assert_eq!(record.staging_identity.as_deref(), Some("unix:1:3"));
-    assert_eq!(record.payload_bytes, "42");
+    assert_eq!(
+        record.effect_state,
+        "published"
+    );
+    assert_eq!(
+        record.staging_identity.as_deref(),
+        Some("unix:1:3")
+    );
+    assert_eq!(
+        record.payload_bytes,
+        "42"
+    );
     assert!(reopened.list_pending_restores("", 10).unwrap().is_empty());
 }
 
@@ -165,7 +186,10 @@ fn validates_names_and_releases_abandoned_reservations() {
         "unix:1:3"
     ).unwrap();
     let abandoned = store.abandon_restore("restore1").unwrap();
-    assert_eq!(abandoned.staging_identity.as_deref(), Some("unix:1:3"));
+    assert_eq!(
+        abandoned.staging_identity.as_deref(),
+        Some("unix:1:3")
+    );
     assert!(matches!(
         store.prepare_restore(&bind()),
         Err(StateError::EffectConflict)

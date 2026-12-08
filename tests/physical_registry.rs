@@ -209,7 +209,10 @@ fn read_only_checks_require_registration_and_preserve_registry() {
             |row| Ok((row.get(0)?, row.get(1)?))
         )
         .unwrap();
-    assert_eq!(before, after);
+    assert_eq!(
+        before,
+        after
+    );
     db.execute(
         "UPDATE physical_registry_meta SET inventory_complete=0",
         []
@@ -553,7 +556,10 @@ fn legacy_inventory_requires_coverage_of_all_existing_owned_roots() {
             capture_id: "capture".into(),
             source_view_id: "view".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: format!("sha256:{}", "a".repeat(64))
+            source_selection_digest: format!(
+                "sha256:{}",
+                "a".repeat(64)
+            )
         })
         .unwrap();
     state

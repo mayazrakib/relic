@@ -4,7 +4,10 @@ use relic::state::{
 };
 
 fn get_digest(value: char) -> String {
-    format!("sha256:{}", value.to_string().repeat(64))
+    format!(
+        "sha256:{}",
+        value.to_string().repeat(64)
+    )
 }
 
 fn get_capture() -> CaptureBinding {
@@ -156,7 +159,10 @@ fn refuses_missing_database_or_sidecars_without_creating_files() {
         ).unwrap();
     }
     assert!(StateStore::open_readonly(&state).is_err());
-    assert_eq!(std::fs::read_dir(&state).unwrap().count(), 0);
+    assert_eq!(
+        std::fs::read_dir(&state).unwrap().count(),
+        0
+    );
     let closed = directory.path().join("closed");
     drop(StateStore::open(&closed).unwrap());
     let wal = closed.join("state.sqlite3-wal");
@@ -184,7 +190,10 @@ fn refuses_old_schema_without_migration() {
     let version: u32 = connection
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!(version, 5);
+    assert_eq!(
+        version,
+        5
+    );
     drop(writer);
 }
 

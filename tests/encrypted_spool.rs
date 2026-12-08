@@ -62,9 +62,15 @@ fn round_trip_and_unique_nonces() {
         &bytes,
         &key
     );
-    assert_ne!(&first[8..24], &second[8..24]);
+    assert_ne!(
+        &first[8..24],
+        &second[8..24]
+    );
     assert!(!first.windows(64).any(|window| window == &bytes[..64]));
-    assert_eq!(decrypt(&first, &key, b"job-1/manifest").unwrap(), bytes);
+    assert_eq!(
+        decrypt(&first, &key, b"job-1/manifest").unwrap(),
+        bytes
+    );
     let empty = encrypt(
         b"",
         &key
@@ -170,7 +176,10 @@ fn streaming_writer_round_trips_and_requires_finish() {
 
     writer.flush().unwrap();
     let encrypted = writer.finish().unwrap();
-    assert_eq!(decrypt(&encrypted, &key, b"job-1/manifest").unwrap(), bytes);
+    assert_eq!(
+        decrypt(&encrypted, &key, b"job-1/manifest").unwrap(),
+        bytes
+    );
     let mut unfinished = Vec::new();
     {
         let mut writer = EncryptedSpoolWriter::new(
@@ -263,7 +272,10 @@ fn streaming_reader_authenticates_final_before_eof() {
         restored.extend_from_slice(&buffer[..count]);
     }
 
-    assert_eq!(restored, bytes);
+    assert_eq!(
+        restored,
+        bytes
+    );
     reader.finish().unwrap();
     let mut partial = EncryptedSpoolReader::new(
         Cursor::new(&encrypted),
@@ -294,7 +306,10 @@ fn streaming_reader_poisoned_on_missing_or_corrupt_final() {
     .unwrap();
     let mut output = Vec::new();
     assert!(truncated.read_to_end(&mut output).is_err());
-    assert_eq!(output, b"authenticated chunk");
+    assert_eq!(
+        output,
+        b"authenticated chunk"
+    );
     assert!(truncated.read(&mut [0_u8; 1]).is_err());
     assert!(matches!(truncated.finish(), Err(SpoolError::POISONED)));
     let mut changed = encrypted.clone();

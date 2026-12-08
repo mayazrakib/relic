@@ -153,7 +153,10 @@ fn extracted_contracts_match_the_authoritative_specification() {
         .into_iter()
         .map(parse_json)
         .collect();
-    assert_eq!(schemas, artifacts);
+    assert_eq!(
+        schemas,
+        artifacts
+    );
     let vector_section = specification
         .split("### 20.9. Executable Contract Vectors")
         .nth(1)
@@ -180,7 +183,10 @@ fn extracted_contracts_match_the_authoritative_specification() {
     .into_iter()
     .map(parse_json)
     .collect::<Vec<_>>();
-    assert_eq!(vectors, expected);
+    assert_eq!(
+        vectors,
+        expected
+    );
 }
 
 #[test]
@@ -218,7 +224,10 @@ fn authoring_example_and_rejections() {
     ] {
         let mut invalid = job.clone();
         invalid[field] = value;
-        assert!(!validate(reference, &invalid), "accepted {field}");
+        assert!(
+            !validate(reference, &invalid),
+            "accepted {field}"
+        );
         assert!(relic::contracts::validate_job(&invalid).is_err());
     }
 }
@@ -263,10 +272,16 @@ fn golden_digest_vectors() {
         )
     ] {
         let values = [parse_json(header), parse_json(entry)];
-        assert_eq!(calculate_digest(domain, &values, true), expected);
+        assert_eq!(
+            calculate_digest(domain, &values, true),
+            expected
+        );
         let mut changed = values.clone();
         changed[1]["kind"] = json!("changed");
-        assert_ne!(calculate_digest(domain, &changed, true), expected);
+        assert_ne!(
+            calculate_digest(domain, &changed, true),
+            expected
+        );
     }
 }
 
@@ -306,14 +321,20 @@ fn receipt_checkpoint_and_manifest_bindings() {
     ] {
         let mut changed = checkpoint.clone();
         changed[field] = json!("changed");
-        assert!(!has_matching_binding(&changed), "accepted changed {field}");
+        assert!(
+            !has_matching_binding(&changed),
+            "accepted changed {field}"
+        );
         assert!(relic::contracts::validate_record(&changed).is_err());
     }
 
     for offset in ["18446744073709551616", "01", "-1", ""] {
         let mut changed = checkpoint.clone();
         changed["offset_bytes"] = json!(offset);
-        assert!(!has_valid_offset(&changed), "accepted offset {offset}");
+        assert!(
+            !has_valid_offset(&changed),
+            "accepted offset {offset}"
+        );
         assert!(relic::contracts::validate_record(&changed).is_err());
     }
 

@@ -26,8 +26,14 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
         ))
         .unwrap();
     let intent = store.prepare_gateway_layout("resource").unwrap();
-    assert_eq!(intent.effect_state, "prepared");
-    assert_eq!(store.prepare_gateway_layout("resource").unwrap(), intent);
+    assert_eq!(
+        intent.effect_state,
+        "prepared"
+    );
+    assert_eq!(
+        store.prepare_gateway_layout("resource").unwrap(),
+        intent
+    );
     assert!(store.bind_gateway_scratch("resource", "unix:1:12").is_err());
     assert!(store.bind_gateway_owner("resource", "unix:2:11").is_err());
     assert!(store.bind_gateway_owner("resource", "unix:1:10").is_err());
@@ -56,8 +62,14 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
     let started = store
         .start_gateway_initialization("resource", 1, 1)
         .unwrap();
-    assert_eq!(started.initialization_attempts, 1);
-    assert_eq!(started.initialization_epoch, Some(1));
+    assert_eq!(
+        started.initialization_attempts,
+        1
+    );
+    assert_eq!(
+        started.initialization_epoch,
+        Some(1)
+    );
     let unknown = store
         .mark_gateway_initialization_unknown("resource", 1, 1)
         .unwrap();
@@ -91,9 +103,15 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
     let result = store
         .complete_gateway_initialization("resource", 1, 1, &"a".repeat(64))
         .unwrap();
-    assert_eq!(result.effect_state, "initialized");
+    assert_eq!(
+        result.effect_state,
+        "initialized"
+    );
     let resource = store.get_gateway_resource("resource").unwrap().unwrap();
-    assert_eq!(resource.effect_state, "ready");
+    assert_eq!(
+        resource.effect_state,
+        "ready"
+    );
     assert_eq!(
         resource.repository_id.as_deref(),
         Some("a".repeat(64).as_str())
@@ -112,7 +130,10 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
         store.bind_gateway_owner("resource", "unix:1:11").unwrap(),
         result
     );
-    assert_eq!(store.seal_gateway_layout("resource").unwrap(), result);
+    assert_eq!(
+        store.seal_gateway_layout("resource").unwrap(),
+        result
+    );
 }
 
 #[test]
@@ -193,20 +214,32 @@ fn create_ready_layout(
         .unwrap();
     store.prepare_gateway_layout(id).unwrap();
     store
-        .bind_gateway_owner(id, &format!("unix:1:{}", inode + 1))
+        .bind_gateway_owner(id, &format!(
+            "unix:1:{}",
+            inode + 1
+        ))
         .unwrap();
     store
-        .bind_gateway_scratch(id, &format!("unix:1:{}", inode + 2))
+        .bind_gateway_scratch(id, &format!(
+            "unix:1:{}",
+            inode + 2
+        ))
         .unwrap();
     store.seal_gateway_layout(id).unwrap();
 }
 
 fn get_worker_identity() -> relic::worker_identity::WorkerIdentity {
     relic::worker_identity::WorkerIdentity {
-        host_id: format!("sha256:{}", "a".repeat(64)),
+        host_id: format!(
+            "sha256:{}",
+            "a".repeat(64)
+        ),
         boot_id: "01234567-89ab-cdef-0123-456789abcdef".into(),
         cgroup_namespace_inode: 123,
-        group_path: format!("/scope/worker_{}", "a".repeat(32)),
+        group_path: format!(
+            "/scope/worker_{}",
+            "a".repeat(32)
+        ),
         group_inode: 456,
         parent_path: "/scope".into(),
         parent_inode: 789
@@ -240,8 +273,14 @@ fn initializer_scope_binding_is_immutable_and_survives_reopen() {
     let record = store
         .bind_gateway_initialization_worker("resource", 1, 1, &identity)
         .unwrap();
-    assert_eq!(record.launch_protocol, 1);
-    assert_eq!(record.containment.as_ref(), Some(&identity));
+    assert_eq!(
+        record.launch_protocol,
+        1
+    );
+    assert_eq!(
+        record.containment.as_ref(),
+        Some(&identity)
+    );
     assert_eq!(
         store
             .bind_gateway_initialization_worker("resource", 1, 1, &identity)
@@ -304,7 +343,10 @@ fn revoking_unbound_initialization_prevents_late_before_fork_binding() {
     let revoked = store
         .revoke_unbound_gateway_initialization("resource", 1, 1)
         .unwrap();
-    assert_eq!(revoked.effect_state, "unknown");
+    assert_eq!(
+        revoked.effect_state,
+        "unknown"
+    );
     assert!(revoked.containment.is_none());
     assert!(
         store
@@ -353,9 +395,15 @@ fn completion_preserves_blocked_resource_until_new_fence() {
     let layout = store
         .complete_gateway_initialization("resource", 1, 1, &repository_id)
         .unwrap();
-    assert_eq!(layout.effect_state, "initialized");
+    assert_eq!(
+        layout.effect_state,
+        "initialized"
+    );
     let blocked = store.get_gateway_resource("resource").unwrap().unwrap();
-    assert_eq!(blocked.effect_state, "blocked");
+    assert_eq!(
+        blocked.effect_state,
+        "blocked"
+    );
     assert_eq!(
         blocked.repository_id.as_deref(),
         Some(repository_id.as_str())
@@ -368,7 +416,16 @@ fn completion_preserves_blocked_resource_until_new_fence() {
         2,
         2
     ).unwrap();
-    assert_eq!(ready.effect_state, "ready");
-    assert_eq!((ready.receiver_epoch, ready.fence_generation), (2, 2));
-    assert_eq!(ready.repository_id.as_deref(), Some(repository_id.as_str()));
+    assert_eq!(
+        ready.effect_state,
+        "ready"
+    );
+    assert_eq!(
+        (ready.receiver_epoch, ready.fence_generation),
+        (2, 2)
+    );
+    assert_eq!(
+        ready.repository_id.as_deref(),
+        Some(repository_id.as_str())
+    );
 }

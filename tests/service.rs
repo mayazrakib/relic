@@ -48,7 +48,10 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     )
     .await
     .unwrap();
-    assert_eq!(status["result"]["ready"], false);
+    assert_eq!(
+        status["result"]["ready"],
+        false
+    );
     relic::contracts::validate_response(&status).unwrap();
     let job = get_job();
     let create = get_request(
@@ -59,9 +62,15 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
         &path,
         create.clone()
     ).await.unwrap();
-    assert_eq!(first["result"]["job_id"], "job_1");
+    assert_eq!(
+        first["result"]["job_id"],
+        "job_1"
+    );
     relic::contracts::validate_response(&first).unwrap();
-    assert_eq!(request(&path, create).await.unwrap(), first);
+    assert_eq!(
+        request(&path, create).await.unwrap(),
+        first
+    );
     let loaded = request(
         &path,
         get_request(
@@ -71,7 +80,10 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     )
     .await
     .unwrap();
-    assert_eq!(loaded["result"]["job"]["enabled"], false);
+    assert_eq!(
+        loaded["result"]["job"]["enabled"],
+        false
+    );
     relic::contracts::validate_response(&loaded).unwrap();
     let listing = request(
         &path,
@@ -82,7 +94,10 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     )
     .await
     .unwrap();
-    assert_eq!(listing["result"]["items"][0]["id"], "job_1");
+    assert_eq!(
+        listing["result"]["items"][0]["id"],
+        "job_1"
+    );
     relic::contracts::validate_response(&listing).unwrap();
     let mut enabled = get_job();
     enabled["enabled"] = json!(true);
@@ -95,8 +110,14 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     )
     .await
     .unwrap();
-    assert_eq!(rejected["error"]["data"]["code"], "UNSUPPORTED_CAPABILITY");
-    assert_eq!(rejected["error"]["code"], -32001);
+    assert_eq!(
+        rejected["error"]["data"]["code"],
+        "UNSUPPORTED_CAPABILITY"
+    );
+    assert_eq!(
+        rejected["error"]["code"],
+        -32001
+    );
     relic::contracts::validate_response(&rejected).unwrap();
     let invalid = request(
         &path,
@@ -121,7 +142,10 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     )
     .await
     .unwrap();
-    assert_eq!(again["result"]["node_id"], status["result"]["node_id"]);
+    assert_eq!(
+        again["result"]["node_id"],
+        status["result"]["node_id"]
+    );
     stop.send(()).unwrap();
     daemon.await.unwrap().unwrap();
     assert!(!path.join("relic.sock").exists());

@@ -167,14 +167,20 @@ async fn main() {
 
     match execute(arguments).await {
         Ok(value) => {
-            println!("{}", value);
+            println!(
+                "{}",
+                value
+            );
 
             if value.get("error").is_some() {
                 std::process::exit(1);
             }
         }
         Err((code, exit_code)) => {
-            eprintln!("{}", json!({"schema_version":1,"error":{"code":code}}));
+            eprintln!(
+                "{}",
+                json!({"schema_version":1,"error":{"code":code}})
+            );
             std::process::exit(exit_code);
         }
     }

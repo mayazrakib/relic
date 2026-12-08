@@ -26,9 +26,18 @@ impl fmt::Display for ManifestError {
         formatter: &mut fmt::Formatter<'_>
     ) -> fmt::Result {
         match self {
-            Self::INVALID(message) => write!(formatter, "invalid manifest: {message}"),
-            Self::IDENTITY(error) => write!(formatter, "manifest framing: {error}"),
-            Self::IO(error) => write!(formatter, "manifest content: {error}")
+            Self::INVALID(message) => write!(
+                formatter,
+                "invalid manifest: {message}"
+            ),
+            Self::IDENTITY(error) => write!(
+                formatter,
+                "manifest framing: {error}"
+            ),
+            Self::IO(error) => write!(
+                formatter,
+                "manifest content: {error}"
+            )
         }
     }
 }

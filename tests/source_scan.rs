@@ -64,7 +64,10 @@ fn scans_unsorted_names_and_hashes_file_bytes() {
         &StageGuard::default()
     )
     .unwrap();
-    assert_eq!(spool.get_entry_count(), 4);
+    assert_eq!(
+        spool.get_entry_count(),
+        4
+    );
     assert!(spool.finish("capture_1").is_ok());
     let mut files = Vec::new();
     spool
@@ -79,7 +82,10 @@ fn scans_unsorted_names_and_hashes_file_bytes() {
         files[0].1.as_deref(),
         Some("sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     );
-    assert_eq!(files[1].0, vec!["el9sYXN0"]);
+    assert_eq!(
+        files[1].0,
+        vec!["el9sYXN0"]
+    );
 }
 
 #[cfg(target_os = "linux")]
@@ -110,7 +116,10 @@ fn preserves_non_utf8_names_on_linux_filesystem() {
             Ok(())
         })
         .unwrap();
-    assert_eq!(files, vec![vec!["_w"]]);
+    assert_eq!(
+        files,
+        vec![vec!["_w"]]
+    );
 }
 
 #[test]
@@ -144,7 +153,10 @@ fn rejects_symlinks_limits_and_cancellation_without_returning_spool() {
             limits,
             &guard
         );
-        assert!(result.is_err(), "accepted {scenario}");
+        assert!(
+            result.is_err(),
+            "accepted {scenario}"
+        );
         if scenario == "link" {
             assert!(matches!(result, Err(ScanError::UNSUPPORTED_ENTRY)));
         }

@@ -31,7 +31,10 @@ impl fmt::Display for ArtifactError {
         &self,
         formatter: &mut fmt::Formatter<'_>
     ) -> fmt::Result {
-        write!(formatter, "manifest artifact: {self:?}")
+        write!(
+            formatter,
+            "manifest artifact: {self:?}"
+        )
     }
 }
 

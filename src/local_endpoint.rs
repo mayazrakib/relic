@@ -942,7 +942,11 @@ mod unix {
             .map(|endpoint| {
                 let identity = endpoint.identity();
                 ScopeEvidence {
-                    domain: format!("local:{}:{}", identity.device, identity.inode),
+                    domain: format!(
+                        "local:{}:{}",
+                        identity.device,
+                        identity.inode
+                    ),
                     components: Vec::new()
                 }
             })
@@ -983,7 +987,10 @@ mod unix {
             };
             *endpoint.names.last_mut().unwrap() =
                 std::ffi::CString::new("different_spelling").unwrap();
-            assert_eq!(super::get_origin(&endpoint, &mounts).unwrap(), before);
+            assert_eq!(
+                super::get_origin(&endpoint, &mounts).unwrap(),
+                before
+            );
         }
 
         #[test]

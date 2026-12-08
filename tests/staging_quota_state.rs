@@ -4,7 +4,10 @@ use relic::staging_quota::{MAX_STAGING_BYTES, MIN_FREE_BYTES, StagingQuotaBindin
 use relic::state::{CaptureBinding, ManifestArtifactBinding, StateError, StateStore};
 
 fn get_digest() -> String {
-    format!("sha256:{}", "a".repeat(64))
+    format!(
+        "sha256:{}",
+        "a".repeat(64)
+    )
 }
 
 fn create_manifest(
@@ -102,14 +105,20 @@ fn reserves_once_and_preserves_abandoned_charge_after_restart() {
         store.reserve_staging_quota(&binding, 4 * MAX_STAGING_BYTES, 4 * MAX_STAGING_BYTES),
         Err(StateError::InventoryRequired)
     ));
-    assert_eq!(store.get_staging_quota_usage().unwrap(), 100);
+    assert_eq!(
+        store.get_staging_quota_usage().unwrap(),
+        100
+    );
     db.execute(
         "UPDATE destination_growth_metadata SET inventory_complete=1",
         []
     )
     .unwrap();
     drop(db);
-    assert_eq!(store.get_staging_quota_usage().unwrap(), 100);
+    assert_eq!(
+        store.get_staging_quota_usage().unwrap(),
+        100
+    );
     let mut changed = binding.clone();
     changed.max_bytes = 101;
     assert!(matches!(
@@ -123,7 +132,10 @@ fn reserves_once_and_preserves_abandoned_charge_after_restart() {
         store.get_staging_quota("manifest", "manifest_a").unwrap(),
         Some(record)
     );
-    assert_eq!(store.get_staging_quota_usage().unwrap(), 100);
+    assert_eq!(
+        store.get_staging_quota_usage().unwrap(),
+        100
+    );
 }
 
 #[test]
@@ -166,7 +178,10 @@ fn aliases_share_volume_free_space_reserve_and_failed_admission_does_not_charge(
         store.reserve_staging_quota(&second, capacity, available),
         Err(StateError::QuotaExceeded)
     ));
-    assert_eq!(store.get_staging_quota_usage().unwrap(), 300 * 1024 * 1024);
+    assert_eq!(
+        store.get_staging_quota_usage().unwrap(),
+        300 * 1024 * 1024
+    );
     assert!(
         store
             .get_staging_quota("manifest", "manifest_b")
@@ -226,8 +241,14 @@ fn separate_connections_cannot_admit_more_than_global_cap() {
         .map(|worker| worker.join().unwrap())
         .filter(|value| *value)
         .count();
-    assert_eq!(successes, 1);
-    assert_eq!(store.get_staging_quota_usage().unwrap(), 700 * 1024 * 1024);
+    assert_eq!(
+        successes,
+        1
+    );
+    assert_eq!(
+        store.get_staging_quota_usage().unwrap(),
+        700 * 1024 * 1024
+    );
 }
 
 #[test]
@@ -364,7 +385,10 @@ fn validates_owner_and_pages_without_unbounded_results() {
         "",
         1
     ).unwrap();
-    assert_eq!(first[0].binding.object_id, "manifest_a");
+    assert_eq!(
+        first[0].binding.object_id,
+        "manifest_a"
+    );
     assert_eq!(
         store
             .list_staging_quota("manifest", "manifest_a", 1)
@@ -436,7 +460,10 @@ fn staging_admission_counts_destination_growth_on_a_different_observed_device() 
         store.reserve_staging_quota(&binding, 4 * MAX_STAGING_BYTES, MIN_FREE_BYTES + 227),
         Err(StateError::QuotaExceeded)
     ));
-    assert_eq!(store.get_staging_quota_usage().unwrap(), 0);
+    assert_eq!(
+        store.get_staging_quota_usage().unwrap(),
+        0
+    );
     store
         .reserve_staging_quota(
             &binding,
@@ -444,6 +471,12 @@ fn staging_admission_counts_destination_growth_on_a_different_observed_device() 
             MIN_FREE_BYTES + 228
         )
         .unwrap();
-    assert_eq!(store.get_staging_quota_usage().unwrap(), 100);
-    assert_eq!(store.get_total_held_destination_growth().unwrap(), 128);
+    assert_eq!(
+        store.get_staging_quota_usage().unwrap(),
+        100
+    );
+    assert_eq!(
+        store.get_total_held_destination_growth().unwrap(),
+        128
+    );
 }

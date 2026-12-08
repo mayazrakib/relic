@@ -29,7 +29,10 @@ fn get_binding() -> CaptureBinding {
         capture_id: "capture_1".into(),
         source_view_id: "view_1".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: format!("sha256:{}", "a".repeat(64))
+        source_selection_digest: format!(
+            "sha256:{}",
+            "a".repeat(64)
+        )
     }
 }
 
@@ -126,8 +129,14 @@ fn yields_hierarchy_and_authenticated_frozen_file() {
     let mut reader = file.open.unwrap().open().unwrap();
     let mut content = Vec::new();
     reader.read_to_end(&mut content).unwrap();
-    assert_eq!(content, b"proof");
-    assert_eq!(source.size().unwrap(), Some(5));
+    assert_eq!(
+        content,
+        b"proof"
+    );
+    assert_eq!(
+        source.size().unwrap(),
+        Some(5)
+    );
 }
 
 #[test]

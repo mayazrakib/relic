@@ -27,7 +27,10 @@ fn artifact(
 }
 
 fn digest(digit: char) -> String {
-    format!("sha256:{}", digit.to_string().repeat(64))
+    format!(
+        "sha256:{}",
+        digit.to_string().repeat(64)
+    )
 }
 
 #[test]
@@ -51,7 +54,10 @@ fn preparation_seal_and_reopen_are_immutable() {
         store.prepare_manifest_artifact(&binding).unwrap().binding,
         binding
     );
-    assert_eq!(store.list_pending_artifacts("", 1).unwrap().len(), 1);
+    assert_eq!(
+        store.list_pending_artifacts("", 1).unwrap().len(),
+        1
+    );
     let mut changed = binding.clone();
     changed.key_ref = "other".into();
     assert!(matches!(
@@ -61,7 +67,10 @@ fn preparation_seal_and_reopen_are_immutable() {
     let sealed = store
         .seal_manifest_artifact("one", &digest('b'), 100, &digest('c'), 5)
         .unwrap();
-    assert_eq!(sealed.effect_state, "sealed");
+    assert_eq!(
+        sealed.effect_state,
+        "sealed"
+    );
     assert_eq!(
         store
             .seal_manifest_artifact("one", &digest('b'), 100, &digest('c'), 5)
@@ -83,12 +92,18 @@ fn preparation_seal_and_reopen_are_immutable() {
         Some(sealed)
     );
     let record = reopened.get_capture("capture_1").unwrap().unwrap();
-    assert_eq!(record.manifest_artifact_id.as_deref(), Some("one"));
+    assert_eq!(
+        record.manifest_artifact_id.as_deref(),
+        Some("one")
+    );
     assert_eq!(
         record.manifest_digest.as_deref(),
         Some(digest('c').as_str())
     );
-    assert_eq!(record.manifest_entry_count.as_deref(), Some("5"));
+    assert_eq!(
+        record.manifest_entry_count.as_deref(),
+        Some("5")
+    );
     assert!(reopened.list_pending_artifacts("", 10).unwrap().is_empty());
 }
 
@@ -155,7 +170,10 @@ fn validates_filename_and_pages_pending() {
         "",
         1
     ).unwrap();
-    assert_eq!(page.len(), 1);
+    assert_eq!(
+        page.len(),
+        1
+    );
     assert_eq!(
         store
             .list_pending_artifacts(&page[0].binding.artifact_id, 1)

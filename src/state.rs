@@ -1841,7 +1841,10 @@ impl StateStore {
             || !valid_identifier_text(&binding.storage_endpoint_id)
             || !valid_identifier_text(&binding.storage_identity)
             || !valid_identifier_text(&binding.repository_key_ref)
-            || binding.relative_name != format!("native_{}", binding.run_id)
+            || binding.relative_name != format!(
+                "native_{}",
+                binding.run_id
+            )
         {
             return Err(StateError::InvalidInput);
         }
@@ -2853,7 +2856,10 @@ fn validate_artifact_binding(binding: &ManifestArtifactBinding) -> Result<(), St
     .any(|value| !valid_identifier_text(value))
         || binding.artifact_id.contains(':')
         || binding.relative_name.len() > 144
-        || binding.relative_name != format!("artifact_{}.sealed", binding.artifact_id)
+        || binding.relative_name != format!(
+            "artifact_{}.sealed",
+            binding.artifact_id
+        )
     {
         return Err(StateError::InvalidInput);
     }
@@ -2872,7 +2878,10 @@ fn validate_payload_binding(binding: &PayloadArtifactBinding) -> Result<(), Stat
     .any(|value| !valid_identifier_text(value))
         || binding.artifact_id.contains(':')
         || binding.relative_name.len() > 143
-        || binding.relative_name != format!("payload_{}.sealed", binding.artifact_id)
+        || binding.relative_name != format!(
+            "payload_{}.sealed",
+            binding.artifact_id
+        )
     {
         return Err(StateError::InvalidInput);
     }
@@ -2945,7 +2954,10 @@ fn check_native_operation(
         let expected = match operation {
             "create" => "create:1".to_owned(),
             "verify" if record.verification_attempts > 0 => {
-                format!("verify:{}", record.verification_attempts)
+                format!(
+                    "verify:{}",
+                    record.verification_attempts
+                )
             }
             _ => return Err(StateError::EffectConflict)
         };

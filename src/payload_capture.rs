@@ -231,7 +231,10 @@ fn check_file(
             path: file.path.clone(),
             kind: "file".to_owned(),
             size_bytes: Some(file.size_bytes.clone()),
-            content_digest: Some(format!("sha256:{}", "0".repeat(64))),
+            content_digest: Some(format!(
+                "sha256:{}",
+                "0".repeat(64)
+            )),
             link_target_base64url: None,
             metadata: Vec::new()
         },

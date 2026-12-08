@@ -181,7 +181,10 @@ impl Fixture {
             capture_id: "capture_1".into(),
             source_view_id: "view_1".into(),
             consistency: "best_effort".into(),
-            source_selection_digest: format!("sha256:{}", "a".repeat(64))
+            source_selection_digest: format!(
+                "sha256:{}",
+                "a".repeat(64)
+            )
         };
         let mut state = StateStore::open(&root.join("state")).unwrap();
         state.bind_capture(&capture).unwrap();
@@ -334,7 +337,10 @@ impl Fixture {
     ) -> Result<DiskArchiveSource, ArchiveDiskError> {
         let runs = self
             .root
-            .join(format!("verify_{}", uuid::Uuid::now_v7().simple()));
+            .join(format!(
+                "verify_{}",
+                uuid::Uuid::now_v7().simple()
+            ));
         create_private_directory(&runs);
         let mut sorter =
             EncryptedManifestSort::create(
@@ -374,7 +380,11 @@ impl Fixture {
             .remove(0);
         self.root
             .join("disk")
-            .join(format!("archive_{}_{}.spool", stage_id, row.file_id))
+            .join(format!(
+                "archive_{}_{}.spool",
+                stage_id,
+                row.file_id
+            ))
     }
 
     fn reopen_source(
@@ -479,8 +489,14 @@ fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
         "stage_1",
         &guard
     ).unwrap();
-    assert_eq!(source.size().unwrap(), Some(fixture.data_bytes + 14));
-    assert_eq!(fixture.pool.usage().unwrap().0.data_bytes, 16 * 1024 * 1024);
+    assert_eq!(
+        source.size().unwrap(),
+        Some(fixture.data_bytes + 14)
+    );
+    assert_eq!(
+        fixture.pool.usage().unwrap().0.data_bytes,
+        16 * 1024 * 1024
+    );
     for path in fs::read_dir(fixture.root.join("disk"))
         .unwrap()
         .map(|entry| entry.unwrap().path())
@@ -505,22 +521,34 @@ fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
         assert!(buffer[..count].iter().all(|byte| *byte == 0x5a));
         total_bytes += count as u64;
     }
-    assert_eq!(total_bytes, fixture.data_bytes);
+    assert_eq!(
+        total_bytes,
+        fixture.data_bytes
+    );
     drop(reader);
     assert!(matches!(
         fixture.reopen_source("stage_1", &guard),
         Err(ArchiveDiskError::BUSY)
     ));
     drop(source);
-    assert_eq!(fixture.pool.usage().unwrap().0.data_bytes, 0);
+    assert_eq!(
+        fixture.pool.usage().unwrap().0.data_bytes,
+        0
+    );
     fs::remove_file(fixture.root.join("artifacts/payload_payload_1.sealed")).unwrap();
     let reopened = fixture.reopen_source(
         "stage_1",
         &guard
     ).unwrap();
-    assert_eq!(reopened.size().unwrap(), Some(fixture.data_bytes + 14));
+    assert_eq!(
+        reopened.size().unwrap(),
+        Some(fixture.data_bytes + 14)
+    );
     drop(reopened);
-    assert_eq!(fixture.pool.usage().unwrap().0.data_bytes, 0);
+    assert_eq!(
+        fixture.pool.usage().unwrap().0.data_bytes,
+        0
+    );
     assert!(fixture.directory.path().exists());
 }
 
@@ -558,11 +586,23 @@ fn bounds_simultaneous_readers_and_retains_job_lease_until_the_last_reader() {
     }
     drop(source);
     drop(fixture.job);
-    assert_eq!(fixture.pool.usage().unwrap().0.jobs, 1);
-    assert_eq!(fixture.pool.usage().unwrap().0.data_bytes, 16 * 1024 * 1024);
+    assert_eq!(
+        fixture.pool.usage().unwrap().0.jobs,
+        1
+    );
+    assert_eq!(
+        fixture.pool.usage().unwrap().0.data_bytes,
+        16 * 1024 * 1024
+    );
     drop(readers);
-    assert_eq!(fixture.pool.usage().unwrap().0.jobs, 0);
-    assert_eq!(fixture.pool.usage().unwrap().0.data_bytes, 0);
+    assert_eq!(
+        fixture.pool.usage().unwrap().0.jobs,
+        0
+    );
+    assert_eq!(
+        fixture.pool.usage().unwrap().0.data_bytes,
+        0
+    );
 }
 
 #[test]
@@ -628,7 +668,10 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                 fs::remove_file(&path).unwrap();
                 let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
                 // SAFETY: name is a valid NUL-terminated fixture path; mode is private.
-                assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+                assert_eq!(
+                    unsafe { libc::mkfifo(name.as_ptr(), 0o600) },
+                    0
+                );
                 assert!(fixture.reopen_source("stage_1", &guard).is_err());
             }
             "moved_container" => {
@@ -672,7 +715,10 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                     let path = fixture
                         .root
                         .join("disk")
-                        .join(format!("archive_stage_1_{}.spool", row.file_id));
+                        .join(format!(
+                            "archive_stage_1_{}.spool",
+                            row.file_id
+                        ));
                     corrupt_final_byte(&path);
                 }
                 let mut saw_failure = false;
@@ -823,7 +869,10 @@ fn prevents_catalog_admission_after_source_corruption_and_quota_failure() {
         );
         assert!(!fixture.root.join("disk/archive_stage_1.catalog").exists());
         assert!(fixture.reconcile_source("stage_1", &guard).is_err());
-        assert_eq!(fixture.pool.usage().unwrap().0.data_bytes, 0);
+        assert_eq!(
+            fixture.pool.usage().unwrap().0.data_bytes,
+            0
+        );
     }
 }
 
@@ -906,8 +955,14 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
         &guard
     )
     .unwrap();
-    assert_eq!(report.file_count, 3);
-    assert_eq!(report.payload_bytes, fixture.data_bytes + 14);
+    assert_eq!(
+        report.file_count,
+        3
+    );
+    assert_eq!(
+        report.payload_bytes,
+        fixture.data_bytes + 14
+    );
     #[cfg(target_os = "linux")]
     {
         use relic::archive_snapshot::{SnapshotError, SnapshotLimits, get_snapshots_checked};
@@ -923,7 +978,10 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
             limits,
             &guard
         ).unwrap();
-        assert_eq!(listed.len(), 1);
+        assert_eq!(
+            listed.len(),
+            1
+        );
         assert_eq!(
             listed[0].id.to_hex().as_str(),
             snapshot.id.to_hex().as_str()
@@ -956,7 +1014,10 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
             b"unregistered"
         ).unwrap();
         // The SDK backend listing omits names outside its native-ID grammar.
-        assert_eq!(repository.get_all_snapshots().unwrap().len(), 1);
+        assert_eq!(
+            repository.get_all_snapshots().unwrap().len(),
+            1
+        );
         assert!(matches!(
             get_snapshots_checked(&repository, &endpoint, limits, &guard),
             Err(SnapshotError::STORAGE)
@@ -1062,16 +1123,31 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
     let report = store
         .execute(&mut fixture.state, "run_1", &execution)
         .unwrap();
-    assert_eq!(report.effect_state, "verified");
-    assert_eq!(report.manifest_digest, fixture.expected.digest);
+    assert_eq!(
+        report.effect_state,
+        "verified"
+    );
+    assert_eq!(
+        report.manifest_digest,
+        fixture.expected.digest
+    );
     assert_eq!(
         report.manifest_entry_count,
         fixture.expected.entry_count.to_string()
     );
-    assert_eq!(report.file_count, "3");
-    assert_eq!(report.payload_bytes, (fixture.data_bytes + 14).to_string());
+    assert_eq!(
+        report.file_count,
+        "3"
+    );
+    assert_eq!(
+        report.payload_bytes,
+        (fixture.data_bytes + 14).to_string()
+    );
     let snapshot_id = report.native_snapshot_id.unwrap();
-    assert_eq!(snapshot_id.len(), 64);
+    assert_eq!(
+        snapshot_id.len(),
+        64
+    );
     assert!(
         store
             .execute(&mut fixture.state, "run_1", &execution)
@@ -1092,13 +1168,22 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
     let reconciled = store
         .reconcile(&mut fixture.state, "run_1", &execution)
         .unwrap();
-    assert_eq!(reconciled.effect_state, "verified");
+    assert_eq!(
+        reconciled.effect_state,
+        "verified"
+    );
     assert_eq!(
         reconciled.native_snapshot_id.as_deref(),
         Some(snapshot_id.as_str())
     );
-    assert_eq!(reconciled.creation_attempts, 1);
-    assert_eq!(reconciled.verification_attempts, 1);
+    assert_eq!(
+        reconciled.creation_attempts,
+        1
+    );
+    assert_eq!(
+        reconciled.verification_attempts,
+        1
+    );
     let repository = native_root.join("native_run_1/repository");
     let executable = std::env::var_os("RELIC_TEST_RESTIC").expect("verified restic is required");
     let password_file = fixture.root.join("password");
@@ -1149,15 +1234,30 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
         Err(relic::native_run_store::NativeRunError::OUTCOME_UNKNOWN)
     ));
     let uncertain = fixture.state.get_native_run("run_1").unwrap().unwrap();
-    assert_eq!(uncertain.effect_state, "unknown");
+    assert_eq!(
+        uncertain.effect_state,
+        "unknown"
+    );
     assert_eq!(
         uncertain.native_snapshot_id.as_deref(),
         Some(snapshot_id.as_str())
     );
-    assert_eq!(uncertain.creation_attempts, 1);
-    assert_eq!(uncertain.verification_failures, 1);
-    assert_eq!(fixture.state.get_staging_quota_usage().unwrap(), held_quota);
-    assert_eq!(fs::metadata(&retained).unwrap().len(), 8 * 1024 * 1024 - 1);
+    assert_eq!(
+        uncertain.creation_attempts,
+        1
+    );
+    assert_eq!(
+        uncertain.verification_failures,
+        1
+    );
+    assert_eq!(
+        fixture.state.get_staging_quota_usage().unwrap(),
+        held_quota
+    );
+    assert_eq!(
+        fs::metadata(&retained).unwrap().len(),
+        8 * 1024 * 1024 - 1
+    );
 }
 
 #[test]
@@ -1165,7 +1265,10 @@ fn persists_combined_capture_and_source_quota_after_leases_end() {
     let mut fixture = Fixture::create(1024);
     let guard = StageGuard::default();
     let initial = fixture.state.get_staging_quota_usage().unwrap();
-    assert_eq!(initial, 128 * 1024 * 1024);
+    assert_eq!(
+        initial,
+        128 * 1024 * 1024
+    );
     let limits = ArchiveDiskLimits {
         max_ciphertext_bytes: 256 * 1024 * 1024,
         ..get_disk_limits()
@@ -1178,16 +1281,28 @@ fn persists_combined_capture_and_source_quota_after_leases_end() {
         );
     }
     let held = fixture.state.get_staging_quota_usage().unwrap();
-    assert_eq!(held, initial + 3 * (258 * 1024 * 1024));
-    assert_eq!(fixture.pool.usage().unwrap().0.spool_bytes, 0);
+    assert_eq!(
+        held,
+        initial + 3 * (258 * 1024 * 1024)
+    );
+    assert_eq!(
+        fixture.pool.usage().unwrap().0.spool_bytes,
+        0
+    );
     let reopened = StateStore::open(&fixture.root.join("state")).unwrap();
-    assert_eq!(reopened.get_staging_quota_usage().unwrap(), held);
+    assert_eq!(
+        reopened.get_staging_quota_usage().unwrap(),
+        held
+    );
     assert!(
         fixture
             .create_source_with_limits("stage_4", limits, &guard)
             .is_err()
     );
-    assert_eq!(fixture.state.get_staging_quota_usage().unwrap(), held);
+    assert_eq!(
+        fixture.state.get_staging_quota_usage().unwrap(),
+        held
+    );
     assert!(
         fixture
             .state
@@ -1315,7 +1430,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
     let native = native_store
         .execute(&mut fixture.state, "run_1", &native_context)
         .unwrap();
-    assert_eq!(native.effect_state, "verified");
+    assert_eq!(
+        native.effect_state,
+        "verified"
+    );
     let native_snapshot = native.native_snapshot_id.unwrap();
     drop(native_store);
 
@@ -1378,17 +1496,35 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
             &gateway_context
         )
         .unwrap();
-    assert_eq!(receipt["commit_key"], first.commit_key);
-    assert_eq!(receipt["resource_id"], "gateway_resource");
-    assert_eq!(receipt["repository_id"], repository_id);
-    assert_eq!(receipt["manifest_digest"], fixture.expected.digest);
-    assert_eq!(receipt["verification"], "data_verified");
+    assert_eq!(
+        receipt["commit_key"],
+        first.commit_key
+    );
+    assert_eq!(
+        receipt["resource_id"],
+        "gateway_resource"
+    );
+    assert_eq!(
+        receipt["repository_id"],
+        repository_id
+    );
+    assert_eq!(
+        receipt["manifest_digest"],
+        fixture.expected.digest
+    );
+    assert_eq!(
+        receipt["verification"],
+        "data_verified"
+    );
     assert_eq!(
         fixture.state.get_total_held_destination_growth().unwrap(),
         0
     );
     let first_snapshot = receipt["native_result_id"].as_str().unwrap().to_owned();
-    assert_eq!(first_snapshot.len(), 64);
+    assert_eq!(
+        first_snapshot.len(),
+        64
+    );
 
     let second = create_admission(
         &mut fixture.state,
@@ -1413,7 +1549,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         ordinal: 1,
         resource_id: "gateway_resource".into(),
         storage_identity: gateway.storage_identity().into(),
-        volume_identity: format!("unix:{}", fs::metadata(&target).unwrap().dev()),
+        volume_identity: format!(
+            "unix:{}",
+            fs::metadata(&target).unwrap().dev()
+        ),
         receiver_epoch: 1,
         fence_generation: 1,
         max_bytes: gateway_context.repository_max_bytes
@@ -1444,8 +1583,14 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         .state
         .list_gateway_executions("admission_2")
         .unwrap();
-    assert_eq!(execution[0].effect_state, "unknown");
-    assert_eq!(execution[0].verify_attempts, 1);
+    assert_eq!(
+        execution[0].effect_state,
+        "unknown"
+    );
+    assert_eq!(
+        execution[0].verify_attempts,
+        1
+    );
     fs::remove_file(&corrupt).unwrap();
     assert!(
         gateway
@@ -1457,8 +1602,14 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         .state
         .list_gateway_executions("admission_2")
         .unwrap();
-    assert_eq!(execution[0].effect_state, "proven_unpublished");
-    assert_eq!(execution[0].verify_attempts, 2);
+    assert_eq!(
+        execution[0].effect_state,
+        "proven_unpublished"
+    );
+    assert_eq!(
+        execution[0].verify_attempts,
+        2
+    );
     let second_receipt = gateway
         .publish(
             &mut fixture.state,
@@ -1467,7 +1618,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
             &gateway_context
         )
         .unwrap();
-    assert_eq!(second_receipt["commit_key"], second.commit_key);
+    assert_eq!(
+        second_receipt["commit_key"],
+        second.commit_key
+    );
     assert_eq!(
         fixture
             .state
@@ -1485,7 +1639,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         "verified"
     );
     let before = fs::read_dir(target.join("snapshots")).unwrap().count();
-    assert_eq!(before, 2);
+    assert_eq!(
+        before,
+        2
+    );
 
     // Model a crash after native publication but before the first receipt was persisted.
     let database = rusqlite::Connection::open(state_dir.join("state.sqlite3")).unwrap();
@@ -1504,12 +1661,18 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         .reconcile_publication(&mut fixture.state, "admission_1", &gateway_context)
         .unwrap()
         .unwrap();
-    assert_eq!(recovered["native_result_id"], first_snapshot);
+    assert_eq!(
+        recovered["native_result_id"],
+        first_snapshot
+    );
     assert_eq!(
         fixture.state.get_total_held_destination_growth().unwrap(),
         0
     );
-    assert_eq!(recovered["manifest_digest"], fixture.expected.digest);
+    assert_eq!(
+        recovered["manifest_digest"],
+        fixture.expected.digest
+    );
     assert_eq!(
         fs::read_dir(target.join("snapshots")).unwrap().count(),
         before
@@ -1538,7 +1701,10 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         Some(recovered.clone())
     );
     let mut conflicting = first.clone();
-    conflicting.payload_hash = format!("sha256:{}", "0".repeat(64));
+    conflicting.payload_hash = format!(
+        "sha256:{}",
+        "0".repeat(64)
+    );
     assert!(
         gateway
             .publish(&mut fixture.state, &conflicting, &source, &replay_context)

@@ -91,7 +91,10 @@ fn reproduces_exact_policy_vector() {
     ).unwrap();
     let policy: Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
-    assert_eq!(plan.destination_policies[0].binding, policy);
+    assert_eq!(
+        plan.destination_policies[0].binding,
+        policy
+    );
     assert_eq!(
         plan.destination_policies[0].digest,
         "sha256:c4d15f4d5922d1613a23bfaf394058aa68cf535de5b9fa8ba1d0c3e1b5f84276"

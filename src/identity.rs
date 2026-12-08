@@ -76,10 +76,22 @@ impl fmt::Display for IdentityError {
         formatter: &mut fmt::Formatter<'_>
     ) -> fmt::Result {
         match self {
-            Self::InvalidInput(message) => write!(formatter, "invalid identity input: {message}"),
-            Self::Canonicalization(error) => write!(formatter, "canonicalization failed: {error}"),
-            Self::FrameTooLarge => write!(formatter, "canonical frame exceeds 1 MiB"),
-            Self::EntryCountMismatch => write!(formatter, "frame count does not match declaration")
+            Self::InvalidInput(message) => write!(
+                formatter,
+                "invalid identity input: {message}"
+            ),
+            Self::Canonicalization(error) => write!(
+                formatter,
+                "canonicalization failed: {error}"
+            ),
+            Self::FrameTooLarge => write!(
+                formatter,
+                "canonical frame exceeds 1 MiB"
+            ),
+            Self::EntryCountMismatch => write!(
+                formatter,
+                "frame count does not match declaration"
+            )
         }
     }
 }
@@ -118,7 +130,10 @@ fn finish_hash(hasher: Sha256) -> String {
 
     for byte in bytes {
         use std::fmt::Write;
-        write!(&mut result, "{byte:02x}").expect("writing to a string cannot fail");
+        write!(
+            &mut result,
+            "{byte:02x}"
+        ).expect("writing to a string cannot fail");
     }
 
     result

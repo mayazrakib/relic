@@ -257,7 +257,10 @@ mod unix {
         }
 
         let final_name = CString::new(name.0.as_slice()).map_err(|_| RestoreError::INVALID_NAME)?;
-        let staging_name = CString::new(format!(".relic-{}.tmp", uuid::Uuid::now_v7()))
+        let staging_name = CString::new(format!(
+            ".relic-{}.tmp",
+            uuid::Uuid::now_v7()
+        ))
             .map_err(|_| RestoreError::INVALID_NAME)?;
         // The directory handle and NUL-terminated single component remain valid during mkdirat.
         let result = unsafe { libc::mkdirat(

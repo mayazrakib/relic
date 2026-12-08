@@ -216,7 +216,10 @@ mod linux {
         base: &Path
     ) -> Result<ScratchDirectory, WorkerProtocolError> {
         endpoint.revalidate().map_err(|_| WorkerProtocolError::IO)?;
-        let name = format!(".relic-sort-{}", uuid::Uuid::now_v7().simple());
+        let name = format!(
+            ".relic-sort-{}",
+            uuid::Uuid::now_v7().simple()
+        );
         let component =
             std::ffi::CString::new(name.as_str()).map_err(|_| WorkerProtocolError::INVALID)?;
         // SAFETY: the pinned directory descriptor and NUL-terminated component remain live.
@@ -326,7 +329,10 @@ mod linux {
         {
             return Err(WorkerProtocolError::IO);
         }
-        let file = fs::File::open(format!("/proc/self/fd/{}", pinned.as_raw_fd()))
+        let file = fs::File::open(format!(
+            "/proc/self/fd/{}",
+            pinned.as_raw_fd()
+        ))
             .map_err(|_| WorkerProtocolError::IO)?;
         let actual = file.metadata().map_err(|_| WorkerProtocolError::IO)?;
         if actual.dev() != metadata.dev() || actual.ino() != metadata.ino() {
@@ -385,7 +391,11 @@ mod linux {
     }
 
     fn get_identity_text(identity: FileIdentity) -> String {
-        format!("unix:{}:{}", identity.device, identity.inode)
+        format!(
+            "unix:{}:{}",
+            identity.device,
+            identity.inode
+        )
     }
 
     fn sync_repository(
@@ -452,7 +462,10 @@ mod linux {
                 return Err(WorkerProtocolError::RESOURCE);
             }
             let directory_before = directory.metadata().map_err(|_| WorkerProtocolError::IO)?;
-            let entries = fs::read_dir(format!("/proc/self/fd/{}", directory.as_raw_fd()))
+            let entries = fs::read_dir(format!(
+                "/proc/self/fd/{}",
+                directory.as_raw_fd()
+            ))
                 .map_err(|_| WorkerProtocolError::IO)?;
             for entry in entries {
                 guard.check().map_err(|_| WorkerProtocolError::RESOURCE)?;
@@ -749,8 +762,14 @@ mod linux {
         );
         let options = RepositoryOptions::default().no_cache(true);
         let credentials = Credentials::password(request.repository_password.as_str());
-        let run_tag = format!("relic-run-{}", request.run_id);
-        let stage_tag = format!("relic-stage-{}", stage.binding.stage_id);
+        let run_tag = format!(
+            "relic-run-{}",
+            request.run_id
+        );
+        let stage_tag = format!(
+            "relic-stage-{}",
+            stage.binding.stage_id
+        );
         if can_create {
             let mut entries = fs::read_dir(format!(
                 "/proc/self/fd/{}",

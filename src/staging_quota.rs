@@ -34,8 +34,15 @@ pub fn reserve_owned_staging_quota(
         .revalidate()
         .map_err(|_| StateError::EffectConflict)?;
     let identity = endpoint.identity();
-    if binding.storage_identity != format!("unix:{}:{}", identity.device, identity.inode)
-        || binding.volume_identity != format!("unix:{}", identity.device)
+    if binding.storage_identity != format!(
+        "unix:{}:{}",
+        identity.device,
+        identity.inode
+    )
+        || binding.volume_identity != format!(
+            "unix:{}",
+            identity.device
+        )
     {
         return Err(StateError::InvalidInput);
     }

@@ -6,7 +6,10 @@ use relic::state::{
 use serde_json::json;
 
 fn get_digest(value: char) -> String {
-    format!("sha256:{}", value.to_string().repeat(64))
+    format!(
+        "sha256:{}",
+        value.to_string().repeat(64)
+    )
 }
 
 fn get_stage(id: &str) -> ArchiveStageBinding {
@@ -226,22 +229,37 @@ fn authority_and_execution_history_are_bound() {
         (preserved.receiver_epoch, preserved.fence_generation),
         (1, 1)
     );
-    assert_eq!(preserved.request_type, "publication");
-    assert_eq!(preserved.admission_decision, "accepted");
+    assert_eq!(
+        preserved.request_type,
+        "publication"
+    );
+    assert_eq!(
+        preserved.admission_decision,
+        "accepted"
+    );
     for ordinal in 2..=3 {
         let item = store.start_gateway_execution(
             "admission",
             2,
             2
         ).unwrap();
-        assert_eq!((item.receiver_epoch, item.fence_generation), (2, 2));
-        assert_eq!(item.ordinal, ordinal);
+        assert_eq!(
+            (item.receiver_epoch, item.fence_generation),
+            (2, 2)
+        );
+        assert_eq!(
+            item.ordinal,
+            ordinal
+        );
         store
             .transition_gateway_execution("admission", ordinal, 2, 2, "proven_unpublished", None)
             .unwrap();
     }
     assert!(store.start_gateway_execution("admission", 2, 2).is_err());
-    assert_eq!(store.list_gateway_executions("admission").unwrap().len(), 3);
+    assert_eq!(
+        store.list_gateway_executions("admission").unwrap().len(),
+        3
+    );
     assert_eq!(
         store.list_gateway_pending("resource", "", 1).unwrap().len(),
         1
@@ -361,7 +379,10 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
                 .is_err()
         );
         let publication = store.get_publication(&binding.commit_key).unwrap().unwrap();
-        assert_eq!(publication.effect_state, "published");
+        assert_eq!(
+            publication.effect_state,
+            "published"
+        );
         assert!(publication.receipt.is_none());
         assert_eq!(
             store.list_gateway_executions("admission").unwrap()[0].effect_state,
@@ -481,8 +502,14 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
         .into_iter()
         .map(|thread| thread.join().unwrap())
         .collect();
-    assert_eq!(outcomes.iter().filter(|value| value.0).count(), 1);
-    assert_eq!(outcomes.iter().filter(|value| value.1).count(), 1);
+    assert_eq!(
+        outcomes.iter().filter(|value| value.0).count(),
+        1
+    );
+    assert_eq!(
+        outcomes.iter().filter(|value| value.1).count(),
+        1
+    );
     let store = StateStore::open(&path).unwrap();
     assert_eq!(
         store

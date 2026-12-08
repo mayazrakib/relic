@@ -130,7 +130,11 @@ fn get_stamp(file: &File) -> Result<FileStamp, ArchiveDiskError> {
 }
 
 fn get_identity(stamp: &FileStamp) -> String {
-    format!("unix:{}:{}", stamp.device, stamp.inode)
+    format!(
+        "unix:{}:{}",
+        stamp.device,
+        stamp.inode
+    )
 }
 
 fn get_digest(bytes: &[u8]) -> String {
@@ -274,7 +278,10 @@ impl Storage {
             // SAFETY: openat returned a fresh descriptor owned by this File.
             let pinned = unsafe { File::from_raw_fd(fd) };
             let stamp = get_stamp(&pinned)?;
-            let proc_path = CString::new(format!("/proc/self/fd/{}", pinned.as_raw_fd()))
+            let proc_path = CString::new(format!(
+                "/proc/self/fd/{}",
+                pinned.as_raw_fd()
+            ))
                 .map_err(|_| ArchiveDiskError::STORAGE)?;
             // SAFETY: this deliberate trusted-procfs reopen targets the pinned regular inode.
             let fd = unsafe {
@@ -763,7 +770,11 @@ impl ArchiveDiskStore {
         let storage = Storage {
             endpoint,
             endpoint_id: endpoint_id.to_owned(),
-            identity: format!("unix:{}:{}", identity.device, identity.inode)
+            identity: format!(
+                "unix:{}:{}",
+                identity.device,
+                identity.inode
+            )
         };
         storage.revalidate()?;
         Ok(Self(Arc::new(storage)))
@@ -843,7 +854,10 @@ impl ArchiveDiskStore {
         Ok(Arc::new(Lease {
             storage: self.0.clone(),
             lock,
-            lock_name: format!(".archive_{}.lock", request.binding.stage_id),
+            lock_name: format!(
+                ".archive_{}.lock",
+                request.binding.stage_id
+            ),
             key: Arc::new(Zeroizing::new(**request.key)),
             guard: request.guard.clone(),
             readers: AtomicUsize::new(0),
@@ -868,7 +882,10 @@ impl ArchiveDiskStore {
                 object_id: request.binding.stage_id.clone(),
                 storage_endpoint_id: request.binding.storage_endpoint_id.clone(),
                 storage_identity: request.binding.storage_identity.clone(),
-                volume_identity: format!("unix:{}", self.0.endpoint.identity().device),
+                volume_identity: format!(
+                    "unix:{}",
+                    self.0.endpoint.identity().device
+                ),
                 max_bytes: request
                     .limits
                     .max_ciphertext_bytes

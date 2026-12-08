@@ -49,7 +49,10 @@ fn sorts_encrypted_runs_and_removes_owned_files() {
             Ok(())
         })
         .unwrap();
-    assert_eq!(seen, vec!["YQ", "YWE", "_w"]);
+    assert_eq!(
+        seen,
+        vec!["YQ", "YWE", "_w"]
+    );
     for file in std::fs::read_dir(directory.path()).unwrap() {
         let bytes = std::fs::read(file.unwrap().path()).unwrap();
         assert!(
@@ -59,7 +62,10 @@ fn sorts_encrypted_runs_and_removes_owned_files() {
         );
     }
     drop(sorter);
-    assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
+    assert_eq!(
+        std::fs::read_dir(directory.path()).unwrap().count(),
+        0
+    );
 }
 
 #[test]
@@ -219,7 +225,10 @@ fn sorts_hundreds_of_entries_through_bounded_compactions() {
             .map(|item| item.path[0].clone())
             .collect::<Vec<_>>()
     );
-    assert_eq!(digest, expected);
+    assert_eq!(
+        digest,
+        expected
+    );
     assert_eq!(
         sorter.visit_sorted("capture_1", |_| Ok(())).unwrap(),
         expected
@@ -229,7 +238,10 @@ fn sorts_hundreds_of_entries_through_bounded_compactions() {
         limits
     );
     let usage = sorter.get_usage();
-    assert_eq!(usage.entry_count, 257);
+    assert_eq!(
+        usage.entry_count,
+        257
+    );
     assert!(usage.run_count <= limits.max_fan_in);
     assert!(usage.run_ids_allocated > 257);
     assert!(usage.merges_completed > 0);
@@ -377,8 +389,14 @@ fn preserves_replaced_and_unrelated_files_on_cleanup() {
         b"replacement"
     ).unwrap();
     drop(sorter);
-    assert_eq!(std::fs::read(&run).unwrap(), b"replacement");
-    assert_eq!(std::fs::read(&unrelated).unwrap(), b"unrelated");
+    assert_eq!(
+        std::fs::read(&run).unwrap(),
+        b"replacement"
+    );
+    assert_eq!(
+        std::fs::read(&unrelated).unwrap(),
+        b"unrelated"
+    );
     assert!(moved.exists());
 }
 

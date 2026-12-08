@@ -8,7 +8,10 @@ fn capture() -> CaptureBinding {
         capture_id: "capture_1".into(),
         source_view_id: "view_1".into(),
         consistency: "best_effort".into(),
-        source_selection_digest: format!("sha256:{}", "a".repeat(64))
+        source_selection_digest: format!(
+            "sha256:{}",
+            "a".repeat(64)
+        )
     }
 }
 
@@ -19,14 +22,20 @@ fn capture_binding_and_manifest_are_immutable_across_reopen() {
     let mut store = StateStore::open(&path).unwrap();
     let binding = capture();
     store.bind_capture(&binding).unwrap();
-    assert_eq!(store.list_pending_captures("", 1).unwrap().len(), 1);
+    assert_eq!(
+        store.list_pending_captures("", 1).unwrap().len(),
+        1
+    );
     let mut changed = binding.clone();
     changed.source_view_id = "another_view".into();
     assert!(matches!(
         store.bind_capture(&changed),
         Err(StateError::IdempotencyConflict)
     ));
-    let digest = format!("sha256:{}", "b".repeat(64));
+    let digest = format!(
+        "sha256:{}",
+        "b".repeat(64)
+    );
     store
         .freeze_capture_manifest(
             &binding.capture_id,
@@ -42,9 +51,18 @@ fn capture_binding_and_manifest_are_immutable_across_reopen() {
     drop(store);
     let reopened = StateStore::open(&path).unwrap();
     let record = reopened.get_capture(&binding.capture_id).unwrap().unwrap();
-    assert_eq!(record.binding, binding);
-    assert_eq!(record.manifest_digest.as_deref(), Some(digest.as_str()));
-    assert_eq!(record.manifest_entry_count.as_deref(), Some("8"));
+    assert_eq!(
+        record.binding,
+        binding
+    );
+    assert_eq!(
+        record.manifest_digest.as_deref(),
+        Some(digest.as_str())
+    );
+    assert_eq!(
+        record.manifest_entry_count.as_deref(),
+        Some("8")
+    );
 }
 
 #[test]
@@ -68,7 +86,10 @@ fn publication_requires_matching_frozen_capture() {
         store.bind_publication(&publication),
         Err(StateError::IdempotencyConflict)
     ));
-    let wrong = format!("sha256:{}", "b".repeat(64));
+    let wrong = format!(
+        "sha256:{}",
+        "b".repeat(64)
+    );
     store
         .freeze_capture_manifest(
             &binding.capture_id,
@@ -111,6 +132,9 @@ fn migrates_version_one_database_without_losing_jobs() {
         ).unwrap();
     }
     let store = StateStore::open(&path).unwrap();
-    assert_eq!(store.get_job("legacy").unwrap().unwrap().revision, 1);
+    assert_eq!(
+        store.get_job("legacy").unwrap().unwrap().revision,
+        1
+    );
     assert!(store.list_pending_captures("", 10).unwrap().is_empty());
 }

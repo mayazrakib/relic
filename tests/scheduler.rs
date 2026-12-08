@@ -63,12 +63,18 @@ fn sydney_gap_retains_distinct_nominal_identities() {
         60,
         10
     ).unwrap();
-    assert_eq!(projection.len(), 2);
+    assert_eq!(
+        projection.len(),
+        2
+    );
     assert_eq!(
         projection[0].intended_utc_instant,
         projection[1].intended_utc_instant
     );
-    assert_ne!(projection[0].occurrence_id, projection[1].occurrence_id);
+    assert_ne!(
+        projection[0].occurrence_id,
+        projection[1].occurrence_id
+    );
     assert_eq!(
         projection,
         projector().project(&schedule, start, end, 60, 10).unwrap()
@@ -109,9 +115,18 @@ fn sydney_fold_and_catch_up() {
             10
         )
         .unwrap();
-    assert_eq!(results.len(), 2);
-    assert_eq!(results[0].fold_ordinal, 0);
-    assert_eq!(results[1].fold_ordinal, 1);
+    assert_eq!(
+        results.len(),
+        2
+    );
+    assert_eq!(
+        results[0].fold_ordinal,
+        0
+    );
+    assert_eq!(
+        results[1].fold_ordinal,
+        1
+    );
     assert_eq!(
         results[1].intended_utc_instant - results[0].intended_utc_instant,
         Duration::hours(1)
@@ -124,8 +139,14 @@ fn sydney_fold_and_catch_up() {
         MissedPolicy::RUN_LATEST
     )
     .unwrap();
-    assert_eq!(selected.selected, vec![results[1].clone()]);
-    assert_eq!(selected.dropped.len(), 1);
+    assert_eq!(
+        selected.selected,
+        vec![results[1].clone()]
+    );
+    assert_eq!(
+        selected.dropped.len(),
+        1
+    );
 }
 
 #[test]
@@ -193,7 +214,10 @@ fn limits_and_fold_choices_are_explicit() {
             1
         )
         .unwrap();
-    assert_eq!(results[0].fold_ordinal, 1);
+    assert_eq!(
+        results[0].fold_ordinal,
+        1
+    );
     let selected = select_catch_up(
         results.clone(),
         results[0].intended_utc_instant + Duration::hours(25),
@@ -203,5 +227,8 @@ fn limits_and_fold_choices_are_explicit() {
     )
     .unwrap();
     assert!(selected.selected.is_empty());
-    assert_eq!(selected.dropped.len(), 1);
+    assert_eq!(
+        selected.dropped.len(),
+        1
+    );
 }

@@ -67,7 +67,10 @@ impl fmt::Display for DomainError {
         &self,
         formatter: &mut fmt::Formatter<'_>
     ) -> fmt::Result {
-        write!(formatter, "{self:?}")
+        write!(
+            formatter,
+            "{self:?}"
+        )
     }
 }
 

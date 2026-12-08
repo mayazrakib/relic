@@ -118,7 +118,10 @@ fn verifies_content_and_publishes_without_replacing() {
     )
     .unwrap();
     let target = temporary.path().join("item");
-    assert_eq!(fs::read(&target).unwrap(), bytes);
+    assert_eq!(
+        fs::read(&target).unwrap(),
+        bytes
+    );
     assert_eq!(
         fs::metadata(&target).unwrap().permissions().mode() & 0o777,
         0o600
@@ -135,7 +138,10 @@ fn verifies_content_and_publishes_without_replacing() {
     assert!(
         matches!(result, Err(RestoreError::IO(error)) if error.kind() == std::io::ErrorKind::AlreadyExists)
     );
-    assert_eq!(fs::read(&target).unwrap(), bytes);
+    assert_eq!(
+        fs::read(&target).unwrap(),
+        bytes
+    );
     assert_clean(temporary.path());
 }
 
@@ -206,7 +212,10 @@ fn pinned_handle_is_not_redirected_by_path_replacement() {
         || false
     )
     .unwrap();
-    assert_eq!(fs::read(moved.join("item")).unwrap(), b"data");
+    assert_eq!(
+        fs::read(moved.join("item")).unwrap(),
+        b"data"
+    );
     assert!(!outside.path().join("item").exists());
 }
 
@@ -226,7 +235,10 @@ fn staging_path_replacement_cannot_redirect_published_content() {
         ) -> std::io::Result<usize> {
             if !self.is_replaced {
                 let staging = fs::read_dir(self.parent)?.next().unwrap()?.path();
-                assert_eq!(fs::metadata(&staging)?.permissions().mode() & 0o777, 0o700);
+                assert_eq!(
+                    fs::metadata(&staging)?.permissions().mode() & 0o777,
+                    0o700
+                );
                 fs::rename(
                     &staging,
                     self.outside.join("moved")
@@ -272,7 +284,10 @@ fn staging_path_replacement_cannot_redirect_published_content() {
         .map(|entry| entry.unwrap().path())
         .find(|path| path.is_dir())
         .unwrap();
-    assert_eq!(fs::read(replacement.join("content")).unwrap(), b"attacker");
+    assert_eq!(
+        fs::read(replacement.join("content")).unwrap(),
+        b"attacker"
+    );
 }
 
 #[test]

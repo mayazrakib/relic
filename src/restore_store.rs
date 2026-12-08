@@ -142,7 +142,11 @@ mod unix {
     fn get_identity(file: &File) -> Result<String, RestoreStoreError> {
         let metadata = file.metadata()?;
 
-        Ok(format!("unix:{}:{}", metadata.dev(), metadata.ino()))
+        Ok(format!(
+            "unix:{}:{}",
+            metadata.dev(),
+            metadata.ino()
+        ))
     }
 
     fn check_private(

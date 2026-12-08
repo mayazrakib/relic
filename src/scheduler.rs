@@ -22,7 +22,10 @@ impl fmt::Display for ScheduleError {
         &self,
         formatter: &mut fmt::Formatter<'_>
     ) -> fmt::Result {
-        write!(formatter, "{self:?}")
+        write!(
+            formatter,
+            "{self:?}"
+        )
     }
 }
 

@@ -19,7 +19,10 @@ fn get_minimal_job() -> Value {
 fn expands_golden_policy_defaults() {
     let fixture: Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
-    assert_eq!(normalize_job(&get_minimal_job()).unwrap(), fixture["job"]);
+    assert_eq!(
+        normalize_job(&get_minimal_job()).unwrap(),
+        fixture["job"]
+    );
 }
 
 #[test]
@@ -55,7 +58,10 @@ fn validates_replication_selection_and_verification() {
     job["sources"][0]["repository_id"] = json!("source_repo");
     job["sources"][0]["snapshot_selector"] = json!({"kind": "latest"});
     let job = normalize_job(&job).unwrap();
-    assert_eq!(job["verification"]["publication"], "data_verified");
+    assert_eq!(
+        job["verification"]["publication"],
+        "data_verified"
+    );
     let mut invalid = job.clone();
     invalid["verification"]["publication"] = json!("metadata_verified");
     assert!(validate_job(&invalid).is_err());
@@ -85,7 +91,10 @@ fn validates_cron_shape_and_ranges() {
         "@daily"
     ] {
         job["schedule"]["cron"] = json!(cron);
-        assert!(validate_job(&job).is_err(), "accepted {cron}");
+        assert!(
+            validate_job(&job).is_err(),
+            "accepted {cron}"
+        );
     }
 }
 
@@ -100,7 +109,11 @@ fn rejects_duplicate_keys_deep_nesting_and_large_files() {
     assert!(load_job(&json_path).is_err());
     fs::write(
         &json_path,
-        format!("{}0{}", "[".repeat(33), "]".repeat(33))
+        format!(
+            "{}0{}",
+            "[".repeat(33),
+            "]".repeat(33)
+        )
     ).unwrap();
     assert!(load_job(&json_path).is_err());
     fs::write(
@@ -125,6 +138,10 @@ fn parses_bounded_json_frames_with_unique_keys() {
     assert!(parse_json_bytes(br#"{"items":{"id":1,"id":2}}"#).is_err());
     assert!(parse_json_bytes(b"{} {} ").is_err());
     assert!(parse_json_bytes(&vec![b' '; 1_048_577]).is_err());
-    let nested = format!("{}0{}", "[".repeat(33), "]".repeat(33));
+    let nested = format!(
+        "{}0{}",
+        "[".repeat(33),
+        "]".repeat(33)
+    );
     assert!(parse_json_bytes(nested.as_bytes()).is_err());
 }

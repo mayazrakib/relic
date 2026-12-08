@@ -52,7 +52,10 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
     occurrence.bind_publication(first.clone()).unwrap();
     occurrence.record_receipt(&first).unwrap();
     occurrence.record_receipt(&first).unwrap();
-    assert_eq!(occurrence.get_receipts().len(), 1);
+    assert_eq!(
+        occurrence.get_receipts().len(),
+        1
+    );
     occurrence.retry_wait().unwrap();
     occurrence
         .admit_attempt(
@@ -79,7 +82,10 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
     occurrence.reconcile(&DestinationId("b".into())).unwrap();
     occurrence.record_receipt(&second).unwrap();
     occurrence.finalize(false).unwrap();
-    assert_eq!(occurrence.get_state(), OccurrenceState::COMPLETED);
+    assert_eq!(
+        occurrence.get_state(),
+        OccurrenceState::COMPLETED
+    );
     assert_eq!(
         occurrence.finalize(true),
         Err(DomainError::InvalidTransition)
@@ -117,5 +123,8 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
     );
     canceled.record_receipt(&bound).unwrap();
     canceled.finalize(true).unwrap();
-    assert_eq!(canceled.get_receipts().len(), 1);
+    assert_eq!(
+        canceled.get_receipts().len(),
+        1
+    );
 }

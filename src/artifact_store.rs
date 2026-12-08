@@ -113,7 +113,10 @@ mod unix {
             self,
             id: &str
         ) -> String {
-            format!(".{}_{id}.pending", self.get_prefix())
+            format!(
+                ".{}_{id}.pending",
+                self.get_prefix()
+            )
         }
     }
 
@@ -286,7 +289,11 @@ mod unix {
                 return Err(ArtifactStoreError::INVALID);
             }
 
-            let identity = format!("unix:{}:{}", metadata.dev(), metadata.ino());
+            let identity = format!(
+                "unix:{}:{}",
+                metadata.dev(),
+                metadata.ino()
+            );
 
             Ok(Self {
                 endpoint,
@@ -308,7 +315,11 @@ mod unix {
                 || binding.capture_id.is_empty()
                 || binding.capture_id.len() > 128
                 || binding.relative_name
-                    != format!("{}_{}.sealed", kind.get_prefix(), binding.artifact_id)
+                    != format!(
+                        "{}_{}.sealed",
+                        kind.get_prefix(),
+                        binding.artifact_id
+                    )
             {
                 return Err(ArtifactStoreError::INVALID);
             }
@@ -470,7 +481,10 @@ mod unix {
                     object_id: binding.artifact_id.clone(),
                     storage_endpoint_id: binding.storage_endpoint_id.clone(),
                     storage_identity: binding.storage_identity.clone(),
-                    volume_identity: format!("unix:{}", self.endpoint.identity().device),
+                    volume_identity: format!(
+                        "unix:{}",
+                        self.endpoint.identity().device
+                    ),
                     max_bytes: limits.ciphertext_bytes
                 }
             )?;
