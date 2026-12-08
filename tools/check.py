@@ -10,7 +10,6 @@ MEMORY_MAX_BYTES = 1024 * 1024 * 1024
 MEMORY_HIGH_BYTES = 768 * 1024 * 1024
 UNIT_NAME = "relic-validation"
 
-
 def verify_envelope() -> None:
     memberships = Path("/proc/self/cgroup").read_text().splitlines()
     membership = next(
@@ -41,7 +40,6 @@ def verify_envelope() -> None:
         flush=True
     )
 
-
 def prepare_delegation() -> None:
     memberships = Path("/proc/self/cgroup").read_text().splitlines()
     membership = next(line[3:] for line in memberships if line.startswith("0::"))
@@ -54,7 +52,6 @@ def prepare_delegation() -> None:
     supervisor.mkdir(exist_ok=True)
     (supervisor / "cgroup.procs").write_text(str(os.getpid()))
     (directory / "cgroup.subtree_control").write_text("+cpu +memory +pids")
-
 
 def run_check(arguments: list[str]) -> int:
     if sys.platform != "linux":
@@ -122,7 +119,6 @@ def run_check(arguments: list[str]) -> int:
         command,
         cwd=root
     )
-
 
 if __name__ == "__main__":
     try:
