@@ -139,7 +139,10 @@ mod unix {
                 .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
     }
 
-    fn get_identity(file: &File) -> Result<String, RestoreStoreError> {
+    fn get_identity(file: &File) -> Result<
+        String,
+        RestoreStoreError
+    > {
         let metadata = file.metadata()?;
 
         Ok(format!(
@@ -152,7 +155,10 @@ mod unix {
     fn check_private(
         file: &File,
         is_directory: bool
-    ) -> Result<(), RestoreStoreError> {
+    ) -> Result<
+        (),
+        RestoreStoreError
+    > {
         let metadata = file.metadata()?;
         // geteuid has no memory arguments and reads the process identity.
         let owner = unsafe { libc::geteuid() };
@@ -173,7 +179,10 @@ mod unix {
         parent: &File,
         name: &CStr,
         flags: libc::c_int
-    ) -> Result<File, RestoreStoreError> {
+    ) -> Result<
+        File,
+        RestoreStoreError
+    > {
         // The live parent descriptor and validated component remain valid through openat.
         let descriptor = unsafe {
             libc::openat(
@@ -201,7 +210,10 @@ mod unix {
     fn open_directory(
         parent: &File,
         name: &CStr
-    ) -> Result<File, RestoreStoreError> {
+    ) -> Result<
+        File,
+        RestoreStoreError
+    > {
         let file =
             open_at(
                 parent.as_raw_fd(),
@@ -223,7 +235,10 @@ mod unix {
     fn create_directory(
         parent: &File,
         name: &CStr
-    ) -> Result<File, RestoreStoreError> {
+    ) -> Result<
+        File,
+        RestoreStoreError
+    > {
         // mkdirat operates on a validated component relative to the pinned parent.
         if unsafe { libc::mkdirat(
             parent.as_raw_fd(),
@@ -246,7 +261,10 @@ mod unix {
     fn is_present(
         parent: &File,
         name: &CStr
-    ) -> Result<bool, RestoreStoreError> {
+    ) -> Result<
+        bool,
+        RestoreStoreError
+    > {
         match get_entry_stat(
             parent.as_raw_fd(),
             name
@@ -261,11 +279,17 @@ mod unix {
         }
     }
 
-    fn get_pending_name(id: &str) -> Result<CString, RestoreStoreError> {
+    fn get_pending_name(id: &str) -> Result<
+        CString,
+        RestoreStoreError
+    > {
         CString::new(format!(".restore_{id}.pending")).map_err(|_| RestoreStoreError::INVALID)
     }
 
-    fn check_limits(limits: RestoreLimits) -> Result<(), RestoreStoreError> {
+    fn check_limits(limits: RestoreLimits) -> Result<
+        (),
+        RestoreStoreError
+    > {
         if limits.max_entries == 0
             || limits.max_payload_bytes == 0
             || limits.max_depth > 128
@@ -280,7 +304,10 @@ mod unix {
     fn get_expected(
         record: &RestoreRecord,
         limits: RestoreLimits
-    ) -> Result<Census, RestoreStoreError> {
+    ) -> Result<
+        Census,
+        RestoreStoreError
+    > {
         let expected = Census {
             entries: record
                 .manifest_entry_count
@@ -310,7 +337,10 @@ mod unix {
         source_id: &str,
         path: &[String],
         limits: RestoreLimits
-    ) -> Result<Vec<RestoreName>, PayloadError> {
+    ) -> Result<
+        Vec<RestoreName>,
+        PayloadError
+    > {
         if source_id.is_empty()
             || source_id.len() > 128
             || !source_id.as_bytes()[0].is_ascii_alphanumeric()
@@ -339,7 +369,10 @@ mod unix {
         fn begin_file(
             &mut self,
             header: &PayloadFile
-        ) -> Result<(), PayloadError> {
+        ) -> Result<
+            (),
+            PayloadError
+        > {
             self.guard.check().map_err(|_| PayloadError::RESOURCE)?;
 
             if self.active.is_some() || header.path.is_empty() {
@@ -408,7 +441,10 @@ mod unix {
         fn write_file_chunk(
             &mut self,
             bytes: &[u8]
-        ) -> Result<(), PayloadError> {
+        ) -> Result<
+            (),
+            PayloadError
+        > {
             self.guard.check().map_err(|_| PayloadError::RESOURCE)?;
             let active = self.active.as_mut().ok_or(PayloadError::INVALID)?;
             let total = active
@@ -438,7 +474,10 @@ mod unix {
         fn finish_entry(
             &mut self,
             entry: &ManifestEntry
-        ) -> Result<(), PayloadError> {
+        ) -> Result<
+            (),
+            PayloadError
+        > {
             self.guard.check().map_err(|_| PayloadError::RESOURCE)?;
 
             if entry.kind == "directory" {
@@ -500,7 +539,10 @@ mod unix {
         limits: RestoreLimits,
         guard: &StageGuard,
         total: &mut Census
-    ) -> Result<(), RestoreStoreError> {
+    ) -> Result<
+        (),
+        RestoreStoreError
+    > {
         guard.check().map_err(|_| RestoreStoreError::RESOURCE)?;
         let before = get_stat(file.as_raw_fd()).map_err(|_| RestoreStoreError::CHANGED)?;
         let mut directory = Directory::open(file).map_err(|_| RestoreStoreError::CHANGED)?;
@@ -593,7 +635,10 @@ mod unix {
         pub fn new(
             endpoint: LocalEndpoint,
             endpoint_id: &str
-        ) -> Result<Self, RestoreStoreError> {
+        ) -> Result<
+            Self,
+            RestoreStoreError
+        > {
             if !crate::state::valid_identifier_text(endpoint_id) {
                 return Err(RestoreStoreError::INVALID);
             }
@@ -623,7 +668,10 @@ mod unix {
             state: &StateStore,
             binding: &RestoreBinding,
             guard: &StageGuard
-        ) -> Result<(), RestoreStoreError> {
+        ) -> Result<
+            (),
+            RestoreStoreError
+        > {
             #[cfg(target_os = "linux")]
             crate::physical_registry::check_registered_roots(
                 state,
@@ -643,7 +691,10 @@ mod unix {
         fn check_binding(
             &self,
             binding: &RestoreBinding
-        ) -> Result<(), RestoreStoreError> {
+        ) -> Result<
+            (),
+            RestoreStoreError
+        > {
             self.endpoint
                 .revalidate()
                 .map_err(|_| RestoreStoreError::CHANGED)?;
@@ -670,7 +721,10 @@ mod unix {
             &self,
             id: &str,
             guard: &StageGuard
-        ) -> Result<File, RestoreStoreError> {
+        ) -> Result<
+            File,
+            RestoreStoreError
+        > {
             guard.check().map_err(|_| RestoreStoreError::RESOURCE)?;
             let name = CString::new(format!(".restore_{id}.lock"))
                 .map_err(|_| RestoreStoreError::INVALID)?;
@@ -690,7 +744,10 @@ mod unix {
         fn check_stage(
             &self,
             stage: &RestoreStage<'_>
-        ) -> Result<(), RestoreStoreError> {
+        ) -> Result<
+            (),
+            RestoreStoreError
+        > {
             if !std::ptr::eq(
                 stage.store,
                 self
@@ -728,7 +785,10 @@ mod unix {
             binding: &RestoreBinding,
             limits: RestoreLimits,
             guard: &StageGuard
-        ) -> Result<RestoreStage<'a>, RestoreStoreError> {
+        ) -> Result<
+            RestoreStage<'a>,
+            RestoreStoreError
+        > {
             check_limits(limits)?;
             self.check_binding(binding)?;
             #[cfg(target_os = "linux")]
@@ -826,7 +886,10 @@ mod unix {
             limits: RestoreLimits,
             guard: &StageGuard,
             is_compare: bool
-        ) -> Result<(), RestoreStoreError> {
+        ) -> Result<
+            (),
+            RestoreStoreError
+        > {
             let expected = get_expected(
                 record,
                 limits
@@ -894,7 +957,10 @@ mod unix {
             state: &mut StateStore,
             artifacts: &ArtifactStore,
             verification: &mut PayloadVerification<'_>
-        ) -> Result<RestoreRecord, RestoreStoreError> {
+        ) -> Result<
+            RestoreRecord,
+            RestoreStoreError
+        > {
             let result = (|| {
                 if !std::ptr::eq(
                     stage.store,
@@ -948,7 +1014,10 @@ mod unix {
             state: &mut StateStore,
             artifacts: &ArtifactStore,
             verification: &mut PayloadVerification<'_>
-        ) -> Result<RestoreRecord, RestoreStoreError> {
+        ) -> Result<
+            RestoreRecord,
+            RestoreStoreError
+        > {
             if !std::ptr::eq(
                 stage.store,
                 self
@@ -986,7 +1055,10 @@ mod unix {
             &self,
             stage: RestoreStage<'_>,
             state: &mut StateStore
-        ) -> Result<RestoreRecord, RestoreStoreError> {
+        ) -> Result<
+            RestoreRecord,
+            RestoreStoreError
+        > {
             if !std::ptr::eq(
                 stage.store,
                 self
@@ -1080,7 +1152,10 @@ mod unix {
             verification: &mut PayloadVerification<'_>,
             limits: RestoreLimits,
             guard: &StageGuard
-        ) -> Result<RestoreRecord, RestoreStoreError> {
+        ) -> Result<
+            RestoreRecord,
+            RestoreStoreError
+        > {
             check_limits(limits)?;
             let record = state
                 .get_restore(restore_id)?
@@ -1233,7 +1308,10 @@ impl RestoreStore {
     pub fn new(
         _endpoint: crate::local_endpoint::LocalEndpoint,
         _endpoint_id: &str
-    ) -> Result<Self, RestoreStoreError> {
+    ) -> Result<
+        Self,
+        RestoreStoreError
+    > {
         Err(RestoreStoreError::UNSUPPORTED)
     }
 }

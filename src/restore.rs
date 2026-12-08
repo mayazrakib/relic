@@ -21,7 +21,10 @@ pub enum RestoreError {
 pub struct RestoreName(Vec<u8>);
 
 impl RestoreName {
-    pub fn new(bytes: &[u8]) -> Result<Self, RestoreError> {
+    pub fn new(bytes: &[u8]) -> Result<
+        Self,
+        RestoreError
+    > {
         if bytes.is_empty()
             || bytes == b"."
             || bytes == b".."
@@ -55,7 +58,10 @@ mod unix {
         components: &[RestoreName],
         is_create: bool,
         is_cancelled: impl Fn() -> bool
-    ) -> Result<File, RestoreError> {
+    ) -> Result<
+        File,
+        RestoreError
+    > {
         if components.len() > MAX_DIRECTORY_DEPTH {
             return Err(RestoreError::DEPTH_EXCEEDED);
         }
@@ -158,7 +164,10 @@ mod unix {
     }
 
     impl Staging<'_> {
-        fn remove(&mut self) -> Result<(), std::io::Error> {
+        fn remove(&mut self) -> Result<
+            (),
+            std::io::Error
+        > {
             if self.is_file_present {
                 // The pinned staging handle and the static component stay valid throughout the call.
                 let result =
@@ -240,7 +249,10 @@ mod unix {
         expected_digest: [u8; 32],
         max_spool_bytes: u64,
         is_cancelled: impl Fn() -> bool
-    ) -> Result<(), RestoreError> {
+    ) -> Result<
+        (),
+        RestoreError
+    > {
         if expected_bytes > max_spool_bytes {
             return Err(RestoreError::BUDGET_EXCEEDED);
         }
@@ -420,7 +432,10 @@ pub fn open_restore_directory(
     _components: &[RestoreName],
     _is_create: bool,
     _is_cancelled: impl Fn() -> bool
-) -> Result<File, RestoreError> {
+) -> Result<
+    File,
+    RestoreError
+> {
     Err(RestoreError::UNSUPPORTED)
 }
 
@@ -433,6 +448,9 @@ pub fn restore_file<R: Read>(
     _expected_digest: [u8; 32],
     _max_spool_bytes: u64,
     _is_cancelled: impl Fn() -> bool
-) -> Result<(), RestoreError> {
+) -> Result<
+    (),
+    RestoreError
+> {
     Err(RestoreError::UNSUPPORTED)
 }

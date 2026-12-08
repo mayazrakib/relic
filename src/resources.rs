@@ -200,7 +200,10 @@ pub struct StageGuard {
 }
 
 impl StageGuard {
-    pub fn check(&self) -> Result<(), ResourceError> {
+    pub fn check(&self) -> Result<
+        (),
+        ResourceError
+    > {
         if self.cancellation.is_canceled() {
             return Err(ResourceError::CANCELED);
         }
@@ -219,8 +222,14 @@ impl StageGuard {
 #[derive(Default)]
 struct Accounting {
     global: Demand,
-    jobs: HashMap<String, Demand>,
-    endpoints: HashMap<String, Demand>,
+    jobs: HashMap<
+        String,
+        Demand
+    >,
+    endpoints: HashMap<
+        String,
+        Demand
+    >,
     control_bytes: u64
 }
 
@@ -265,7 +274,10 @@ impl ResourcePool {
         self.0.caps
     }
 
-    pub fn usage(&self) -> Result<(Demand, u64), ResourceError> {
+    pub fn usage(&self) -> Result<
+        (Demand, u64),
+        ResourceError
+    > {
         let state = self
             .0
             .accounting
@@ -280,7 +292,10 @@ impl ResourcePool {
         endpoint_id: Option<&str>,
         demand: Demand,
         guard: &StageGuard
-    ) -> Result<Reservation, ResourceError> {
+    ) -> Result<
+        Reservation,
+        ResourceError
+    > {
         guard.check()?;
 
         if !valid_id(job_id)
@@ -360,7 +375,10 @@ impl ResourcePool {
         &self,
         job_id: &str,
         guard: &StageGuard
-    ) -> Result<ActiveJob, ResourceError> {
+    ) -> Result<
+        ActiveJob,
+        ResourceError
+    > {
         let reservation = self.reserve(
             job_id,
             None,
@@ -384,7 +402,10 @@ impl ResourcePool {
         &self,
         bytes: u64,
         guard: &StageGuard
-    ) -> Result<ControlReservation, ResourceError> {
+    ) -> Result<
+        ControlReservation,
+        ResourceError
+    > {
         guard.check()?;
 
         if bytes == 0 {
@@ -476,7 +497,10 @@ impl ActiveJob {
         endpoint_id: Option<&str>,
         demand: Demand,
         guard: &StageGuard
-    ) -> Result<StageReservation, ResourceError> {
+    ) -> Result<
+        StageReservation,
+        ResourceError
+    > {
         if demand.jobs != 0 {
             return Err(ResourceError::INVALID_REQUEST);
         }
@@ -534,7 +558,10 @@ impl SharedBuffer {
         endpoint_id: Option<&str>,
         size: u64,
         guard: &StageGuard
-    ) -> Result<Self, ResourceError> {
+    ) -> Result<
+        Self,
+        ResourceError
+    > {
         if size == 0 || size > MAX_TRANSFER_BUFFER {
             return Err(ResourceError::INVALID_REQUEST);
         }

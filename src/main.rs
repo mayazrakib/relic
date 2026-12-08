@@ -74,7 +74,10 @@ fn make_request(
     json!({"jsonrpc":"2.0","id":request_id,"method":method,"params":params})
 }
 
-async fn execute(arguments: Arguments) -> Result<Value, (&'static str, i32)> {
+async fn execute(arguments: Arguments) -> Result<
+    Value,
+    (&'static str, i32)
+> {
     if let Operation::Job {
         command: JobOperation::Validate { path }
     } = &arguments.command

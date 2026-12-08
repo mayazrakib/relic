@@ -131,18 +131,30 @@ pub trait PayloadVisitor {
     fn begin_file(
         &mut self,
         file: &PayloadFile
-    ) -> Result<(), PayloadError>;
+    ) -> Result<
+        (),
+        PayloadError
+    >;
     fn write_file_chunk(
         &mut self,
         bytes: &[u8]
-    ) -> Result<(), PayloadError>;
+    ) -> Result<
+        (),
+        PayloadError
+    >;
     fn finish_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), PayloadError>;
+    ) -> Result<
+        (),
+        PayloadError
+    >;
 }
 
-fn check_limits(limits: PayloadLimits) -> Result<(), PayloadError> {
+fn check_limits(limits: PayloadLimits) -> Result<
+    (),
+    PayloadError
+> {
     if limits.max_entries == 0
         || limits.max_file_bytes == 0
         || limits.max_total_bytes == 0
@@ -157,7 +169,10 @@ fn check_limits(limits: PayloadLimits) -> Result<(), PayloadError> {
     Ok(())
 }
 
-fn get_context(binding: &CaptureBinding) -> Result<[u8; 32], PayloadError> {
+fn get_context(binding: &CaptureBinding) -> Result<
+    [u8; 32],
+    PayloadError
+> {
     validate_capture_binding(binding).map_err(|_| PayloadError::INVALID)?;
     let bytes = serde_jcs::to_vec(binding).map_err(|_| PayloadError::INVALID)?;
     let mut hasher = Sha256::new();
@@ -167,7 +182,10 @@ fn get_context(binding: &CaptureBinding) -> Result<[u8; 32], PayloadError> {
     Ok(hasher.finalize().into())
 }
 
-fn parse_size(text: &str) -> Result<u64, PayloadError> {
+fn parse_size(text: &str) -> Result<
+    u64,
+    PayloadError
+> {
     let value = text.parse::<u64>().map_err(|_| PayloadError::INVALID)?;
 
     if text != value.to_string() {
@@ -181,7 +199,10 @@ fn check_entry(
     entry: &ManifestEntry,
     capture_id: &str,
     max_depth: usize
-) -> Result<(), PayloadError> {
+) -> Result<
+    (),
+    PayloadError
+> {
     if entry.path.len() > max_depth
         || entry.path_encoding != "unix_bytes"
         || !entry.metadata.is_empty()
@@ -204,7 +225,10 @@ fn check_entry(
     Ok(())
 }
 
-fn get_header(entry: &ManifestEntry) -> Result<PayloadFile, PayloadError> {
+fn get_header(entry: &ManifestEntry) -> Result<
+    PayloadFile,
+    PayloadError
+> {
     Ok(PayloadFile {
         source_id: entry.source_id.clone(),
         path_encoding: entry.path_encoding.clone(),
@@ -217,7 +241,10 @@ fn check_file(
     file: &PayloadFile,
     capture_id: &str,
     limits: PayloadLimits
-) -> Result<u64, PayloadError> {
+) -> Result<
+    u64,
+    PayloadError
+> {
     let size = parse_size(&file.size_bytes)?;
 
     if size > limits.max_file_bytes {
@@ -260,7 +287,10 @@ fn write_frame<W: Write, T: Serialize>(
     writer: &mut W,
     tag: u8,
     value: &T
-) -> Result<(), PayloadError> {
+) -> Result<
+    (),
+    PayloadError
+> {
     let bytes = Zeroizing::new(serde_jcs::to_vec(value).map_err(|_| PayloadError::INVALID)?);
 
     if bytes.len() > MAX_FRAME_BYTES {
@@ -276,7 +306,10 @@ fn write_frame<W: Write, T: Serialize>(
 
 fn read_frame<R: Read, T: for<'a> Deserialize<'a> + Serialize>(
     reader: &mut R
-) -> Result<T, PayloadError> {
+) -> Result<
+    T,
+    PayloadError
+> {
     let mut length = [0; 4];
     reader.read_exact(&mut length)?;
     let length = u32::from_be_bytes(length) as usize;
@@ -300,7 +333,10 @@ fn read_frame<R: Read, T: for<'a> Deserialize<'a> + Serialize>(
 fn count_entry(
     summary: &mut PayloadSummary,
     limits: PayloadLimits
-) -> Result<(), PayloadError> {
+) -> Result<
+    (),
+    PayloadError
+> {
     summary.entry_count = summary
         .entry_count
         .checked_add(1)
@@ -313,7 +349,10 @@ fn count_entry(
     Ok(())
 }
 
-impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
+impl<S: ManifestSink, W: Write> PayloadCapture<
+    S,
+    W
+> {
     pub fn new(
         metadata: S,
         destination: W,
@@ -321,7 +360,10 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
         key: &Zeroizing<[u8; 32]>,
         limits: PayloadLimits,
         guard: &StageGuard
-    ) -> Result<Self, PayloadError> {
+    ) -> Result<
+        Self,
+        PayloadError
+    > {
         check_limits(limits)?;
         let context = get_context(binding)?;
         let mut writer = EncryptedSpoolWriter::new(
@@ -346,7 +388,10 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
         })
     }
 
-    fn check_live(&self) -> Result<(), PayloadError> {
+    fn check_live(&self) -> Result<
+        (),
+        PayloadError
+    > {
         if self.is_failed {
             return Err(PayloadError::POISONED);
         }
@@ -359,7 +404,10 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
         source_id: &str,
         path: &[String],
         size_bytes: u64
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         self.check_live()?;
 
         if self.active.is_some() || self.summary.entry_count >= self.limits.max_entries {
@@ -418,7 +466,10 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
     fn write_chunk(
         &mut self,
         bytes: &[u8]
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         self.check_live()?;
         let file = self.active.as_mut().ok_or(PayloadError::INVALID)?;
         let total = file
@@ -440,7 +491,10 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
     fn add_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         self.check_live()?;
         check_entry(
             entry,
@@ -493,7 +547,13 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
         Ok(())
     }
 
-    pub fn finish(mut self) -> Result<CapturedPayload<S, W>, PayloadError> {
+    pub fn finish(mut self) -> Result<
+        CapturedPayload<
+            S,
+            W
+        >,
+        PayloadError
+    > {
         self.check_live()?;
 
         if self.active.is_some() || self.summary.entry_count == 0 {
@@ -515,13 +575,19 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
     }
 }
 
-impl<S: ManifestSink, W: Write> ManifestSink for PayloadCapture<S, W> {
+impl<S: ManifestSink, W: Write> ManifestSink for PayloadCapture<
+    S,
+    W
+> {
     fn begin_file(
         &mut self,
         source_id: &str,
         path: &[String],
         size_bytes: u64
-    ) -> Result<(), ScanError> {
+    ) -> Result<
+        (),
+        ScanError
+    > {
         let result = self.start_file(
             source_id,
             path,
@@ -535,7 +601,10 @@ impl<S: ManifestSink, W: Write> ManifestSink for PayloadCapture<S, W> {
     fn write_file_chunk(
         &mut self,
         bytes: &[u8]
-    ) -> Result<(), ScanError> {
+    ) -> Result<
+        (),
+        ScanError
+    > {
         let result = self.write_chunk(bytes);
         self.is_failed |= result.is_err();
 
@@ -545,7 +614,10 @@ impl<S: ManifestSink, W: Write> ManifestSink for PayloadCapture<S, W> {
     fn append_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), ScanError> {
+    ) -> Result<
+        (),
+        ScanError
+    > {
         let result = self
             .add_entry(entry)
             .map_err(ScanError::PAYLOAD)
@@ -563,7 +635,10 @@ pub fn visit_payload<R: Read, V: PayloadVisitor>(
     limits: PayloadLimits,
     guard: &StageGuard,
     visitor: &mut V
-) -> Result<PayloadSummary, PayloadError> {
+) -> Result<
+    PayloadSummary,
+    PayloadError
+> {
     check_limits(limits)?;
     let context = get_context(binding)?;
     let mut reader = EncryptedSpoolReader::new(
@@ -699,21 +774,30 @@ impl<V: PayloadVisitor + ?Sized> PayloadVisitor for ManifestVisitor<'_, V> {
     fn begin_file(
         &mut self,
         file: &PayloadFile
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         self.visitor.begin_file(file)
     }
 
     fn write_file_chunk(
         &mut self,
         bytes: &[u8]
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         self.visitor.write_file_chunk(bytes)
     }
 
     fn finish_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         self.sorter
             .add_entry(entry)
             .map_err(|_| PayloadError::SINK)?;
@@ -728,21 +812,30 @@ impl PayloadVisitor for DiscardPayload {
     fn begin_file(
         &mut self,
         _file: &PayloadFile
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         Ok(())
     }
 
     fn write_file_chunk(
         &mut self,
         _bytes: &[u8]
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         Ok(())
     }
 
     fn finish_entry(
         &mut self,
         _entry: &ManifestEntry
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         Ok(())
     }
 }
@@ -757,7 +850,10 @@ pub fn verify_payload<R: Read>(
     guard: &StageGuard,
     sorter: &mut EncryptedManifestSort,
     expected: &ManifestArtifact
-) -> Result<PayloadSummary, PayloadError> {
+) -> Result<
+    PayloadSummary,
+    PayloadError
+> {
     verify_payload_with_visitor(
         source,
         binding,
@@ -780,7 +876,10 @@ pub(crate) fn verify_payload_with_visitor<R: Read, V: PayloadVisitor + ?Sized>(
     sorter: &mut EncryptedManifestSort,
     expected: &ManifestArtifact,
     visitor: &mut V
-) -> Result<PayloadSummary, PayloadError> {
+) -> Result<
+    PayloadSummary,
+    PayloadError
+> {
     let summary = visit_payload(
         source,
         binding,

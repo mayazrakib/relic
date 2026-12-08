@@ -112,7 +112,10 @@ impl fmt::Display for WorkerProtocolError {
 
 impl std::error::Error for WorkerProtocolError {}
 
-pub fn read_request(mut reader: impl Read) -> Result<ArchiveWorkerRequest, WorkerProtocolError> {
+pub fn read_request(mut reader: impl Read) -> Result<
+    ArchiveWorkerRequest,
+    WorkerProtocolError
+> {
     let mut header = [0u8; 4];
     reader
         .read_exact(&mut header)
@@ -139,7 +142,10 @@ pub fn read_request(mut reader: impl Read) -> Result<ArchiveWorkerRequest, Worke
 pub fn write_report(
     mut writer: impl Write,
     report: &ArchiveWorkerReport
-) -> Result<(), WorkerProtocolError> {
+) -> Result<
+    (),
+    WorkerProtocolError
+> {
     let bytes = serde_json::to_vec(report).map_err(|_| WorkerProtocolError::INVALID)?;
     if bytes.len() > MAX_REPORT_BYTES {
         return Err(WorkerProtocolError::INVALID);
@@ -180,7 +186,10 @@ mod linux {
     use crate::resources::{Demand, ResourceClass, ResourcePool, StageGuard};
     use crate::state::StateStore;
 
-    fn check_path(path: &Path) -> Result<(), WorkerProtocolError> {
+    fn check_path(path: &Path) -> Result<
+        (),
+        WorkerProtocolError
+    > {
         if !path.is_absolute()
             || path.as_os_str().len() > 4096
             || path
@@ -192,7 +201,10 @@ mod linux {
         Ok(())
     }
 
-    fn get_endpoint(path: &Path) -> Result<LocalEndpoint, WorkerProtocolError> {
+    fn get_endpoint(path: &Path) -> Result<
+        LocalEndpoint,
+        WorkerProtocolError
+    > {
         let metadata = fs::symlink_metadata(path).map_err(|_| WorkerProtocolError::IO)?;
         if !metadata.is_dir() || metadata.file_type().is_symlink() {
             return Err(WorkerProtocolError::INVALID);
@@ -214,7 +226,10 @@ mod linux {
     fn create_scratch(
         endpoint: &LocalEndpoint,
         base: &Path
-    ) -> Result<ScratchDirectory, WorkerProtocolError> {
+    ) -> Result<
+        ScratchDirectory,
+        WorkerProtocolError
+    > {
         endpoint.revalidate().map_err(|_| WorkerProtocolError::IO)?;
         let name = format!(
             ".relic-sort-{}",
@@ -265,7 +280,10 @@ mod linux {
     }
 
     impl OwnerLease {
-        fn check(&self) -> Result<(), WorkerProtocolError> {
+        fn check(&self) -> Result<
+            (),
+            WorkerProtocolError
+        > {
             self.parent
                 .revalidate()
                 .map_err(|_| WorkerProtocolError::IO)?;
@@ -306,7 +324,10 @@ mod linux {
     fn open_regular(
         parent: &fs::File,
         name: &std::ffi::CStr
-    ) -> Result<fs::File, WorkerProtocolError> {
+    ) -> Result<
+        fs::File,
+        WorkerProtocolError
+    > {
         use std::os::fd::FromRawFd;
         // SAFETY: O_PATH pins this component without opening a potential device driver.
         let fd = unsafe {
@@ -344,7 +365,10 @@ mod linux {
     fn acquire_owner(
         request: &ArchiveWorkerRequest,
         container_identity: &str
-    ) -> Result<OwnerLease, WorkerProtocolError> {
+    ) -> Result<
+        OwnerLease,
+        WorkerProtocolError
+    > {
         use std::os::unix::ffi::OsStrExt;
         let parent_path = request
             .owner_lock
@@ -402,13 +426,19 @@ mod linux {
         endpoint: &LocalEndpoint,
         maximum_bytes: u64,
         guard: &StageGuard
-    ) -> Result<u64, WorkerProtocolError> {
+    ) -> Result<
+        u64,
+        WorkerProtocolError
+    > {
         use std::os::fd::FromRawFd;
         use std::os::unix::ffi::OsStrExt;
         fn check_generation(
             before: &fs::Metadata,
             after: &fs::Metadata
-        ) -> Result<(), WorkerProtocolError> {
+        ) -> Result<
+            (),
+            WorkerProtocolError
+        > {
             if before.dev() != after.dev()
                 || before.ino() != after.ino()
                 || before.len() != after.len()
@@ -425,7 +455,10 @@ mod linux {
             parent: &fs::File,
             name: &std::ffi::CStr,
             expected: &fs::Metadata
-        ) -> Result<(), WorkerProtocolError> {
+        ) -> Result<
+            (),
+            WorkerProtocolError
+        > {
             let mut value = std::mem::MaybeUninit::<libc::stat>::uninit();
             // SAFETY: the pinned parent, single component, and output storage remain live.
             if unsafe {
@@ -457,7 +490,10 @@ mod linux {
             total_bytes: &mut u64,
             maximum_bytes: u64,
             guard: &StageGuard
-        ) -> Result<(), WorkerProtocolError> {
+        ) -> Result<
+            (),
+            WorkerProtocolError
+        > {
             if depth > 4 {
                 return Err(WorkerProtocolError::RESOURCE);
             }
@@ -574,7 +610,10 @@ mod linux {
 
     pub fn execute_archive(
         request: &ArchiveWorkerRequest
-    ) -> Result<ArchiveWorkerReport, WorkerProtocolError> {
+    ) -> Result<
+        ArchiveWorkerReport,
+        WorkerProtocolError
+    > {
         use super::ArchiveWorkerOperation;
         use crate::archive_backend::ArchiveBudgetBackend;
         use rustic_core::{LsOptions, RepositoryBackends};
@@ -1027,6 +1066,9 @@ pub use linux::execute_archive;
 #[cfg(not(target_os = "linux"))]
 pub fn execute_archive(
     _request: &ArchiveWorkerRequest
-) -> Result<ArchiveWorkerReport, WorkerProtocolError> {
+) -> Result<
+    ArchiveWorkerReport,
+    WorkerProtocolError
+> {
     Err(WorkerProtocolError::ENVELOPE)
 }

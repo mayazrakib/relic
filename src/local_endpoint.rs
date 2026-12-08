@@ -91,7 +91,10 @@ mod unix {
         }
     }
 
-    fn get_identity(fd: RawFd) -> Result<FileIdentity, EndpointError> {
+    fn get_identity(fd: RawFd) -> Result<
+        FileIdentity,
+        EndpointError
+    > {
         let mut value = MaybeUninit::<libc::stat>::uninit();
         // SAFETY: the descriptor is live and value is writable stat storage.
         if unsafe { libc::fstat(
@@ -108,7 +111,10 @@ mod unix {
     fn get_entry_identity(
         fd: RawFd,
         name: &CStr
-    ) -> Result<FileIdentity, EndpointError> {
+    ) -> Result<
+        FileIdentity,
+        EndpointError
+    > {
         let mut value = MaybeUninit::<libc::stat>::uninit();
         // SAFETY: name is NUL-terminated and value is writable stat storage.
         if unsafe {
@@ -133,7 +139,10 @@ mod unix {
     fn open_directory(
         fd: RawFd,
         name: &CStr
-    ) -> Result<File, EndpointError> {
+    ) -> Result<
+        File,
+        EndpointError
+    > {
         // SAFETY: fd is a live directory and name is NUL-terminated.
         let result = unsafe {
             libc::openat(
@@ -195,7 +204,10 @@ mod unix {
     }
 
     #[cfg(target_os = "linux")]
-    fn decode_mount_path(input: &[u8]) -> Result<Vec<Vec<u8>>, EndpointError> {
+    fn decode_mount_path(input: &[u8]) -> Result<
+        Vec<Vec<u8>>,
+        EndpointError
+    > {
         let mut decoded = Vec::with_capacity(input.len());
         let mut index = 0;
         while index < input.len() {
@@ -237,7 +249,10 @@ mod unix {
     }
 
     #[cfg(target_os = "linux")]
-    fn parse_mountinfo(data: &[u8]) -> Result<Vec<MountEntry>, EndpointError> {
+    fn parse_mountinfo(data: &[u8]) -> Result<
+        Vec<MountEntry>,
+        EndpointError
+    > {
         if data.len() > 512 * 1024 {
             return Err(EndpointError::LIMIT_EXCEEDED);
         }
@@ -260,7 +275,10 @@ mod unix {
             {
                 return Err(EndpointError::AMBIGUOUS_SCOPE);
             }
-            let parse = |value: &[u8]| -> Result<u64, EndpointError> {
+            let parse = |value: &[u8]| -> Result<
+                u64,
+                EndpointError
+            > {
                 let text =
                     std::str::from_utf8(value).map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
                 let n = text
@@ -303,7 +321,10 @@ mod unix {
     }
 
     #[cfg(target_os = "linux")]
-    fn read_mountinfo() -> Result<Vec<u8>, EndpointError> {
+    fn read_mountinfo() -> Result<
+        Vec<u8>,
+        EndpointError
+    > {
         use std::io::Read;
         let file = File::open("/proc/thread-self/mountinfo")
             .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
@@ -323,7 +344,10 @@ mod unix {
         device: u64,
         namespace: &[Vec<u8>],
         mounts: &[MountEntry]
-    ) -> Result<Vec<Vec<u8>>, EndpointError> {
+    ) -> Result<
+        Vec<Vec<u8>>,
+        EndpointError
+    > {
         let selected = mounts
             .iter()
             .find(|mount| mount.id == id)
@@ -349,7 +373,10 @@ mod unix {
     }
 
     #[cfg(target_os = "linux")]
-    fn split_native_path(bytes: &[u8]) -> Result<Vec<Vec<u8>>, EndpointError> {
+    fn split_native_path(bytes: &[u8]) -> Result<
+        Vec<Vec<u8>>,
+        EndpointError
+    > {
         if bytes.is_empty()
             || bytes.len() > MAX_PATH_BYTES
             || bytes[0] != b'/'
@@ -378,7 +405,10 @@ mod unix {
     }
 
     #[cfg(target_os = "linux")]
-    fn get_kernel_path(endpoint: &LocalEndpoint) -> Result<Vec<u8>, EndpointError> {
+    fn get_kernel_path(endpoint: &LocalEndpoint) -> Result<
+        Vec<u8>,
+        EndpointError
+    > {
         let proc_path = CString::new(format!(
             "/proc/thread-self/fd/{}",
             endpoint.directory().as_raw_fd()
@@ -408,7 +438,10 @@ mod unix {
     fn get_origin(
         endpoint: &LocalEndpoint,
         mounts: &[MountEntry]
-    ) -> Result<Vec<Vec<u8>>, EndpointError> {
+    ) -> Result<
+        Vec<Vec<u8>>,
+        EndpointError
+    > {
         let id = endpoint.mount_id.ok_or(EndpointError::AMBIGUOUS_SCOPE)?;
         let namespace = split_native_path(&get_kernel_path(endpoint)?)?;
         get_mount_origin(
@@ -437,7 +470,10 @@ mod unix {
     }
 
     #[cfg(target_os = "linux")]
-    fn get_boot_id() -> Result<String, EndpointError> {
+    fn get_boot_id() -> Result<
+        String,
+        EndpointError
+    > {
         let value = std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
             .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
         let value = value.trim();
@@ -449,7 +485,10 @@ mod unix {
     }
 
     #[cfg(target_os = "linux")]
-    fn get_mount_namespace() -> Result<u64, EndpointError> {
+    fn get_mount_namespace() -> Result<
+        u64,
+        EndpointError
+    > {
         use std::os::unix::fs::MetadataExt;
         let inode = std::fs::metadata("/proc/thread-self/ns/mnt")
             .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?
@@ -474,7 +513,10 @@ mod unix {
     #[cfg(target_os = "linux")]
     pub fn get_physical_scope_observation(
         endpoint: &LocalEndpoint
-    ) -> Result<PhysicalScopeObservation, EndpointError> {
+    ) -> Result<
+        PhysicalScopeObservation,
+        EndpointError
+    > {
         use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
         endpoint.revalidate()?;
         let boot_id = get_boot_id()?;
@@ -530,7 +572,10 @@ mod unix {
     fn decode_component(
         value: &str,
         max_bytes: usize
-    ) -> Result<Vec<u8>, EndpointError> {
+    ) -> Result<
+        Vec<u8>,
+        EndpointError
+    > {
         use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
         if value.len() > max_bytes.saturating_mul(4).div_ceil(3) {
             return Err(EndpointError::LIMIT_EXCEEDED);
@@ -550,7 +595,10 @@ mod unix {
     #[cfg(target_os = "linux")]
     fn validate_observation(
         value: &PhysicalScopeObservation
-    ) -> Result<ObservationPaths, EndpointError> {
+    ) -> Result<
+        ObservationPaths,
+        EndpointError
+    > {
         if value.mount_id == 0
             || value.inode == 0
             || value.mount_namespace_inode == 0
@@ -622,7 +670,10 @@ mod unix {
     #[cfg(target_os = "linux")]
     pub fn validate_physical_scope_observation(
         value: &PhysicalScopeObservation
-    ) -> Result<(), EndpointError> {
+    ) -> Result<
+        (),
+        EndpointError
+    > {
         validate_observation(value).map(|_| ())
     }
 
@@ -631,7 +682,10 @@ mod unix {
     pub fn compare_physical_scope_observations(
         left: &PhysicalScopeObservation,
         right: &PhysicalScopeObservation
-    ) -> Result<(), EndpointError> {
+    ) -> Result<
+        (),
+        EndpointError
+    > {
         let (left_path, left_origin) = validate_observation(left)?;
         let (right_path, right_origin) = validate_observation(right)?;
         if left.boot_id != right.boot_id
@@ -670,7 +724,10 @@ mod unix {
         pub fn resolve(
             path: &Path,
             expected: FileIdentity
-        ) -> Result<Self, EndpointError> {
+        ) -> Result<
+            Self,
+            EndpointError
+        > {
             Self::resolve_with_access(
                 path,
                 expected,
@@ -683,7 +740,10 @@ mod unix {
         pub fn resolve_metadata(
             path: &Path,
             expected: FileIdentity
-        ) -> Result<Self, EndpointError> {
+        ) -> Result<
+            Self,
+            EndpointError
+        > {
             Self::resolve_with_access(
                 path,
                 expected,
@@ -695,7 +755,10 @@ mod unix {
             path: &Path,
             expected: FileIdentity,
             readable: bool
-        ) -> Result<Self, EndpointError> {
+        ) -> Result<
+            Self,
+            EndpointError
+        > {
             #[cfg(not(target_os = "linux"))]
             let _ = readable;
             if !path.is_absolute() {
@@ -805,7 +868,10 @@ mod unix {
             self.directories.last().unwrap()
         }
 
-        pub fn revalidate(&self) -> Result<(), EndpointError> {
+        pub fn revalidate(&self) -> Result<
+            (),
+            EndpointError
+        > {
             for (index, file) in self.directories.iter().enumerate() {
                 if get_identity(file.as_raw_fd())? != self.identities[index] {
                     return Err(EndpointError::IDENTITY_CHANGED);
@@ -829,7 +895,10 @@ mod unix {
 
         // statvfs integer widths vary between Unix ABIs.
         #[allow(clippy::unnecessary_cast)]
-        pub fn capacity(&self) -> Result<StorageCapacity, EndpointError> {
+        pub fn capacity(&self) -> Result<
+            StorageCapacity,
+            EndpointError
+        > {
             self.revalidate()?;
             let mut stat = MaybeUninit::<libc::statvfs>::uninit();
             // SAFETY: directory is live and stat is writable.
@@ -861,7 +930,10 @@ mod unix {
 
     pub fn get_disjoint_scope_evidence(
         endpoints: &[&LocalEndpoint]
-    ) -> Result<Vec<ScopeEvidence>, EndpointError> {
+    ) -> Result<
+        Vec<ScopeEvidence>,
+        EndpointError
+    > {
         if endpoints.is_empty() || endpoints.len() > MAX_ENDPOINTS {
             return Err(EndpointError::LIMIT_EXCEEDED);
         }
@@ -891,14 +963,20 @@ mod unix {
             let paths: Vec<Vec<u8>> = endpoints
                 .iter()
                 .map(|endpoint| get_kernel_path(endpoint))
-                .collect::<Result<_, _>>()?;
+                .collect::<Result<
+                    _,
+                    _
+                >>()?;
             let origins: Vec<Vec<Vec<u8>>> = endpoints
                 .iter()
                 .map(|endpoint| get_origin(
                     endpoint,
                     &mounts
                 ))
-                .collect::<Result<_, _>>()?;
+                .collect::<Result<
+                    _,
+                    _
+                >>()?;
             for (endpoint, path) in endpoints.iter().zip(&paths) {
                 if get_kernel_path(endpoint)? != *path {
                     return Err(EndpointError::IDENTITY_CHANGED);
@@ -1061,13 +1139,22 @@ impl LocalEndpoint {
     pub fn resolve(
         _path: &std::path::Path,
         _expected: FileIdentity
-    ) -> Result<Self, EndpointError> {
+    ) -> Result<
+        Self,
+        EndpointError
+    > {
         Err(EndpointError::UNSUPPORTED_PLATFORM)
     }
-    pub fn capacity(&self) -> Result<StorageCapacity, EndpointError> {
+    pub fn capacity(&self) -> Result<
+        StorageCapacity,
+        EndpointError
+    > {
         Err(EndpointError::UNSUPPORTED_PLATFORM)
     }
-    pub fn revalidate(&self) -> Result<(), EndpointError> {
+    pub fn revalidate(&self) -> Result<
+        (),
+        EndpointError
+    > {
         Err(EndpointError::UNSUPPORTED_PLATFORM)
     }
 }
@@ -1075,6 +1162,9 @@ impl LocalEndpoint {
 #[cfg(not(unix))]
 pub fn get_disjoint_scope_evidence(
     _endpoints: &[&LocalEndpoint]
-) -> Result<Vec<crate::planner::ScopeEvidence>, EndpointError> {
+) -> Result<
+    Vec<crate::planner::ScopeEvidence>,
+    EndpointError
+> {
     Err(EndpointError::UNSUPPORTED_PLATFORM)
 }

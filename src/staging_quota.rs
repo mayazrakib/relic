@@ -28,7 +28,10 @@ pub fn reserve_owned_staging_quota(
     state: &mut crate::state::StateStore,
     endpoint: &crate::local_endpoint::LocalEndpoint,
     binding: &StagingQuotaBinding
-) -> Result<StagingQuotaRecord, crate::state::StateError> {
+) -> Result<
+    StagingQuotaRecord,
+    crate::state::StateError
+> {
     use crate::state::StateError;
     endpoint
         .revalidate()
@@ -101,7 +104,10 @@ pub fn reserve_owned_staging_quota(
 #[cfg(unix)]
 fn is_empty(
     endpoint: &crate::local_endpoint::LocalEndpoint
-) -> Result<bool, crate::state::StateError> {
+) -> Result<
+    bool,
+    crate::state::StateError
+> {
     use crate::state::StateError;
     use std::ffi::CStr;
     use std::os::fd::AsRawFd;
@@ -191,6 +197,9 @@ pub fn reserve_owned_staging_quota(
     _state: &mut crate::state::StateStore,
     _endpoint: &crate::local_endpoint::LocalEndpoint,
     _binding: &StagingQuotaBinding
-) -> Result<StagingQuotaRecord, crate::state::StateError> {
+) -> Result<
+    StagingQuotaRecord,
+    crate::state::StateError
+> {
     Err(crate::state::StateError::EffectConflict)
 }

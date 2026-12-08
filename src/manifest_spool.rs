@@ -133,7 +133,10 @@ impl ManifestSpool {
     pub fn create(
         path: &Path,
         limits: SpoolLimits
-    ) -> Result<Self, SpoolError> {
+    ) -> Result<
+        Self,
+        SpoolError
+    > {
         let max_pages = limits.max_spool_bytes / PAGE_BYTES;
         if limits.max_entries == 0
             || limits.max_frame_bytes == 0
@@ -239,7 +242,10 @@ impl ManifestSpool {
     pub fn add_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), SpoolError> {
+    ) -> Result<
+        (),
+        SpoolError
+    > {
         if self.is_poisoned {
             return Err(SpoolError::POISONED);
         }
@@ -285,7 +291,10 @@ impl ManifestSpool {
     pub fn finish(
         &self,
         capture_id: &str
-    ) -> Result<String, SpoolError> {
+    ) -> Result<
+        String,
+        SpoolError
+    > {
         self.finish_with_guard(
             capture_id,
             &StageGuard::default()
@@ -296,7 +305,10 @@ impl ManifestSpool {
         &self,
         capture_id: &str,
         guard: &StageGuard
-    ) -> Result<String, SpoolError> {
+    ) -> Result<
+        String,
+        SpoolError
+    > {
         guard.check()?;
         let header = ManifestHeader {
             schema_version: 1,
@@ -320,9 +332,15 @@ impl ManifestSpool {
     pub fn visit_sorted<F>(
         &self,
         visit: F
-    ) -> Result<(), SpoolError>
+    ) -> Result<
+        (),
+        SpoolError
+    >
     where
-        F: FnMut(&ManifestEntry) -> Result<(), SpoolError>,
+        F: FnMut(&ManifestEntry) -> Result<
+            (),
+            SpoolError
+        >,
     {
         self.visit_sorted_with_guard(
             &StageGuard::default(),
@@ -334,9 +352,15 @@ impl ManifestSpool {
         &self,
         guard: &StageGuard,
         mut visit: F
-    ) -> Result<(), SpoolError>
+    ) -> Result<
+        (),
+        SpoolError
+    >
     where
-        F: FnMut(&ManifestEntry) -> Result<(), SpoolError>,
+        F: FnMut(&ManifestEntry) -> Result<
+            (),
+            SpoolError
+        >,
     {
         guard.check()?;
         if self.is_poisoned {
@@ -369,7 +393,10 @@ impl ManifestSpool {
     }
 }
 
-fn encode_sort_key(entry: &ManifestEntry) -> Result<Vec<u8>, SpoolError> {
+fn encode_sort_key(entry: &ManifestEntry) -> Result<
+    Vec<u8>,
+    SpoolError
+> {
     let mut key = entry.source_id.as_bytes().to_vec();
     key.push(0);
 

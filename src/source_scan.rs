@@ -80,21 +80,30 @@ pub trait ManifestSink {
     fn append_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), ScanError>;
+    ) -> Result<
+        (),
+        ScanError
+    >;
 
     fn begin_file(
         &mut self,
         _source_id: &str,
         _path: &[String],
         _size_bytes: u64
-    ) -> Result<(), ScanError> {
+    ) -> Result<
+        (),
+        ScanError
+    > {
         Ok(())
     }
 
     fn write_file_chunk(
         &mut self,
         _bytes: &[u8]
-    ) -> Result<(), ScanError> {
+    ) -> Result<
+        (),
+        ScanError
+    > {
         Ok(())
     }
 }
@@ -103,7 +112,10 @@ impl ManifestSink for ManifestSpool {
     fn append_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), ScanError> {
+    ) -> Result<
+        (),
+        ScanError
+    > {
         self.add_entry(entry).map_err(ScanError::SPOOL)
     }
 }
@@ -112,7 +124,10 @@ impl ManifestSink for EncryptedManifestSort {
     fn append_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), ScanError> {
+    ) -> Result<
+        (),
+        ScanError
+    > {
         self.add_entry(entry).map_err(ScanError::SORT)
     }
 }
@@ -138,7 +153,10 @@ mod unix {
     pub(crate) struct Directory(*mut libc::DIR);
 
     impl Directory {
-        pub(crate) fn open(file: File) -> Result<Self, ScanError> {
+        pub(crate) fn open(file: File) -> Result<
+            Self,
+            ScanError
+        > {
             let fd = file.into_raw_fd();
             // SAFETY: fd is owned and valid; fdopendir takes ownership only on success.
             let directory = unsafe { libc::fdopendir(fd) };
@@ -157,7 +175,10 @@ mod unix {
             unsafe { libc::dirfd(self.0) }
         }
 
-        pub(crate) fn next(&mut self) -> Result<Option<Vec<u8>>, ScanError> {
+        pub(crate) fn next(&mut self) -> Result<
+            Option<Vec<u8>>,
+            ScanError
+        > {
             // SAFETY: errno points to this thread's errno storage.
             unsafe {
                 *errno_pointer() = 0;
@@ -201,7 +222,10 @@ mod unix {
         unsafe { libc::__error() }
     }
 
-    pub(crate) fn get_stat(fd: RawFd) -> Result<libc::stat, ScanError> {
+    pub(crate) fn get_stat(fd: RawFd) -> Result<
+        libc::stat,
+        ScanError
+    > {
         let mut stat = MaybeUninit::<libc::stat>::uninit();
         // SAFETY: stat points to writable memory and fd is a live descriptor.
         if unsafe { libc::fstat(
@@ -217,7 +241,10 @@ mod unix {
     pub(crate) fn get_entry_stat(
         fd: RawFd,
         name: &CStr
-    ) -> Result<libc::stat, ScanError> {
+    ) -> Result<
+        libc::stat,
+        ScanError
+    > {
         let mut stat = MaybeUninit::<libc::stat>::uninit();
         // SAFETY: name and stat are valid, and AT_SYMLINK_NOFOLLOW prevents following the entry.
         if unsafe {
@@ -253,7 +280,10 @@ mod unix {
         fd: RawFd,
         name: &CStr,
         is_directory: bool
-    ) -> Result<File, ScanError> {
+    ) -> Result<
+        File,
+        ScanError
+    > {
         let mut flags = libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC;
 
         #[cfg(target_os = "linux")]
@@ -278,7 +308,10 @@ mod unix {
         Ok(unsafe { File::from_raw_fd(opened) })
     }
 
-    pub(crate) fn open_file_for_reading(file: File) -> Result<File, ScanError> {
+    pub(crate) fn open_file_for_reading(file: File) -> Result<
+        File,
+        ScanError
+    > {
         let before = get_stat(file.as_raw_fd())?;
 
         if before.st_mode & libc::S_IFMT != libc::S_IFREG {
@@ -341,7 +374,10 @@ mod unix {
             kind: &str,
             size: Option<u64>,
             digest: Option<String>
-        ) -> Result<(), ScanError> {
+        ) -> Result<
+            (),
+            ScanError
+        > {
             self.entries = self
                 .entries
                 .checked_add(1)
@@ -366,7 +402,10 @@ mod unix {
             &mut self,
             mut file: File,
             before: &libc::stat
-        ) -> Result<(), ScanError> {
+        ) -> Result<
+            (),
+            ScanError
+        > {
             let size = u64::try_from(before.st_size).map_err(|_| ScanError::CHANGED)?;
             let total = self
                 .total_bytes
@@ -422,7 +461,10 @@ mod unix {
             file: File,
             before: &libc::stat,
             depth: usize
-        ) -> Result<(), ScanError> {
+        ) -> Result<
+            (),
+            ScanError
+        > {
             self.guard.check()?;
             self.add_entry(
                 "directory",
@@ -505,7 +547,10 @@ mod unix {
         mut sink: S,
         limits: ScanLimits,
         guard: &StageGuard
-    ) -> Result<(S, u64), ScanError> {
+    ) -> Result<
+        (S, u64),
+        ScanError
+    > {
         if limits.max_depth > 128
             || limits.max_open_files < limits.max_depth.saturating_add(3)
             || limits.max_entries == 0
@@ -562,7 +607,10 @@ mod unix {
         mut spool: ManifestSpool,
         limits: ScanLimits,
         guard: &StageGuard
-    ) -> Result<ManifestSpool, ScanError> {
+    ) -> Result<
+        ManifestSpool,
+        ScanError
+    > {
         if limits.max_depth > 128
             || limits.max_open_files < limits.max_depth.saturating_add(3)
             || limits.max_entries == 0
@@ -691,7 +739,10 @@ pub fn scan_source(
     _spool: ManifestSpool,
     _limits: ScanLimits,
     _guard: &StageGuard
-) -> Result<ManifestSpool, ScanError> {
+) -> Result<
+    ManifestSpool,
+    ScanError
+> {
     Err(ScanError::UNSUPPORTED_PLATFORM)
 }
 
@@ -702,6 +753,9 @@ pub fn scan_source_pinned<S: ManifestSink>(
     _sink: S,
     _limits: ScanLimits,
     _guard: &StageGuard
-) -> Result<(S, u64), ScanError> {
+) -> Result<
+    (S, u64),
+    ScanError
+> {
     Err(ScanError::UNSUPPORTED_PLATFORM)
 }

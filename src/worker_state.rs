@@ -10,7 +10,10 @@ use crate::state::{StateError, StateStore};
 pub fn get_readonly_state_paths(
     state: &StateStore,
     configured_dir: &Path
-) -> Result<Vec<PathBuf>, StateError> {
+) -> Result<
+    Vec<PathBuf>,
+    StateError
+> {
     use std::os::unix::fs::MetadataExt;
 
     let configured = std::fs::symlink_metadata(configured_dir)?;
@@ -63,6 +66,9 @@ pub fn get_readonly_state_paths(
 pub fn get_readonly_state_paths(
     _state: &StateStore,
     _configured_dir: &Path
-) -> Result<Vec<PathBuf>, StateError> {
+) -> Result<
+    Vec<PathBuf>,
+    StateError
+> {
     Err(StateError::UnsupportedVersion)
 }

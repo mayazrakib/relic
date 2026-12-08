@@ -102,7 +102,10 @@ pub struct ManifestEntry {
 
 fn deserialize_present_string<'de, D: Deserializer<'de>>(
     deserializer: D
-) -> Result<Option<String>, D::Error> {
+) -> Result<
+    Option<String>,
+    D::Error
+> {
     String::deserialize(deserializer).map(Some)
 }
 
@@ -117,7 +120,10 @@ fn is_identifier(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-'))
 }
 
-fn parse_count(value: &str) -> Result<u64, ManifestError> {
+fn parse_count(value: &str) -> Result<
+    u64,
+    ManifestError
+> {
     if value.is_empty()
         || (value.len() > 1 && value.starts_with('0'))
         || !value.bytes().all(|byte| byte.is_ascii_digit())
@@ -130,7 +136,10 @@ fn parse_count(value: &str) -> Result<u64, ManifestError> {
         .map_err(|_| ManifestError::INVALID("count overflow"))
 }
 
-fn decode(value: &str) -> Result<Vec<u8>, ManifestError> {
+fn decode(value: &str) -> Result<
+    Vec<u8>,
+    ManifestError
+> {
     if value.len() > MAX_VALUE_ENCODED_BYTES {
         return Err(ManifestError::INVALID("encoded value exceeds limit"));
     }
@@ -154,7 +163,10 @@ fn is_digest(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(byte))
 }
 
-fn get_path_key(entry: &ManifestEntry) -> Result<Vec<Vec<u8>>, ManifestError> {
+fn get_path_key(entry: &ManifestEntry) -> Result<
+    Vec<Vec<u8>>,
+    ManifestError
+> {
     if entry.path.len() > MAX_COMPONENTS {
         return Err(ManifestError::INVALID("too many path components"));
     }
@@ -213,7 +225,10 @@ pub struct ManifestValidator {
 }
 
 impl ManifestValidator {
-    pub fn new(header: &ManifestHeader) -> Result<Self, ManifestError> {
+    pub fn new(header: &ManifestHeader) -> Result<
+        Self,
+        ManifestError
+    > {
         if header.schema_version != 1 || !is_identifier(&header.capture_id) {
             return Err(ManifestError::INVALID("invalid header"));
         }
@@ -235,7 +250,10 @@ impl ManifestValidator {
     pub fn add_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), ManifestError> {
+    ) -> Result<
+        (),
+        ManifestError
+    > {
         if !is_identifier(&entry.source_id)
             || entry.metadata.len() > 1024
             || entry.path.len() > MAX_COMPONENTS
@@ -359,7 +377,10 @@ impl ManifestValidator {
         Ok(())
     }
 
-    pub fn finish(self) -> Result<String, ManifestError> {
+    pub fn finish(self) -> Result<
+        String,
+        ManifestError
+    > {
         Ok(self.digest.finish()?)
     }
 }
@@ -367,7 +388,10 @@ impl ManifestValidator {
 pub fn verify_file_content<R: Read>(
     entry: &ManifestEntry,
     reader: &mut R
-) -> Result<(), ManifestError> {
+) -> Result<
+    (),
+    ManifestError
+> {
     if entry.kind != "file" {
         return Err(ManifestError::INVALID(
             "content verification requires a file"

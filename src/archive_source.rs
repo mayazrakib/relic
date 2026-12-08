@@ -90,7 +90,10 @@ pub struct FrozenArchiveSource {
     max_ciphertext_bytes: u64
 }
 
-fn check_limits(limits: ArchiveSourceLimits) -> Result<(), ArchiveSourceError> {
+fn check_limits(limits: ArchiveSourceLimits) -> Result<
+    (),
+    ArchiveSourceError
+> {
     if limits.max_entries == 0
         || limits.max_entries > MAX_ENTRIES
         || limits.max_file_bytes > MAX_CIPHERTEXT_BYTES
@@ -146,7 +149,10 @@ fn is_portable(value: &str) -> bool {
     )
 }
 
-fn get_path(entry: &ManifestEntry) -> Result<PathBuf, ArchiveSourceError> {
+fn get_path(entry: &ManifestEntry) -> Result<
+    PathBuf,
+    ArchiveSourceError
+> {
     if entry.path_encoding != "unix_bytes"
         || !is_portable(&entry.source_id)
         || entry.path.len() > MAX_DEPTH
@@ -181,7 +187,10 @@ fn get_path(entry: &ManifestEntry) -> Result<PathBuf, ArchiveSourceError> {
 pub(crate) fn validate_entry(
     entry: &ManifestEntry,
     binding: &CaptureBinding
-) -> Result<(PathBuf, usize), ArchiveSourceError> {
+) -> Result<
+    (PathBuf, usize),
+    ArchiveSourceError
+> {
     validate_capture_binding(binding).map_err(|_| ArchiveSourceError::INVALID)?;
 
     if entry.path.len() > MAX_DEPTH
@@ -237,7 +246,10 @@ pub(crate) fn validate_entry(
 fn get_context(
     entry: &ManifestEntry,
     binding: &CaptureBinding
-) -> Result<[u8; 32], ArchiveSourceError> {
+) -> Result<
+    [u8; 32],
+    ArchiveSourceError
+> {
     let bytes = serde_jcs::to_vec(&(binding, entry)).map_err(|_| ArchiveSourceError::INVALID)?;
     let mut digest = Sha256::new();
     digest.update(CONTEXT_DOMAIN);
@@ -247,7 +259,10 @@ fn get_context(
 
 pub(crate) fn get_file_details(
     entry: &ManifestEntry
-) -> Result<(u64, [u8; 32]), ArchiveSourceError> {
+) -> Result<
+    (u64, [u8; 32]),
+    ArchiveSourceError
+> {
     let text = entry
         .size_bytes
         .as_deref()
@@ -323,7 +338,10 @@ pub fn encrypt_archive_file<R: Read>(
     key: &Zeroizing<[u8; 32]>,
     limits: SpoolLimits,
     guard: &StageGuard
-) -> Result<Arc<[u8]>, ArchiveSourceError> {
+) -> Result<
+    Arc<[u8]>,
+    ArchiveSourceError
+> {
     validate_entry(
         entry,
         binding
@@ -413,7 +431,10 @@ impl FrozenArchiveSource {
         key: &Zeroizing<[u8; 32]>,
         limits: ArchiveSourceLimits,
         guard: &StageGuard
-    ) -> Result<Self, ArchiveSourceError> {
+    ) -> Result<
+        Self,
+        ArchiveSourceError
+    > {
         check_limits(limits)?;
         validate_capture_binding(binding).map_err(|_| ArchiveSourceError::INVALID)?;
         guard.check().map_err(|_| ArchiveSourceError::RESOURCE)?;
@@ -422,7 +443,10 @@ impl FrozenArchiveSource {
             return Err(ArchiveSourceError::LIMIT);
         }
 
-        let mut catalog = BTreeMap::<PathBuf, CatalogItem>::new();
+        let mut catalog = BTreeMap::<
+            PathBuf,
+            CatalogItem
+        >::new();
         let mut explicit = BTreeSet::new();
         let mut ciphertext_bytes = 0_u64;
         let mut metadata_bytes = 0_usize;

@@ -63,7 +63,10 @@ fn count_bytes(
     current: u64,
     increment: u64,
     limit: u64
-) -> Result<u64, SpoolError> {
+) -> Result<
+    u64,
+    SpoolError
+> {
     let result = current
         .checked_add(increment)
         .ok_or(SpoolError::BUDGET_EXCEEDED)?;
@@ -82,7 +85,10 @@ pub fn encrypt_spool<R: Read, W: Write>(
     context: &[u8],
     limits: SpoolLimits,
     guard: &StageGuard
-) -> Result<(), SpoolError> {
+) -> Result<
+    (),
+    SpoolError
+> {
     if context.is_empty() || context.len() > MAX_CONTEXT_BYTES {
         return Err(SpoolError::INVALID_INPUT);
     }
@@ -184,7 +190,10 @@ pub fn decrypt_spool<R: Read, W: Write>(
     context: &[u8],
     limits: SpoolLimits,
     guard: &StageGuard
-) -> Result<(), SpoolError> {
+) -> Result<
+    (),
+    SpoolError
+> {
     if context.is_empty() || context.len() > MAX_CONTEXT_BYTES {
         return Err(SpoolError::INVALID_INPUT);
     }
@@ -310,7 +319,10 @@ impl<W: Write> EncryptedSpoolWriter<W> {
         context: &[u8],
         limits: SpoolLimits,
         guard: &StageGuard
-    ) -> Result<Self, SpoolError> {
+    ) -> Result<
+        Self,
+        SpoolError
+    > {
         if context.is_empty() || context.len() > MAX_CONTEXT_BYTES {
             return Err(SpoolError::INVALID_INPUT);
         }
@@ -343,7 +355,10 @@ impl<W: Write> EncryptedSpoolWriter<W> {
         })
     }
 
-    fn write_chunk(&mut self) -> Result<(), SpoolError> {
+    fn write_chunk(&mut self) -> Result<
+        (),
+        SpoolError
+    > {
         if self.buffer.is_empty() {
             return Ok(());
         }
@@ -389,7 +404,10 @@ impl<W: Write> EncryptedSpoolWriter<W> {
         Ok(())
     }
 
-    pub fn finish(mut self) -> Result<W, SpoolError> {
+    pub fn finish(mut self) -> Result<
+        W,
+        SpoolError
+    > {
         if self.is_poisoned {
             return Err(SpoolError::POISONED);
         }
@@ -438,7 +456,10 @@ impl<W: Write> Write for EncryptedSpoolWriter<W> {
             return Err(std::io::Error::other("encrypted spool is poisoned"));
         }
 
-        let result: Result<usize, SpoolError> = (|| {
+        let result: Result<
+            usize,
+            SpoolError
+        > = (|| {
             self.guard.check().map_err(|_| SpoolError::RESOURCE)?;
             let count = bytes.len().min(CHUNK_BYTES - self.buffer.len());
             let next_plaintext = count_bytes(
@@ -506,7 +527,10 @@ impl<R: Read> EncryptedSpoolReader<R> {
         context: &[u8],
         limits: SpoolLimits,
         guard: &StageGuard
-    ) -> Result<Self, SpoolError> {
+    ) -> Result<
+        Self,
+        SpoolError
+    > {
         if context.is_empty() || context.len() > MAX_CONTEXT_BYTES {
             return Err(SpoolError::INVALID_INPUT);
         }
@@ -546,7 +570,10 @@ impl<R: Read> EncryptedSpoolReader<R> {
         })
     }
 
-    fn read_record(&mut self) -> Result<(), SpoolError> {
+    fn read_record(&mut self) -> Result<
+        (),
+        SpoolError
+    > {
         self.guard.check().map_err(|_| SpoolError::RESOURCE)?;
         self.buffer.as_mut_slice().zeroize();
         self.buffer.clear();
@@ -635,7 +662,10 @@ impl<R: Read> EncryptedSpoolReader<R> {
         Ok(())
     }
 
-    pub fn finish(mut self) -> Result<R, SpoolError> {
+    pub fn finish(mut self) -> Result<
+        R,
+        SpoolError
+    > {
         if self.is_poisoned {
             return Err(SpoolError::POISONED);
         }
@@ -661,7 +691,10 @@ impl<R: Read> Read for EncryptedSpoolReader<R> {
             return Ok(0);
         }
 
-        let result: Result<usize, SpoolError> = (|| {
+        let result: Result<
+            usize,
+            SpoolError
+        > = (|| {
             self.guard.check().map_err(|_| SpoolError::RESOURCE)?;
 
             if self.position == self.buffer.len() {

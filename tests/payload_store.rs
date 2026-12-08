@@ -258,7 +258,10 @@ impl Fixture {
         &self,
         stage: PayloadStage<'_>,
         state: &mut StateStore
-    ) -> Result<PayloadArtifactRecord, ArtifactStoreError> {
+    ) -> Result<
+        PayloadArtifactRecord,
+        ArtifactStoreError
+    > {
         self.store.commit_payload(
             stage,
             state,
@@ -274,7 +277,10 @@ impl Fixture {
     fn reconcile(
         &self,
         state: &mut StateStore
-    ) -> Result<PayloadArtifactRecord, ArtifactStoreError> {
+    ) -> Result<
+        PayloadArtifactRecord,
+        ArtifactStoreError
+    > {
         self.store.reconcile_payload(
             state,
             "one",
@@ -594,7 +600,10 @@ fn refuses_changed_sealed_ciphertext_before_republication() {
         fn append_entry(
             &mut self,
             _entry: &ManifestEntry
-        ) -> Result<(), ScanError> {
+        ) -> Result<
+            (),
+            ScanError
+        > {
             Ok(())
         }
     }

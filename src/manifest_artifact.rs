@@ -46,7 +46,10 @@ pub struct ManifestArtifact {
     pub entry_count: u64
 }
 
-fn context(binding: &CaptureBinding) -> Result<[u8; 32], ArtifactError> {
+fn context(binding: &CaptureBinding) -> Result<
+    [u8; 32],
+    ArtifactError
+> {
     let values = [
         &binding.authority_id,
         &binding.job_id,
@@ -72,7 +75,10 @@ fn context(binding: &CaptureBinding) -> Result<[u8; 32], ArtifactError> {
 fn write_frame<W: Write, T: Serialize>(
     writer: &mut W,
     value: &T
-) -> Result<(), io::Error> {
+) -> Result<
+    (),
+    io::Error
+> {
     let frame = serde_jcs::to_vec(value).map_err(io::Error::other)?;
     if frame.len() > MAX_FRAME {
         return Err(io::Error::other("manifest frame too large"));
@@ -97,7 +103,10 @@ impl<W: Write> ManifestArtifactWriter<W> {
         key: &Zeroizing<[u8; 32]>,
         limits: encrypted_spool::SpoolLimits,
         guard: &StageGuard
-    ) -> Result<Self, ArtifactError> {
+    ) -> Result<
+        Self,
+        ArtifactError
+    > {
         let context = context(binding)?;
         let mut writer = EncryptedSpoolWriter::new(
             destination,
@@ -130,7 +139,10 @@ impl<W: Write> ManifestArtifactWriter<W> {
     pub fn add_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), ArtifactError> {
+    ) -> Result<
+        (),
+        ArtifactError
+    > {
         if self.is_failed {
             return Err(ArtifactError::INVALID);
         }
@@ -157,7 +169,10 @@ impl<W: Write> ManifestArtifactWriter<W> {
         result
     }
 
-    pub fn finish(self) -> Result<ManifestArtifact, ArtifactError> {
+    pub fn finish(self) -> Result<
+        ManifestArtifact,
+        ArtifactError
+    > {
         self.guard
             .check()
             .map_err(|_| ArtifactError::ENCRYPTED(encrypted_spool::SpoolError::RESOURCE))?;
@@ -184,7 +199,10 @@ pub fn seal_manifest<W: Write>(
     key: &Zeroizing<[u8; 32]>,
     limits: encrypted_spool::SpoolLimits,
     guard: &StageGuard
-) -> Result<ManifestArtifact, ArtifactError> {
+) -> Result<
+    ManifestArtifact,
+    ArtifactError
+> {
     let mut writer = ManifestArtifactWriter::new(
         binding,
         spool.get_entry_count(),
@@ -216,7 +234,10 @@ pub fn seal_sorted_manifest<W: Write>(
     key: &Zeroizing<[u8; 32]>,
     limits: encrypted_spool::SpoolLimits,
     guard: &StageGuard
-) -> Result<ManifestArtifact, ArtifactError> {
+) -> Result<
+    ManifestArtifact,
+    ArtifactError
+> {
     let mut writer =
         ManifestArtifactWriter::new(
             binding,
@@ -278,7 +299,10 @@ impl<'a> FrameParser<'a> {
         }
     }
 
-    fn consume_frame(&mut self) -> Result<(), ()> {
+    fn consume_frame(&mut self) -> Result<
+        (),
+        ()
+    > {
         if self.validator.is_none() {
             let header: ManifestHeader = serde_json::from_slice(&self.frame).map_err(|_| ())?;
             if header.capture_id != self.binding.capture_id
@@ -309,7 +333,10 @@ impl<'a> FrameParser<'a> {
     fn accept(
         &mut self,
         mut bytes: &[u8]
-    ) -> Result<(), ()> {
+    ) -> Result<
+        (),
+        ()
+    > {
         while !bytes.is_empty() {
             self.guard.check().map_err(|_| ())?;
             if self.prefix < DOMAIN.len() {
@@ -346,7 +373,10 @@ impl<'a> FrameParser<'a> {
         Ok(())
     }
 
-    fn finish(self) -> Result<ManifestArtifact, ArtifactError> {
+    fn finish(self) -> Result<
+        ManifestArtifact,
+        ArtifactError
+    > {
         self.guard.check().map_err(|_| ArtifactError::INVALID)?;
         if self.is_invalid
             || self.prefix != DOMAIN.len()
@@ -392,7 +422,10 @@ pub fn verify_sealed_manifest<R: Read>(
     limits: encrypted_spool::SpoolLimits,
     guard: &StageGuard,
     expected_digest: &str
-) -> Result<ManifestArtifact, ArtifactError> {
+) -> Result<
+    ManifestArtifact,
+    ArtifactError
+> {
     let artifact = inspect_sealed_manifest(
         source,
         binding,
@@ -414,7 +447,10 @@ pub fn inspect_sealed_manifest<R: Read>(
     key: &Zeroizing<[u8; 32]>,
     limits: encrypted_spool::SpoolLimits,
     guard: &StageGuard
-) -> Result<ManifestArtifact, ArtifactError> {
+) -> Result<
+    ManifestArtifact,
+    ArtifactError
+> {
     let context = context(binding)?;
     let mut parser = FrameParser::new(
         binding,

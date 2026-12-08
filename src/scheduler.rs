@@ -42,7 +42,10 @@ impl Field {
         text: &str,
         minimum: u32,
         maximum: u32
-    ) -> Result<Self, ScheduleError> {
+    ) -> Result<
+        Self,
+        ScheduleError
+    > {
         let mut values = vec![false; maximum as usize + 1];
         let is_restricted = text != "*";
 
@@ -112,7 +115,10 @@ pub struct CronSchedule {
 }
 
 impl CronSchedule {
-    pub fn parse(expression: &str) -> Result<Self, ScheduleError> {
+    pub fn parse(expression: &str) -> Result<
+        Self,
+        ScheduleError
+    > {
         let fields: Vec<_> = expression.split_whitespace().collect();
 
         if fields.len() != 5 {
@@ -211,7 +217,10 @@ impl CalendarProjection {
         end: NaiveDateTime,
         max_minutes: u64,
         max_results: usize
-    ) -> Result<Vec<Projection>, ScheduleError> {
+    ) -> Result<
+        Vec<Projection>,
+        ScheduleError
+    > {
         if end <= start
             || start.second() != 0
             || start.nanosecond() != 0
@@ -275,7 +284,10 @@ impl CalendarProjection {
     fn resolve(
         &self,
         local: NaiveDateTime
-    ) -> Result<Vec<(DateTime<Utc>, u8)>, ScheduleError> {
+    ) -> Result<
+        Vec<(DateTime<Utc>, u8)>,
+        ScheduleError
+    > {
         match self.timezone.from_local_datetime(&local) {
             LocalResult::Single(value) => Ok(vec![(value.with_timezone(&Utc), 0)]),
             LocalResult::Ambiguous(first, second) => {
@@ -346,7 +358,10 @@ pub fn select_catch_up(
     horizon: Duration,
     limit: usize,
     policy: MissedPolicy
-) -> Result<CatchUpResult, ScheduleError> {
+) -> Result<
+    CatchUpResult,
+    ScheduleError
+> {
     if horizon < Duration::zero()
         || limit == 0
         || projections

@@ -105,7 +105,10 @@ impl fmt::Display for GatewayWorkerError {
 }
 impl std::error::Error for GatewayWorkerError {}
 
-pub fn read_request(mut reader: impl Read) -> Result<GatewayWorkerRequest, GatewayWorkerError> {
+pub fn read_request(mut reader: impl Read) -> Result<
+    GatewayWorkerRequest,
+    GatewayWorkerError
+> {
     let mut header = [0u8; 4];
     reader
         .read_exact(&mut header)
@@ -145,7 +148,10 @@ fn scrub_json(value: &mut serde_json::Value) {
 pub fn write_report(
     mut writer: impl Write,
     report: &GatewayWorkerReport
-) -> Result<(), GatewayWorkerError> {
+) -> Result<
+    (),
+    GatewayWorkerError
+> {
     let bytes = serde_json::to_vec(report).map_err(|_| GatewayWorkerError::INVALID)?;
     if bytes.len() > MAX_REPORT_BYTES {
         return Err(GatewayWorkerError::INVALID);
@@ -162,7 +168,10 @@ pub fn write_report(
 /// Execute one journal-bound operation inside the verified worker envelope.
 pub fn execute_gateway(
     request: &GatewayWorkerRequest
-) -> Result<GatewayWorkerReport, GatewayWorkerError> {
+) -> Result<
+    GatewayWorkerReport,
+    GatewayWorkerError
+> {
     #[cfg(target_os = "linux")]
     {
         linux::execute_gateway(request)
@@ -188,7 +197,10 @@ mod linux {
     use std::os::unix::fs::MetadataExt;
     use std::path::{Component, Path};
 
-    fn get_endpoint(path: &Path) -> Result<LocalEndpoint, Error> {
+    fn get_endpoint(path: &Path) -> Result<
+        LocalEndpoint,
+        Error
+    > {
         if !path.is_absolute()
             || path.as_os_str().len() > 4096
             || path
@@ -215,7 +227,10 @@ mod linux {
         .map_err(|_| Error::STATE)
     }
 
-    fn get_metadata_endpoint(path: &Path) -> Result<LocalEndpoint, Error> {
+    fn get_metadata_endpoint(path: &Path) -> Result<
+        LocalEndpoint,
+        Error
+    > {
         let metadata = fs::symlink_metadata(path).map_err(|_| Error::IO)?;
         LocalEndpoint::resolve_metadata(
             path,
@@ -230,7 +245,10 @@ mod linux {
     fn acquire_owner(
         root: &LocalEndpoint,
         request: &GatewayWorkerRequest
-    ) -> Result<File, Error> {
+    ) -> Result<
+        File,
+        Error
+    > {
         // SAFETY: root is pinned and the component is static, NUL-terminated.
         let fd = unsafe {
             libc::openat(
@@ -295,7 +313,10 @@ mod linux {
     fn open_regular(
         parent: &fs::File,
         name: &std::ffi::CStr
-    ) -> Result<fs::File, Error> {
+    ) -> Result<
+        fs::File,
+        Error
+    > {
         let fd = unsafe {
             libc::openat(
                 parent.as_raw_fd(),
@@ -330,13 +351,19 @@ mod linux {
         endpoint: &LocalEndpoint,
         maximum_bytes: u64,
         guard: &StageGuard
-    ) -> Result<u64, Error> {
+    ) -> Result<
+        u64,
+        Error
+    > {
         use std::os::fd::FromRawFd;
         use std::os::unix::ffi::OsStrExt;
         fn check_generation(
             before: &fs::Metadata,
             after: &fs::Metadata
-        ) -> Result<(), Error> {
+        ) -> Result<
+            (),
+            Error
+        > {
             if before.dev() != after.dev()
                 || before.ino() != after.ino()
                 || before.len() != after.len()
@@ -353,7 +380,10 @@ mod linux {
             parent: &fs::File,
             name: &std::ffi::CStr,
             expected: &fs::Metadata
-        ) -> Result<(), Error> {
+        ) -> Result<
+            (),
+            Error
+        > {
             let mut value = std::mem::MaybeUninit::<libc::stat>::uninit();
             // SAFETY: the pinned parent, single component, and output storage remain live.
             if unsafe {
@@ -385,7 +415,10 @@ mod linux {
             total_bytes: &mut u64,
             maximum_bytes: u64,
             guard: &StageGuard
-        ) -> Result<(), Error> {
+        ) -> Result<
+            (),
+            Error
+        > {
             if depth > 4 {
                 return Err(Error::RESOURCE);
             }
@@ -503,7 +536,10 @@ mod linux {
         parent: &LocalEndpoint,
         name: &std::ffi::CStr,
         held: &File
-    ) -> Result<(), Error> {
+    ) -> Result<
+        (),
+        Error
+    > {
         parent.revalidate().map_err(|_| Error::STATE)?;
         let expected = held.metadata().map_err(|_| Error::IO)?;
         let current = open_regular(
@@ -530,7 +566,10 @@ mod linux {
         scratch: &LocalEndpoint,
         scratch_path: &Path,
         guard: &StageGuard
-    ) -> Result<crate::archive_manifest::ArchiveManifestReport, Error> {
+    ) -> Result<
+        crate::archive_manifest::ArchiveManifestReport,
+        Error
+    > {
         use crate::archive_manifest::{
             ArchiveManifestLimits, ArchiveManifestProjection, verify_snapshot
         };
@@ -656,7 +695,10 @@ mod linux {
         snapshots: &[rustic_core::repofile::SnapshotFile],
         admission: &crate::gateway_state::GatewayAdmissionRecord,
         execution: &crate::gateway_state::GatewayExecutionRecord
-    ) -> Result<Option<usize>, Error> {
+    ) -> Result<
+        Option<usize>,
+        Error
+    > {
         let tags = [
             format!(
                 "relic-admission-{}",
@@ -718,7 +760,10 @@ mod linux {
         root: &LocalEndpoint,
         scratch: &LocalEndpoint,
         owner: &File
-    ) -> Result<GatewayWorkerReport, Error> {
+    ) -> Result<
+        GatewayWorkerReport,
+        Error
+    > {
         use crate::archive_backend::ArchiveBudgetBackend;
         use crate::archive_snapshot::{SnapshotLimits, get_snapshots_checked};
         use crate::local_endpoint::get_disjoint_scope_evidence;
@@ -1249,7 +1294,10 @@ mod linux {
 
     pub(super) fn execute_gateway(
         request: &GatewayWorkerRequest
-    ) -> Result<GatewayWorkerReport, Error> {
+    ) -> Result<
+        GatewayWorkerReport,
+        Error
+    > {
         crate::worker_runtime::verify_worker_envelope(request.memory_max_bytes)
             .map_err(|_| Error::ENVELOPE)?;
         if request.protocol_version != 1

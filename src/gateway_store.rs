@@ -78,7 +78,10 @@ pub struct LocalGatewayStore {
     root: PathBuf,
     endpoint_id: String,
     identity: String,
-    pending: Mutex<BTreeMap<String, PendingGateway>>
+    pending: Mutex<BTreeMap<
+        String,
+        PendingGateway
+    >>
 }
 struct PendingGateway {
     worker: Box<PendingWorker>,
@@ -98,7 +101,10 @@ impl Drop for PendingGateway {
     }
 }
 
-fn get_identity(file: &File) -> Result<String, GatewayStoreError> {
+fn get_identity(file: &File) -> Result<
+    String,
+    GatewayStoreError
+> {
     let metadata = file.metadata().map_err(|_| GatewayStoreError::STORAGE)?;
     Ok(format!(
         "unix:{}:{}",
@@ -107,7 +113,10 @@ fn get_identity(file: &File) -> Result<String, GatewayStoreError> {
     ))
 }
 
-fn get_worker_identity(text: &str) -> Result<WorkerDirectoryIdentity, GatewayStoreError> {
+fn get_worker_identity(text: &str) -> Result<
+    WorkerDirectoryIdentity,
+    GatewayStoreError
+> {
     let mut parts = text.split(':');
     if parts.next() != Some("unix") {
         return Err(GatewayStoreError::STORAGE);
@@ -131,7 +140,10 @@ fn get_worker_identity(text: &str) -> Result<WorkerDirectoryIdentity, GatewaySto
 fn open_directory(
     parent: &File,
     name: &CStr
-) -> Result<File, GatewayStoreError> {
+) -> Result<
+    File,
+    GatewayStoreError
+> {
     // SAFETY: parent and component are live; directory and no-follow flags reject other types.
     let fd = unsafe {
         libc::openat(
@@ -155,7 +167,10 @@ fn open_directory(
 fn check_private(
     file: &File,
     is_directory: bool
-) -> Result<(), GatewayStoreError> {
+) -> Result<
+    (),
+    GatewayStoreError
+> {
     let metadata = file.metadata().map_err(|_| GatewayStoreError::STORAGE)?;
     // SAFETY: geteuid has no arguments and reads only process identity.
     let owner = unsafe { libc::geteuid() };
@@ -176,7 +191,10 @@ fn open_lock(
     parent: &File,
     name: &CStr,
     can_create: bool
-) -> Result<File, GatewayStoreError> {
+) -> Result<
+    File,
+    GatewayStoreError
+> {
     if can_create {
         // SAFETY: exclusive creation cannot open an existing device or symbolic link.
         let fd = unsafe {
@@ -230,7 +248,10 @@ fn open_lock(
     Ok(file)
 }
 
-fn acquire_file_lock(file: &File) -> Result<(), GatewayStoreError> {
+fn acquire_file_lock(file: &File) -> Result<
+    (),
+    GatewayStoreError
+> {
     match file.try_lock() {
         Ok(()) => Ok(()),
         Err(fs::TryLockError::WouldBlock) => Err(GatewayStoreError::BUSY),
@@ -243,7 +264,10 @@ fn check_slot(
     name: &CStr,
     expected: &str,
     is_directory: bool
-) -> Result<(), GatewayStoreError> {
+) -> Result<
+    (),
+    GatewayStoreError
+> {
     let file = if is_directory {
         open_directory(
             parent,
@@ -265,7 +289,10 @@ fn check_slot(
 fn create_directory(
     parent: &File,
     name: &CStr
-) -> Result<File, GatewayStoreError> {
+) -> Result<
+    File,
+    GatewayStoreError
+> {
     // SAFETY: the pinned directory and single NUL-terminated component are live.
     if unsafe { libc::mkdirat(
         parent.as_raw_fd(),
@@ -286,7 +313,10 @@ fn create_directory(
 fn is_present(
     parent: &File,
     name: &CStr
-) -> Result<bool, GatewayStoreError> {
+) -> Result<
+    bool,
+    GatewayStoreError
+> {
     let mut value = std::mem::MaybeUninit::<libc::stat>::uninit();
     // SAFETY: this no-follow existence check uses live descriptors and output storage.
     let result = unsafe {
@@ -306,7 +336,10 @@ fn is_present(
     Err(GatewayStoreError::STORAGE)
 }
 
-fn check_empty(directory: &File) -> Result<(), GatewayStoreError> {
+fn check_empty(directory: &File) -> Result<
+    (),
+    GatewayStoreError
+> {
     if fs::read_dir(format!(
         "/proc/self/fd/{}",
         directory.as_raw_fd()
@@ -324,7 +357,10 @@ impl LocalGatewayStore {
         endpoint: LocalEndpoint,
         root: &Path,
         endpoint_id: &str
-    ) -> Result<Self, GatewayStoreError> {
+    ) -> Result<
+        Self,
+        GatewayStoreError
+    > {
         if !crate::state::valid_identifier_text(endpoint_id) || !root.is_absolute() {
             return Err(GatewayStoreError::INVALID);
         }
@@ -347,7 +383,10 @@ impl LocalGatewayStore {
     pub fn storage_identity(&self) -> &str {
         &self.identity
     }
-    fn revalidate(&self) -> Result<(), GatewayStoreError> {
+    fn revalidate(&self) -> Result<
+        (),
+        GatewayStoreError
+    > {
         self.endpoint
             .revalidate()
             .map_err(|_| GatewayStoreError::STORAGE)?;
@@ -388,7 +427,10 @@ impl LocalGatewayStore {
     fn check_resource(
         &self,
         resource: &GatewayResourceRecord
-    ) -> Result<(), GatewayStoreError> {
+    ) -> Result<
+        (),
+        GatewayStoreError
+    > {
         self.revalidate()?;
         if resource.binding.storage_endpoint_id != self.endpoint_id
             || resource.binding.storage_identity != self.identity
@@ -400,7 +442,10 @@ impl LocalGatewayStore {
     fn acquire_coordinator(
         &self,
         create: bool
-    ) -> Result<File, GatewayStoreError> {
+    ) -> Result<
+        File,
+        GatewayStoreError
+    > {
         self.revalidate()?;
         let file = open_lock(
             self.endpoint.directory(),
@@ -419,7 +464,10 @@ impl LocalGatewayStore {
     fn check_coordinator(
         &self,
         file: &File
-    ) -> Result<(), GatewayStoreError> {
+    ) -> Result<
+        (),
+        GatewayStoreError
+    > {
         self.revalidate()?;
         check_slot(
             self.endpoint.directory(),
@@ -428,7 +476,10 @@ impl LocalGatewayStore {
             false
         )
     }
-    fn check_initial_names(&self) -> Result<(), GatewayStoreError> {
+    fn check_initial_names(&self) -> Result<
+        (),
+        GatewayStoreError
+    > {
         let mut count = 0;
         for entry in fs::read_dir(format!(
             "/proc/self/fd/{}",
@@ -453,7 +504,10 @@ impl LocalGatewayStore {
     fn open_bound_layout(
         &self,
         record: &GatewayLayoutRecord
-    ) -> Result<(File, File), GatewayStoreError> {
+    ) -> Result<
+        (File, File),
+        GatewayStoreError
+    > {
         self.revalidate()?;
         let owner = open_lock(
             self.endpoint.directory(),
@@ -488,7 +542,10 @@ impl LocalGatewayStore {
         state: &mut StateStore,
         binding: &GatewayResourceBinding,
         guard: &StageGuard
-    ) -> Result<GatewayLayoutRecord, GatewayStoreError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        GatewayStoreError
+    > {
         guard.check().map_err(|_| GatewayStoreError::RESOURCE)?;
         self.revalidate()?;
         if binding.storage_endpoint_id != self.endpoint_id
@@ -617,7 +674,10 @@ impl LocalGatewayStore {
         &self,
         id: &str,
         guard: &StageGuard
-    ) -> Result<bool, GatewayStoreError> {
+    ) -> Result<
+        bool,
+        GatewayStoreError
+    > {
         guard.check().map_err(|_| GatewayStoreError::RESOURCE)?;
         let mut pending = self
             .pending
@@ -637,7 +697,10 @@ impl LocalGatewayStore {
         resource: &GatewayResourceRecord,
         context: &GatewayExecutionContext<'_>,
         is_recovery: bool
-    ) -> Result<(), GatewayStoreError> {
+    ) -> Result<
+        (),
+        GatewayStoreError
+    > {
         context
             .guard
             .check()
@@ -743,7 +806,10 @@ impl LocalGatewayStore {
         &self,
         state: &StateStore,
         binding: &crate::volume_budget::GrowthBinding
-    ) -> Result<(), GatewayStoreError> {
+    ) -> Result<
+        (),
+        GatewayStoreError
+    > {
         if !state
             .is_destination_growth_inventory_complete()
             .map_err(|_| GatewayStoreError::STATE)?
@@ -769,7 +835,10 @@ impl LocalGatewayStore {
         state: &mut StateStore,
         id: &str,
         context: &GatewayExecutionContext<'_>
-    ) -> Result<GatewayResourceRecord, GatewayStoreError> {
+    ) -> Result<
+        GatewayResourceRecord,
+        GatewayStoreError
+    > {
         if !self.reap_pending(
             id,
             context.guard
@@ -824,7 +893,10 @@ impl LocalGatewayStore {
         state: &mut StateStore,
         id: &str,
         context: &GatewayExecutionContext<'_>
-    ) -> Result<GatewayResourceRecord, GatewayStoreError> {
+    ) -> Result<
+        GatewayResourceRecord,
+        GatewayStoreError
+    > {
         if !self.reap_pending(
             id,
             context.guard
@@ -918,7 +990,10 @@ impl LocalGatewayStore {
         context: &GatewayExecutionContext<'_>,
         coordinator: &File,
         is_inspection: bool
-    ) -> Result<GatewayResourceRecord, GatewayStoreError> {
+    ) -> Result<
+        GatewayResourceRecord,
+        GatewayStoreError
+    > {
         let growth = self.get_growth_binding(
             resource,
             "initialization",
@@ -1191,7 +1266,10 @@ impl LocalGatewayStore {
     }
 }
 
-fn resolve_endpoint(path: &Path) -> Result<LocalEndpoint, GatewayStoreError> {
+fn resolve_endpoint(path: &Path) -> Result<
+    LocalEndpoint,
+    GatewayStoreError
+> {
     let metadata = fs::symlink_metadata(path).map_err(|_| GatewayStoreError::STORAGE)?;
     if !metadata.is_dir() || metadata.file_type().is_symlink() {
         return Err(GatewayStoreError::STORAGE);

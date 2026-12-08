@@ -270,7 +270,10 @@ fn verify_capture(
     repository: &Repository<IndexedFullStatus>,
     snapshot: &SnapshotFile,
     expected: &ManifestArtifact
-) -> Result<relic::archive_manifest::ArchiveManifestReport, ArchiveManifestError> {
+) -> Result<
+    relic::archive_manifest::ArchiveManifestReport,
+    ArchiveManifestError
+> {
     let binding = get_binding();
     let sources = BTreeMap::from([("documents".to_owned(), "unix_bytes".to_owned())]);
     let guard = StageGuard::default();

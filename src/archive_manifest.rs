@@ -65,7 +65,10 @@ pub struct ArchiveManifestProjection<'a> {
     pub binding: &'a CaptureBinding,
     pub expected: &'a ManifestArtifact,
     pub virtual_prefix: &'a Path,
-    pub source_encodings: &'a BTreeMap<String, String>
+    pub source_encodings: &'a BTreeMap<
+        String,
+        String
+    >
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -86,7 +89,10 @@ fn map_sort_error(error: SortError) -> ArchiveManifestError {
 fn get_components(
     path: &Path,
     limit: usize
-) -> Result<Vec<&OsStr>, ArchiveManifestError> {
+) -> Result<
+    Vec<&OsStr>,
+    ArchiveManifestError
+> {
     let mut components = Vec::new();
 
     for component in path.components() {
@@ -108,7 +114,10 @@ fn get_components(
 fn encode_component(
     component: &OsStr,
     encoding: &str
-) -> Result<String, ArchiveManifestError> {
+) -> Result<
+    String,
+    ArchiveManifestError
+> {
     if component.as_encoded_bytes().len() > MAX_COMPONENT_BYTES {
         return Err(ArchiveManifestError::LIMIT);
     }
@@ -163,7 +172,10 @@ fn encode_component(
 fn validate_request(
     projection: &ArchiveManifestProjection<'_>,
     limits: ArchiveManifestLimits
-) -> Result<(), ArchiveManifestError> {
+) -> Result<
+    (),
+    ArchiveManifestError
+> {
     validate_capture_binding(projection.binding).map_err(|_| ArchiveManifestError::INVALID)?;
     let digest = &projection.expected.digest;
 
@@ -210,7 +222,10 @@ pub fn verify_snapshot<S: IndexedFull>(
     sorter: &mut EncryptedManifestSort,
     limits: ArchiveManifestLimits,
     guard: &StageGuard
-) -> Result<ArchiveManifestReport, ArchiveManifestError> {
+) -> Result<
+    ArchiveManifestReport,
+    ArchiveManifestError
+> {
     validate_request(
         &projection,
         limits

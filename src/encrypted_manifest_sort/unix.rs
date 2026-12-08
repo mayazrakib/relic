@@ -64,7 +64,10 @@ fn get_io_error() -> SortError {
     SortError::IO(std::io::Error::last_os_error())
 }
 
-fn get_cipher_bytes(plain_bytes: u64) -> Result<u64, SortError> {
+fn get_cipher_bytes(plain_bytes: u64) -> Result<
+    u64,
+    SortError
+> {
     RUN_OVERHEAD_BYTES
         .checked_add(plain_bytes)
         .and_then(|bytes| {
@@ -83,7 +86,10 @@ impl EncryptedManifestSort {
         key: &Zeroizing<[u8; 32]>,
         limits: SortLimits,
         guard: &StageGuard
-    ) -> Result<Self, SortError> {
+    ) -> Result<
+        Self,
+        SortError
+    > {
         guard.check().map_err(SortError::RESOURCE)?;
         let metadata_bytes = limits
             .max_runs
@@ -173,7 +179,10 @@ impl EncryptedManifestSort {
     pub fn add_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), SortError> {
+    ) -> Result<
+        (),
+        SortError
+    > {
         let result = self.append_entry(entry);
         self.is_failed |= result.is_err();
 
@@ -195,7 +204,10 @@ impl EncryptedManifestSort {
     fn append_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), SortError> {
+    ) -> Result<
+        (),
+        SortError
+    > {
         self.guard.check().map_err(SortError::RESOURCE)?;
 
         if self.is_failed {
@@ -253,7 +265,10 @@ impl EncryptedManifestSort {
         plain_bytes: u64,
         entry_count: u64,
         level: usize
-    ) -> Result<File, SortError> {
+    ) -> Result<
+        File,
+        SortError
+    > {
         self.guard.check().map_err(SortError::RESOURCE)?;
 
         if level > LEVELS_MAX || self.runs.len() > self.limits.max_runs {
@@ -322,7 +337,10 @@ impl EncryptedManifestSort {
         Ok(file)
     }
 
-    fn flush_run(&mut self) -> Result<(), SortError> {
+    fn flush_run(&mut self) -> Result<
+        (),
+        SortError
+    > {
         if self.rows.is_empty() {
             return Ok(());
         }
@@ -382,7 +400,10 @@ impl EncryptedManifestSort {
     fn open_run(
         &self,
         run: &Run
-    ) -> Result<File, SortError> {
+    ) -> Result<
+        File,
+        SortError
+    > {
         // Nonblocking and no-follow prevent hanging on a substituted FIFO or symlink.
         let descriptor = unsafe {
             libc::openat(
@@ -419,8 +440,14 @@ impl EncryptedManifestSort {
     fn merge_rows(
         &self,
         indices: &[usize],
-        mut visit: impl FnMut(&Row) -> Result<(), SortError>
-    ) -> Result<(), SortError> {
+        mut visit: impl FnMut(&Row) -> Result<
+            (),
+            SortError
+        >
+    ) -> Result<
+        (),
+        SortError
+    > {
         if indices.len() > self.limits.max_fan_in {
             return Err(SortError::LIMIT);
         }
@@ -517,7 +544,10 @@ impl EncryptedManifestSort {
     fn merge_runs(
         &mut self,
         indices: &[usize]
-    ) -> Result<(), SortError> {
+    ) -> Result<
+        (),
+        SortError
+    > {
         if indices.len() < 2 || indices.len() > self.limits.max_fan_in {
             return Err(SortError::INVALID);
         }
@@ -581,7 +611,10 @@ impl EncryptedManifestSort {
         Ok(())
     }
 
-    fn compact_levels(&mut self) -> Result<(), SortError> {
+    fn compact_levels(&mut self) -> Result<
+        (),
+        SortError
+    > {
         loop {
             self.guard.check().map_err(SortError::RESOURCE)?;
             let mut counts = [0_usize; LEVELS_MAX + 1];
@@ -608,7 +641,10 @@ impl EncryptedManifestSort {
         }
     }
 
-    fn compact_final(&mut self) -> Result<(), SortError> {
+    fn compact_final(&mut self) -> Result<
+        (),
+        SortError
+    > {
         while self.runs.len() > self.limits.max_fan_in {
             self.guard.check().map_err(SortError::RESOURCE)?;
             let mut indices: Vec<usize> = (0..self.runs.len()).collect();
@@ -651,7 +687,10 @@ impl EncryptedManifestSort {
     fn remove_run(
         &mut self,
         index: usize
-    ) -> Result<(), SortError> {
+    ) -> Result<
+        (),
+        SortError
+    > {
         let run = self.runs.get(index).ok_or(SortError::INVALID)?;
 
         if !self.is_registered_run(run) {
@@ -680,9 +719,15 @@ impl EncryptedManifestSort {
         &mut self,
         capture_id: &str,
         visit: F
-    ) -> Result<String, SortError>
+    ) -> Result<
+        String,
+        SortError
+    >
     where
-        F: FnMut(&ManifestEntry) -> Result<(), SortError>,
+        F: FnMut(&ManifestEntry) -> Result<
+            (),
+            SortError
+        >,
     {
         let result = self.read_sorted(
             capture_id,
@@ -697,9 +742,15 @@ impl EncryptedManifestSort {
         &mut self,
         capture_id: &str,
         mut visit: F
-    ) -> Result<String, SortError>
+    ) -> Result<
+        String,
+        SortError
+    >
     where
-        F: FnMut(&ManifestEntry) -> Result<(), SortError>,
+        F: FnMut(&ManifestEntry) -> Result<
+            (),
+            SortError
+        >,
     {
         self.guard.check().map_err(SortError::RESOURCE)?;
 
@@ -754,7 +805,10 @@ impl Drop for EncryptedManifestSort {
 fn read_row<R: Read>(
     reader: &mut R,
     max_frame_bytes: usize
-) -> Result<Option<Row>, SortError> {
+) -> Result<
+    Option<Row>,
+    SortError
+> {
     let mut length = [0; 4];
 
     if reader.read(&mut length[..1]).map_err(SortError::IO)? == 0 {
@@ -782,7 +836,10 @@ fn read_row<R: Read>(
     Ok(Some(Row { key, frame }))
 }
 
-fn get_sort_key(entry: &ManifestEntry) -> Result<Vec<u8>, SortError> {
+fn get_sort_key(entry: &ManifestEntry) -> Result<
+    Vec<u8>,
+    SortError
+> {
     let capacity = entry.path.iter().try_fold(
         entry
             .source_id

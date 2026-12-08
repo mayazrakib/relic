@@ -65,7 +65,10 @@ pub struct NativeRunStore {
     root: PathBuf,
     endpoint_id: String,
     identity: String,
-    pending: Mutex<BTreeMap<String, PendingNative>>
+    pending: Mutex<BTreeMap<
+        String,
+        PendingNative
+    >>
 }
 
 struct PendingNative {
@@ -102,7 +105,10 @@ pub struct NativeRunExecution<'a> {
     pub guard: &'a StageGuard
 }
 
-fn get_repository_budget(record: &NativeRunRecord) -> Result<u64, NativeRunError> {
+fn get_repository_budget(record: &NativeRunRecord) -> Result<
+    u64,
+    NativeRunError
+> {
     record
         .payload_bytes
         .parse::<u64>()
@@ -113,7 +119,10 @@ fn get_repository_budget(record: &NativeRunRecord) -> Result<u64, NativeRunError
         .ok_or(NativeRunError::CAPACITY)
 }
 
-fn get_identity(file: &File) -> Result<String, NativeRunError> {
+fn get_identity(file: &File) -> Result<
+    String,
+    NativeRunError
+> {
     let metadata = file.metadata().map_err(|_| NativeRunError::STORAGE)?;
     Ok(format!(
         "unix:{}:{}",
@@ -122,7 +131,10 @@ fn get_identity(file: &File) -> Result<String, NativeRunError> {
     ))
 }
 
-fn get_worker_identity(text: &str) -> Result<WorkerDirectoryIdentity, NativeRunError> {
+fn get_worker_identity(text: &str) -> Result<
+    WorkerDirectoryIdentity,
+    NativeRunError
+> {
     let mut parts = text.split(':');
     if parts.next() != Some("unix") {
         return Err(NativeRunError::STORAGE);
@@ -143,7 +155,10 @@ fn get_worker_identity(text: &str) -> Result<WorkerDirectoryIdentity, NativeRunE
     Ok(WorkerDirectoryIdentity { device, inode })
 }
 
-fn get_name(text: &str) -> Result<CString, NativeRunError> {
+fn get_name(text: &str) -> Result<
+    CString,
+    NativeRunError
+> {
     if text.is_empty() || text.len() > 255 || text.contains('/') || text.contains('\\') {
         return Err(NativeRunError::INVALID);
     }
@@ -153,7 +168,10 @@ fn get_name(text: &str) -> Result<CString, NativeRunError> {
 fn open_directory(
     parent: &File,
     name: &CStr
-) -> Result<File, NativeRunError> {
+) -> Result<
+    File,
+    NativeRunError
+> {
     // SAFETY: parent and component are live; directory and no-follow flags reject other types.
     let fd = unsafe {
         libc::openat(
@@ -177,7 +195,10 @@ fn open_directory(
 fn check_private(
     file: &File,
     is_directory: bool
-) -> Result<(), NativeRunError> {
+) -> Result<
+    (),
+    NativeRunError
+> {
     let metadata = file.metadata().map_err(|_| NativeRunError::STORAGE)?;
     // SAFETY: geteuid has no arguments and reads only process identity.
     let owner = unsafe { libc::geteuid() };
@@ -198,7 +219,10 @@ fn open_lock(
     parent: &File,
     name: &CStr,
     can_create: bool
-) -> Result<File, NativeRunError> {
+) -> Result<
+    File,
+    NativeRunError
+> {
     if can_create {
         // SAFETY: exclusive creation cannot open an existing device or symbolic link.
         let fd = unsafe {
@@ -252,7 +276,10 @@ fn open_lock(
     Ok(file)
 }
 
-fn acquire_file_lock(file: &File) -> Result<(), NativeRunError> {
+fn acquire_file_lock(file: &File) -> Result<
+    (),
+    NativeRunError
+> {
     match file.try_lock() {
         Ok(()) => Ok(()),
         Err(fs::TryLockError::WouldBlock) => Err(NativeRunError::BUSY),
@@ -265,7 +292,10 @@ fn check_slot(
     name: &CStr,
     expected: &str,
     is_directory: bool
-) -> Result<(), NativeRunError> {
+) -> Result<
+    (),
+    NativeRunError
+> {
     let file = if is_directory {
         open_directory(
             parent,
@@ -287,7 +317,10 @@ fn check_slot(
 fn create_directory(
     parent: &File,
     name: &CStr
-) -> Result<File, NativeRunError> {
+) -> Result<
+    File,
+    NativeRunError
+> {
     // SAFETY: the pinned directory and single NUL-terminated component are live.
     if unsafe { libc::mkdirat(
         parent.as_raw_fd(),
@@ -308,7 +341,10 @@ fn create_directory(
 fn is_present(
     parent: &File,
     name: &CStr
-) -> Result<bool, NativeRunError> {
+) -> Result<
+    bool,
+    NativeRunError
+> {
     let mut value = std::mem::MaybeUninit::<libc::stat>::uninit();
     // SAFETY: this no-follow existence check uses live descriptors and output storage.
     let result = unsafe {
@@ -328,7 +364,10 @@ fn is_present(
     Err(NativeRunError::STORAGE)
 }
 
-fn check_empty(directory: &File) -> Result<(), NativeRunError> {
+fn check_empty(directory: &File) -> Result<
+    (),
+    NativeRunError
+> {
     if fs::read_dir(format!(
         "/proc/self/fd/{}",
         directory.as_raw_fd()
@@ -354,7 +393,10 @@ impl NativeRunStore {
         endpoint: LocalEndpoint,
         root: &Path,
         endpoint_id: &str
-    ) -> Result<Self, NativeRunError> {
+    ) -> Result<
+        Self,
+        NativeRunError
+    > {
         if !crate::state::valid_identifier_text(endpoint_id) || !root.is_absolute() {
             return Err(NativeRunError::INVALID);
         }
@@ -379,7 +421,10 @@ impl NativeRunStore {
         &self,
         run_id: &str,
         guard: &StageGuard
-    ) -> Result<bool, NativeRunError> {
+    ) -> Result<
+        bool,
+        NativeRunError
+    > {
         guard.check().map_err(|_| NativeRunError::RESOURCE)?;
         let mut pending = self.pending.lock().map_err(|_| NativeRunError::RESOURCE)?;
         if let Some(entry) = pending.get_mut(run_id) {
@@ -395,7 +440,10 @@ impl NativeRunStore {
         &self.identity
     }
 
-    fn revalidate(&self) -> Result<(), NativeRunError> {
+    fn revalidate(&self) -> Result<
+        (),
+        NativeRunError
+    > {
         self.endpoint
             .revalidate()
             .map_err(|_| NativeRunError::STORAGE)?;
@@ -439,7 +487,10 @@ impl NativeRunStore {
     fn validate_record(
         &self,
         record: &NativeRunRecord
-    ) -> Result<(), NativeRunError> {
+    ) -> Result<
+        (),
+        NativeRunError
+    > {
         self.revalidate()?;
         if record.binding.storage_endpoint_id != self.endpoint_id
             || record.binding.storage_identity != self.identity
@@ -456,7 +507,10 @@ impl NativeRunStore {
     fn acquire_parent_lock(
         &self,
         record: &NativeRunRecord
-    ) -> Result<File, NativeRunError> {
+    ) -> Result<
+        File,
+        NativeRunError
+    > {
         self.validate_record(record)?;
         let name = get_name(&format!(
             ".native_{}.lock",
@@ -481,7 +535,10 @@ impl NativeRunStore {
         &self,
         record: &NativeRunRecord,
         file: &File
-    ) -> Result<(), NativeRunError> {
+    ) -> Result<
+        (),
+        NativeRunError
+    > {
         self.validate_record(record)?;
         check_slot(
             self.endpoint.directory(),
@@ -497,7 +554,10 @@ impl NativeRunStore {
     fn open_layout(
         &self,
         record: &NativeRunRecord
-    ) -> Result<Layout, NativeRunError> {
+    ) -> Result<
+        Layout,
+        NativeRunError
+    > {
         self.validate_record(record)?;
         let container = open_directory(
             self.endpoint.directory(),
@@ -557,7 +617,10 @@ impl NativeRunStore {
         state: &mut StateStore,
         record: &NativeRunRecord,
         is_recovery: bool
-    ) -> Result<(), NativeRunError> {
+    ) -> Result<
+        (),
+        NativeRunError
+    > {
         self.validate_record(record)?;
         if is_recovery {
             crate::physical_registry::check_registered_access(
@@ -630,7 +693,10 @@ impl NativeRunStore {
         state: &mut StateStore,
         binding: &NativeRunBinding,
         guard: &StageGuard
-    ) -> Result<NativeRunRecord, NativeRunError> {
+    ) -> Result<
+        NativeRunRecord,
+        NativeRunError
+    > {
         guard.check().map_err(|_| NativeRunError::RESOURCE)?;
         self.revalidate()?;
         if binding.storage_endpoint_id != self.endpoint_id
@@ -696,7 +762,10 @@ impl NativeRunStore {
         record: &NativeRunRecord,
         container: &File,
         guard: &StageGuard
-    ) -> Result<NativeRunRecord, NativeRunError> {
+    ) -> Result<
+        NativeRunRecord,
+        NativeRunError
+    > {
         guard.check().map_err(|_| NativeRunError::RESOURCE)?;
         let owner = open_lock(
             container,
@@ -763,7 +832,10 @@ impl NativeRunStore {
         state: &mut StateStore,
         run_id: &str,
         execution: &NativeRunExecution<'_>
-    ) -> Result<NativeRunRecord, NativeRunError> {
+    ) -> Result<
+        NativeRunRecord,
+        NativeRunError
+    > {
         if !self.reap_pending(
             run_id,
             execution.guard
@@ -801,7 +873,10 @@ impl NativeRunStore {
         state: &mut StateStore,
         run_id: &str,
         execution: &NativeRunExecution<'_>
-    ) -> Result<NativeRunRecord, NativeRunError> {
+    ) -> Result<
+        NativeRunRecord,
+        NativeRunError
+    > {
         execution
             .guard
             .check()
@@ -898,7 +973,10 @@ impl NativeRunStore {
         operation: ArchiveWorkerOperation,
         execution: &NativeRunExecution<'_>,
         lock: &File
-    ) -> Result<NativeRunRecord, NativeRunError> {
+    ) -> Result<
+        NativeRunRecord,
+        NativeRunError
+    > {
         execution
             .guard
             .check()

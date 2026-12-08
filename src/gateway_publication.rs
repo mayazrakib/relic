@@ -18,7 +18,10 @@ impl LocalGatewayStore {
         state: &StateStore,
         admission_id: &str,
         expected: Option<&GatewayAdmissionBinding>
-    ) -> Result<Option<Value>, GatewayStoreError> {
+    ) -> Result<
+        Option<Value>,
+        GatewayStoreError
+    > {
         let Some(admission) = state
             .get_gateway_admission(admission_id)
             .map_err(|_| GatewayStoreError::STATE)?
@@ -59,7 +62,10 @@ impl LocalGatewayStore {
         resource: &GatewayResourceRecord,
         layout: &GatewayLayoutRecord,
         is_recovery: bool
-    ) -> Result<(), GatewayStoreError> {
+    ) -> Result<
+        (),
+        GatewayStoreError
+    > {
         let scratch = resolve_endpoint(&self.root.join(".relic-scratch"))?;
         let identity = scratch.identity();
         if layout.scratch_identity.as_deref()
@@ -131,7 +137,10 @@ impl LocalGatewayStore {
         admission: &GatewayAdmissionBinding,
         source: &GatewayPublicationSource<'_>,
         context: &GatewayExecutionContext<'_>
-    ) -> Result<(), GatewayStoreError> {
+    ) -> Result<
+        (),
+        GatewayStoreError
+    > {
         let run = state
             .get_native_run(&admission.native_run_id)
             .map_err(|_| GatewayStoreError::STATE)?
@@ -203,7 +212,10 @@ impl LocalGatewayStore {
         binding: &GatewayAdmissionBinding,
         source: &GatewayPublicationSource<'_>,
         context: &GatewayExecutionContext<'_>
-    ) -> Result<Value, GatewayStoreError> {
+    ) -> Result<
+        Value,
+        GatewayStoreError
+    > {
         if let Some(receipt) =
             self.get_verified_receipt(
                 state,
@@ -365,7 +377,10 @@ impl LocalGatewayStore {
         state: &mut StateStore,
         admission_id: &str,
         context: &GatewayExecutionContext<'_>
-    ) -> Result<Option<Value>, GatewayStoreError> {
+    ) -> Result<
+        Option<Value>,
+        GatewayStoreError
+    > {
         if let Some(receipt) = self.get_verified_receipt(
             state,
             admission_id,
@@ -488,7 +503,10 @@ impl LocalGatewayStore {
         source: Option<&GatewayPublicationSource<'_>>,
         context: &GatewayExecutionContext<'_>,
         coordinator: &File
-    ) -> Result<Option<Value>, GatewayStoreError> {
+    ) -> Result<
+        Option<Value>,
+        GatewayStoreError
+    > {
         let growth = self.get_growth_binding(
             resource,
             "copy",

@@ -120,7 +120,10 @@ mod linux {
     fn parse_event_counter(
         text: &str,
         key: &str
-    ) -> Result<u64, WorkerError> {
+    ) -> Result<
+        u64,
+        WorkerError
+    > {
         let mut found = None;
         for line in text.lines() {
             if let Some((name, value)) = line.split_once(' ')
@@ -135,7 +138,10 @@ mod linux {
         found.ok_or(WorkerError::UNSUPPORTED)
     }
 
-    fn read_counter(path: &Path) -> Result<u64, WorkerError> {
+    fn read_counter(path: &Path) -> Result<
+        u64,
+        WorkerError
+    > {
         let mut file = File::open(path).map_err(|_| WorkerError::UNSUPPORTED)?;
         let mut bytes = [0; 64];
         let count = file
@@ -151,7 +157,10 @@ mod linux {
             .map_err(|_| WorkerError::UNSUPPORTED)
     }
 
-    fn get_membership() -> Result<PathBuf, WorkerError> {
+    fn get_membership() -> Result<
+        PathBuf,
+        WorkerError
+    > {
         let text = fs::read_to_string("/proc/self/cgroup").map_err(|_| WorkerError::UNSUPPORTED)?;
         let membership = text
             .lines()
@@ -187,7 +196,10 @@ mod linux {
 
     // This is a local continuity marker, not attestation; cloned machine IDs
     // must not be used concurrently as independent hosts.
-    fn get_host_id() -> Result<String, WorkerError> {
+    fn get_host_id() -> Result<
+        String,
+        WorkerError
+    > {
         use sha2::{Digest, Sha256};
         let file = File::open("/etc/machine-id").map_err(|_| WorkerError::UNSUPPORTED)?;
         let mut input = Vec::with_capacity(34);
@@ -216,7 +228,10 @@ mod linux {
         Ok(format!("sha256:{encoded}"))
     }
 
-    fn get_boot_id() -> Result<String, WorkerError> {
+    fn get_boot_id() -> Result<
+        String,
+        WorkerError
+    > {
         let value = fs::read_to_string("/proc/sys/kernel/random/boot_id")
             .map_err(|_| WorkerError::UNSUPPORTED)?;
         let text = value.trim();
@@ -227,7 +242,10 @@ mod linux {
         Ok(text.to_owned())
     }
 
-    fn get_namespace_inode() -> Result<u64, WorkerError> {
+    fn get_namespace_inode() -> Result<
+        u64,
+        WorkerError
+    > {
         let value = fs::metadata("/proc/self/ns/cgroup")
             .map_err(|_| WorkerError::UNSUPPORTED)?
             .ino();
@@ -237,7 +255,10 @@ mod linux {
         Ok(value)
     }
 
-    fn get_cgroup_relative(path: &Path) -> Result<String, WorkerError> {
+    fn get_cgroup_relative(path: &Path) -> Result<
+        String,
+        WorkerError
+    > {
         let relative = path
             .strip_prefix("/sys/fs/cgroup")
             .map_err(|_| WorkerError::UNSUPPORTED)?;
@@ -256,7 +277,10 @@ mod linux {
     fn validate_worker_path(
         group: &str,
         parent: &str
-    ) -> Result<(), WorkerError> {
+    ) -> Result<
+        (),
+        WorkerError
+    > {
         let group = Path::new(group);
         let parent = Path::new(parent);
         for path in [group, parent] {
@@ -296,7 +320,10 @@ mod linux {
         Ok(())
     }
 
-    fn check_cgroup_directory(directory: &File) -> Result<(), WorkerError> {
+    fn check_cgroup_directory(directory: &File) -> Result<
+        (),
+        WorkerError
+    > {
         let metadata = directory.metadata().map_err(|_| WorkerError::UNSUPPORTED)?;
         // SAFETY: geteuid is a scalar identity query.
         if !metadata.is_dir() || metadata.uid() != unsafe { libc::geteuid() } {
@@ -317,7 +344,10 @@ mod linux {
         Ok(())
     }
 
-    fn open_directory_nofollow(path: &Path) -> Result<File, WorkerError> {
+    fn open_directory_nofollow(path: &Path) -> Result<
+        File,
+        WorkerError
+    > {
         use std::os::fd::FromRawFd;
         use std::os::unix::ffi::OsStrExt;
         let text = std::ffi::CString::new(path.as_os_str().as_bytes())
@@ -338,7 +368,10 @@ mod linux {
         Ok(file)
     }
 
-    fn get_group_identity(path: &Path) -> Result<WorkerIdentity, WorkerError> {
+    fn get_group_identity(path: &Path) -> Result<
+        WorkerIdentity,
+        WorkerError
+    > {
         let parent = path.parent().ok_or(WorkerError::UNSUPPORTED)?;
         let group_path = get_cgroup_relative(path)?;
         let parent_path = get_cgroup_relative(parent)?;
@@ -374,11 +407,17 @@ mod linux {
         })
     }
 
-    pub fn get_current_worker_identity() -> Result<WorkerIdentity, WorkerError> {
+    pub fn get_current_worker_identity() -> Result<
+        WorkerIdentity,
+        WorkerError
+    > {
         get_group_identity(&get_membership()?)
     }
 
-    pub fn verify_current_worker_identity(expected: &WorkerIdentity) -> Result<(), WorkerError> {
+    pub fn verify_current_worker_identity(expected: &WorkerIdentity) -> Result<
+        (),
+        WorkerError
+    > {
         if &get_current_worker_identity()? != expected {
             return Err(WorkerError::UNSUPPORTED);
         }
@@ -390,7 +429,10 @@ mod linux {
         name: &std::ffi::CStr,
         original: &File,
         events: Option<&File>
-    ) -> Result<bool, WorkerError> {
+    ) -> Result<
+        bool,
+        WorkerError
+    > {
         let is_offline = if let Some(events) = events {
             let mut probe = [0u8; 1];
             match events.read_at(
@@ -439,7 +481,10 @@ mod linux {
     pub fn quiesce_recorded_worker(
         identity: &WorkerIdentity,
         guard: &StageGuard
-    ) -> Result<bool, WorkerError> {
+    ) -> Result<
+        bool,
+        WorkerError
+    > {
         use std::os::fd::FromRawFd;
         validate_worker_path(
             &identity.group_path,
@@ -665,7 +710,10 @@ mod linux {
         Ok(true)
     }
 
-    fn check_parent(path: &Path) -> Result<(), WorkerError> {
+    fn check_parent(path: &Path) -> Result<
+        (),
+        WorkerError
+    > {
         if read_counter(&path.join("memory.max"))? > MAX_PARENT_MEMORY_BYTES
             || read_counter(&path.join("memory.high"))? > MAX_PARENT_HIGH_BYTES
             || read_counter(&path.join("memory.swap.max"))? != 0
@@ -683,7 +731,10 @@ mod linux {
         Ok(())
     }
 
-    pub fn verify_worker_envelope(memory_max_bytes: u64) -> Result<(), WorkerError> {
+    pub fn verify_worker_envelope(memory_max_bytes: u64) -> Result<
+        (),
+        WorkerError
+    > {
         if !(MIN_WORKER_MEMORY_BYTES..=MAX_WORKER_MEMORY_BYTES).contains(&memory_max_bytes) {
             return Err(WorkerError::INVALID);
         }
@@ -730,7 +781,10 @@ mod linux {
         check_parent(path.parent().ok_or(WorkerError::UNSUPPORTED)?)
     }
 
-    pub fn prepare_worker_process() -> Result<(), WorkerError> {
+    pub fn prepare_worker_process() -> Result<
+        (),
+        WorkerError
+    > {
         let membership = get_membership()?;
         verify_worker_envelope(read_counter(&membership.join("memory.max"))?)?;
         // SAFETY: this scalar-only prctl disables external same-user process inspection.
@@ -753,7 +807,10 @@ mod linux {
     }
 
     impl WorkerGroup {
-        fn create(limits: WorkerLimits) -> Result<Self, WorkerError> {
+        fn create(limits: WorkerLimits) -> Result<
+            Self,
+            WorkerError
+        > {
             let membership = get_membership()?;
             if membership
                 .file_name()
@@ -818,7 +875,10 @@ mod linux {
             Ok(group)
         }
 
-        fn is_populated(&self) -> Result<bool, WorkerError> {
+        fn is_populated(&self) -> Result<
+            bool,
+            WorkerError
+        > {
             let mut bytes = [0u8; 256];
             let count = match self.events.read_at(
                 &mut bytes,
@@ -860,11 +920,17 @@ mod linux {
             }
         }
 
-        fn get_peak_bytes(&self) -> Result<u64, WorkerError> {
+        fn get_peak_bytes(&self) -> Result<
+            u64,
+            WorkerError
+        > {
             read_counter(&self.path.join("memory.peak"))
         }
 
-        fn get_memory_events(&self) -> Result<u64, WorkerError> {
+        fn get_memory_events(&self) -> Result<
+            u64,
+            WorkerError
+        > {
             let text = fs::read_to_string(self.path.join("memory.events"))
                 .map_err(|_| WorkerError::UNSUPPORTED)?;
             parse_event_counter(
@@ -942,7 +1008,10 @@ mod linux {
         limits: WorkerLimits,
         read_paths: &[PathBuf],
         write_paths: &[PathBuf]
-    ) -> Result<Child, WorkerError> {
+    ) -> Result<
+        Child,
+        WorkerError
+    > {
         let sandbox = WorkerSandbox::prepare(
             executable,
             read_paths,
@@ -1157,7 +1226,10 @@ mod linux {
         total_bytes: &mut usize,
         maximum_bytes: usize,
         should_retain: bool
-    ) -> Result<bool, WorkerStopReason> {
+    ) -> Result<
+        bool,
+        WorkerStopReason
+    > {
         let mut buffer = Zeroizing::new([0; 4096]);
         match input.read(&mut buffer[..]) {
             Ok(0) => Ok(true),
@@ -1189,7 +1261,10 @@ mod linux {
         input: &mut Option<ChildStdin>,
         bytes: &[u8],
         position: &mut usize
-    ) -> Result<(), WorkerStopReason> {
+    ) -> Result<
+        (),
+        WorkerStopReason
+    > {
         if let Some(pipe) = input
             && *position < bytes.len()
         {
@@ -1214,7 +1289,10 @@ mod linux {
         executable: &Path,
         input: &[u8],
         limits: WorkerLimits
-    ) -> Result<(), WorkerError> {
+    ) -> Result<
+        (),
+        WorkerError
+    > {
         if !executable.is_absolute()
             || input.len() > MAX_INPUT_BYTES
             || !(MIN_WORKER_MEMORY_BYTES..=MAX_WORKER_MEMORY_BYTES)
@@ -1240,7 +1318,10 @@ mod linux {
         write_paths: &[PathBuf],
         limits: WorkerLimits,
         guard: &StageGuard
-    ) -> Result<WorkerOutput, WorkerError> {
+    ) -> Result<
+        WorkerOutput,
+        WorkerError
+    > {
         execute_worker_recorded(
             executable,
             input,
@@ -1260,9 +1341,15 @@ mod linux {
         limits: WorkerLimits,
         guard: &StageGuard,
         before_launch: F
-    ) -> Result<WorkerOutput, WorkerError>
+    ) -> Result<
+        WorkerOutput,
+        WorkerError
+    >
     where
-        F: FnOnce(&WorkerIdentity) -> Result<(), WorkerError>,
+        F: FnOnce(&WorkerIdentity) -> Result<
+            (),
+            WorkerError
+        >,
     {
         validate_limits(
             executable,
@@ -1511,7 +1598,10 @@ pub use linux::{
 };
 
 #[cfg(not(target_os = "linux"))]
-pub fn verify_worker_envelope(_memory_max_bytes: u64) -> Result<(), WorkerError> {
+pub fn verify_worker_envelope(_memory_max_bytes: u64) -> Result<
+    (),
+    WorkerError
+> {
     Err(WorkerError::UNSUPPORTED)
 }
 
@@ -1523,12 +1613,18 @@ pub fn execute_worker(
     _write_paths: &[PathBuf],
     _limits: WorkerLimits,
     _guard: &StageGuard
-) -> Result<WorkerOutput, WorkerError> {
+) -> Result<
+    WorkerOutput,
+    WorkerError
+> {
     Err(WorkerError::UNSUPPORTED)
 }
 
 #[cfg(not(target_os = "linux"))]
-pub fn prepare_worker_process() -> Result<(), WorkerError> {
+pub fn prepare_worker_process() -> Result<
+    (),
+    WorkerError
+> {
     Err(WorkerError::UNSUPPORTED)
 }
 
@@ -1541,15 +1637,24 @@ pub fn execute_worker_recorded<F>(
     _limits: WorkerLimits,
     _guard: &StageGuard,
     _before_launch: F
-) -> Result<WorkerOutput, WorkerError>
+) -> Result<
+    WorkerOutput,
+    WorkerError
+>
 where
-    F: FnOnce(&crate::worker_identity::WorkerIdentity) -> Result<(), WorkerError>,
+    F: FnOnce(&crate::worker_identity::WorkerIdentity) -> Result<
+        (),
+        WorkerError
+    >,
 {
     Err(WorkerError::UNSUPPORTED)
 }
 
 #[cfg(not(target_os = "linux"))]
-pub fn get_current_worker_identity() -> Result<crate::worker_identity::WorkerIdentity, WorkerError>
+pub fn get_current_worker_identity() -> Result<
+    crate::worker_identity::WorkerIdentity,
+    WorkerError
+>
 {
     Err(WorkerError::UNSUPPORTED)
 }
@@ -1557,7 +1662,10 @@ pub fn get_current_worker_identity() -> Result<crate::worker_identity::WorkerIde
 #[cfg(not(target_os = "linux"))]
 pub fn verify_current_worker_identity(
     _identity: &crate::worker_identity::WorkerIdentity
-) -> Result<(), WorkerError> {
+) -> Result<
+    (),
+    WorkerError
+> {
     Err(WorkerError::UNSUPPORTED)
 }
 
@@ -1565,6 +1673,9 @@ pub fn verify_current_worker_identity(
 pub fn quiesce_recorded_worker(
     _identity: &crate::worker_identity::WorkerIdentity,
     _guard: &StageGuard
-) -> Result<bool, WorkerError> {
+) -> Result<
+    bool,
+    WorkerError
+> {
     Err(WorkerError::UNSUPPORTED)
 }

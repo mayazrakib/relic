@@ -80,22 +80,34 @@ impl EncryptedManifestSort {
         _key: &zeroize::Zeroizing<[u8; 32]>,
         _limits: SortLimits,
         _guard: &crate::resources::StageGuard
-    ) -> Result<Self, SortError> {
+    ) -> Result<
+        Self,
+        SortError
+    > {
         Err(SortError::UNSUPPORTED)
     }
     pub fn add_entry(
         &mut self,
         _entry: &crate::manifest::ManifestEntry
-    ) -> Result<(), SortError> {
+    ) -> Result<
+        (),
+        SortError
+    > {
         Err(SortError::UNSUPPORTED)
     }
     pub fn visit_sorted<F>(
         &mut self,
         _capture_id: &str,
         _visit: F
-    ) -> Result<String, SortError>
+    ) -> Result<
+        String,
+        SortError
+    >
     where
-        F: FnMut(&crate::manifest::ManifestEntry) -> Result<(), SortError>,
+        F: FnMut(&crate::manifest::ManifestEntry) -> Result<
+            (),
+            SortError
+        >,
     {
         Err(SortError::UNSUPPORTED)
     }

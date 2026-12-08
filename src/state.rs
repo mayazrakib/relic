@@ -323,7 +323,10 @@ pub struct StateStore {
 
 impl StateStore {
     /// Opens the current schema without initialization; a writer must retain the existing WAL and SHM files.
-    pub fn open_readonly(directory: &Path) -> Result<Self, StateError> {
+    pub fn open_readonly(directory: &Path) -> Result<
+        Self,
+        StateError
+    > {
         let metadata = fs::symlink_metadata(directory)?;
         if !metadata.is_dir() || metadata.file_type().is_symlink() {
             return Err(StateError::InsecureDirectory);
@@ -390,7 +393,10 @@ impl StateStore {
         Ok(Self { connection })
     }
 
-    pub fn open(directory: &Path) -> Result<Self, StateError> {
+    pub fn open(directory: &Path) -> Result<
+        Self,
+        StateError
+    > {
         if !directory.exists() {
             let mut builder = fs::DirBuilder::new();
             builder.recursive(true);
@@ -662,7 +668,10 @@ impl StateStore {
         Ok(Self { connection })
     }
 
-    pub fn check_integrity(&self) -> Result<bool, StateError> {
+    pub fn check_integrity(&self) -> Result<
+        bool,
+        StateError
+    > {
         let result: String = self
             .connection
             .query_row(
@@ -688,7 +697,10 @@ impl StateStore {
         Ok(result == "ok" && synchronous == 2 && journal == "wal")
     }
 
-    pub fn get_node_id(&mut self) -> Result<String, StateError> {
+    pub fn get_node_id(&mut self) -> Result<
+        String,
+        StateError
+    > {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -710,7 +722,10 @@ impl StateStore {
         &mut self,
         definition: &Value,
         expected_revision: Option<u32>
-    ) -> Result<JobRecord, StateError> {
+    ) -> Result<
+        JobRecord,
+        StateError
+    > {
         self.put_job_internal(
             definition,
             expected_revision,
@@ -723,7 +738,10 @@ impl StateStore {
         definition: &Value,
         expected_revision: Option<u32>,
         request_key: &str
-    ) -> Result<JobRecord, StateError> {
+    ) -> Result<
+        JobRecord,
+        StateError
+    > {
         if request_key.is_empty() || request_key.len() > 128 {
             return Err(StateError::InvalidInput);
         }
@@ -740,7 +758,10 @@ impl StateStore {
         definition: &Value,
         expected_revision: Option<u32>,
         request_key: Option<&str>
-    ) -> Result<JobRecord, StateError> {
+    ) -> Result<
+        JobRecord,
+        StateError
+    > {
         let job_id = definition
             .get("job_id")
             .and_then(Value::as_str)
@@ -823,7 +844,10 @@ impl StateStore {
     pub fn get_job(
         &self,
         job_id: &str
-    ) -> Result<Option<JobRecord>, StateError> {
+    ) -> Result<
+        Option<JobRecord>,
+        StateError
+    > {
         let value: Option<(u32, String)> = self
             .connection
             .query_row(
@@ -848,7 +872,10 @@ impl StateStore {
         &self,
         after: &str,
         limit: u32
-    ) -> Result<Vec<JobRecord>, StateError> {
+    ) -> Result<
+        Vec<JobRecord>,
+        StateError
+    > {
         if !(1..=1_000).contains(&limit) {
             return Err(StateError::InvalidInput);
         }
@@ -858,9 +885,18 @@ impl StateStore {
             params![after, limit],
             |row| {
             Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, u32>(1)?,
-                row.get::<_, String>(2)?
+                row.get::<
+                    _,
+                    String
+                >(0)?,
+                row.get::<
+                    _,
+                    u32
+                >(1)?,
+                row.get::<
+                    _,
+                    String
+                >(2)?
             ))
         }
         )?;
@@ -881,7 +917,10 @@ impl StateStore {
     pub fn bind_capture(
         &mut self,
         binding: &CaptureBinding
-    ) -> Result<CaptureRecord, StateError> {
+    ) -> Result<
+        CaptureRecord,
+        StateError
+    > {
         validate_capture_binding(binding)?;
         let transaction = self
             .connection
@@ -918,7 +957,10 @@ impl StateStore {
     pub fn get_capture(
         &self,
         capture_id: &str
-    ) -> Result<Option<CaptureRecord>, StateError> {
+    ) -> Result<
+        Option<CaptureRecord>,
+        StateError
+    > {
         self.connection.query_row(
             "SELECT authority_id, job_id, occurrence_id, capture_id, source_view_id, consistency, source_selection_digest, manifest_digest, manifest_entry_count, manifest_artifact_id, payload_artifact_id FROM captures WHERE capture_id = ?1",
             [capture_id],
@@ -933,7 +975,10 @@ impl StateStore {
         capture_id: &str,
         manifest_digest: &str,
         entry_count: u64
-    ) -> Result<CaptureRecord, StateError> {
+    ) -> Result<
+        CaptureRecord,
+        StateError
+    > {
         if !is_digest(&Value::String(manifest_digest.to_owned())) {
             return Err(StateError::InvalidInput);
         }
@@ -971,7 +1016,10 @@ impl StateStore {
         &self,
         after_capture_id: &str,
         limit: u32
-    ) -> Result<Vec<CaptureRecord>, StateError> {
+    ) -> Result<
+        Vec<CaptureRecord>,
+        StateError
+    > {
         if !(1..=1000).contains(&limit) || after_capture_id.len() > 128 {
             return Err(StateError::InvalidInput);
         }
@@ -979,7 +1027,10 @@ impl StateStore {
         let rows = statement.query_map(
             params![after_capture_id, limit],
             |row| {
-            row.get::<_, String>(0)
+            row.get::<
+                _,
+                String
+            >(0)
         }
         )?;
         let mut records = Vec::new();
@@ -992,7 +1043,10 @@ impl StateStore {
     pub fn prepare_manifest_artifact(
         &mut self,
         binding: &ManifestArtifactBinding
-    ) -> Result<ManifestArtifactRecord, StateError> {
+    ) -> Result<
+        ManifestArtifactRecord,
+        StateError
+    > {
         validate_artifact_binding(binding)?;
         let transaction = self
             .connection
@@ -1038,7 +1092,10 @@ impl StateStore {
     pub fn get_manifest_artifact(
         &self,
         artifact_id: &str
-    ) -> Result<Option<ManifestArtifactRecord>, StateError> {
+    ) -> Result<
+        Option<ManifestArtifactRecord>,
+        StateError
+    > {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1054,7 +1111,10 @@ impl StateStore {
     pub fn get_capture_artifact(
         &self,
         capture_id: &str
-    ) -> Result<Option<ManifestArtifactRecord>, StateError> {
+    ) -> Result<
+        Option<ManifestArtifactRecord>,
+        StateError
+    > {
         if !valid_identifier_text(capture_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1078,7 +1138,10 @@ impl StateStore {
         &self,
         after_artifact_id: &str,
         limit: u32
-    ) -> Result<Vec<ManifestArtifactRecord>, StateError> {
+    ) -> Result<
+        Vec<ManifestArtifactRecord>,
+        StateError
+    > {
         if !(1..=1000).contains(&limit) || after_artifact_id.len() > 128 {
             return Err(StateError::InvalidInput);
         }
@@ -1086,7 +1149,10 @@ impl StateStore {
         let rows = statement.query_map(
             params![after_artifact_id, limit],
             |row| {
-            row.get::<_, String>(0)
+            row.get::<
+                _,
+                String
+            >(0)
         }
         )?;
         let mut records = Vec::new();
@@ -1106,7 +1172,10 @@ impl StateStore {
         ciphertext_bytes: u64,
         manifest_digest: &str,
         manifest_entry_count: u64
-    ) -> Result<ManifestArtifactRecord, StateError> {
+    ) -> Result<
+        ManifestArtifactRecord,
+        StateError
+    > {
         if !valid_identifier_text(artifact_id)
             || !valid_digest_text(ciphertext_digest)
             || !valid_digest_text(manifest_digest)
@@ -1176,7 +1245,10 @@ impl StateStore {
     pub fn abandon_manifest_artifact(
         &mut self,
         artifact_id: &str
-    ) -> Result<ManifestArtifactRecord, StateError> {
+    ) -> Result<
+        ManifestArtifactRecord,
+        StateError
+    > {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1194,7 +1266,10 @@ impl StateStore {
     pub fn prepare_payload_artifact(
         &mut self,
         binding: &PayloadArtifactBinding
-    ) -> Result<PayloadArtifactRecord, StateError> {
+    ) -> Result<
+        PayloadArtifactRecord,
+        StateError
+    > {
         validate_payload_binding(binding)?;
         let transaction = self
             .connection
@@ -1240,7 +1315,10 @@ impl StateStore {
     pub fn get_payload_artifact(
         &self,
         artifact_id: &str
-    ) -> Result<Option<PayloadArtifactRecord>, StateError> {
+    ) -> Result<
+        Option<PayloadArtifactRecord>,
+        StateError
+    > {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1256,7 +1334,10 @@ impl StateStore {
     pub fn get_capture_payload(
         &self,
         capture_id: &str
-    ) -> Result<Option<PayloadArtifactRecord>, StateError> {
+    ) -> Result<
+        Option<PayloadArtifactRecord>,
+        StateError
+    > {
         if !valid_identifier_text(capture_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1280,7 +1361,10 @@ impl StateStore {
         &self,
         after_artifact_id: &str,
         limit: u32
-    ) -> Result<Vec<PayloadArtifactRecord>, StateError> {
+    ) -> Result<
+        Vec<PayloadArtifactRecord>,
+        StateError
+    > {
         if !(1..=1000).contains(&limit) || after_artifact_id.len() > 128 {
             return Err(StateError::InvalidInput);
         }
@@ -1288,7 +1372,10 @@ impl StateStore {
         let rows = statement.query_map(
             params![after_artifact_id, limit],
             |row| {
-            row.get::<_, String>(0)
+            row.get::<
+                _,
+                String
+            >(0)
         }
         )?;
         let mut records = Vec::new();
@@ -1305,7 +1392,10 @@ impl StateStore {
         &mut self,
         artifact_id: &str,
         seal: &PayloadArtifactSeal
-    ) -> Result<PayloadArtifactRecord, StateError> {
+    ) -> Result<
+        PayloadArtifactRecord,
+        StateError
+    > {
         if !valid_identifier_text(artifact_id)
             || artifact_id.contains(':')
             || !valid_digest_text(&seal.ciphertext_digest)
@@ -1396,7 +1486,10 @@ impl StateStore {
     pub fn abandon_payload_artifact(
         &mut self,
         artifact_id: &str
-    ) -> Result<PayloadArtifactRecord, StateError> {
+    ) -> Result<
+        PayloadArtifactRecord,
+        StateError
+    > {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1414,7 +1507,10 @@ impl StateStore {
     pub fn prepare_restore(
         &mut self,
         binding: &RestoreBinding
-    ) -> Result<RestoreRecord, StateError> {
+    ) -> Result<
+        RestoreRecord,
+        StateError
+    > {
         validate_restore_binding(binding)?;
         let transaction = self
             .connection
@@ -1465,7 +1561,10 @@ impl StateStore {
     pub fn get_restore(
         &self,
         restore_id: &str
-    ) -> Result<Option<RestoreRecord>, StateError> {
+    ) -> Result<
+        Option<RestoreRecord>,
+        StateError
+    > {
         if !valid_restore_id(restore_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1480,7 +1579,10 @@ impl StateStore {
         &self,
         after_restore_id: &str,
         limit: u32
-    ) -> Result<Vec<RestoreRecord>, StateError> {
+    ) -> Result<
+        Vec<RestoreRecord>,
+        StateError
+    > {
         if !(1..=1000).contains(&limit) || after_restore_id.len() > 128 {
             return Err(StateError::InvalidInput);
         }
@@ -1488,7 +1590,10 @@ impl StateStore {
         let rows = statement.query_map(
             params![after_restore_id, limit],
             |row| {
-            row.get::<_, String>(0)
+            row.get::<
+                _,
+                String
+            >(0)
         }
         )?;
         let mut records = Vec::new();
@@ -1502,7 +1607,10 @@ impl StateStore {
         &mut self,
         restore_id: &str,
         identity: &str
-    ) -> Result<RestoreRecord, StateError> {
+    ) -> Result<
+        RestoreRecord,
+        StateError
+    > {
         if !valid_restore_id(restore_id) || !valid_identifier_text(identity) {
             return Err(StateError::InvalidInput);
         }
@@ -1536,7 +1644,10 @@ impl StateStore {
     pub fn mark_restore_verified(
         &mut self,
         restore_id: &str
-    ) -> Result<RestoreRecord, StateError> {
+    ) -> Result<
+        RestoreRecord,
+        StateError
+    > {
         if !valid_restore_id(restore_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1569,7 +1680,10 @@ impl StateStore {
         &mut self,
         restore_id: &str,
         identity: &str
-    ) -> Result<RestoreRecord, StateError> {
+    ) -> Result<
+        RestoreRecord,
+        StateError
+    > {
         if !valid_restore_id(restore_id) || !valid_identifier_text(identity) {
             return Err(StateError::InvalidInput);
         }
@@ -1604,7 +1718,10 @@ impl StateStore {
     pub fn abandon_restore(
         &mut self,
         restore_id: &str
-    ) -> Result<RestoreRecord, StateError> {
+    ) -> Result<
+        RestoreRecord,
+        StateError
+    > {
         if !valid_restore_id(restore_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1622,7 +1739,10 @@ impl StateStore {
     pub fn prepare_archive_stage(
         &mut self,
         binding: &ArchiveStageBinding
-    ) -> Result<ArchiveStageRecord, StateError> {
+    ) -> Result<
+        ArchiveStageRecord,
+        StateError
+    > {
         if !valid_archive_id(&binding.stage_id)
             || !valid_identifier_text(&binding.capture_id)
             || !valid_identifier_text(&binding.payload_artifact_id)
@@ -1681,7 +1801,10 @@ impl StateStore {
     pub fn get_archive_stage(
         &self,
         stage_id: &str
-    ) -> Result<Option<ArchiveStageRecord>, StateError> {
+    ) -> Result<
+        Option<ArchiveStageRecord>,
+        StateError
+    > {
         if !valid_archive_id(stage_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1699,7 +1822,10 @@ impl StateStore {
         &self,
         stage_id: &str,
         file_id: &str
-    ) -> Result<Option<ArchiveFileRecord>, StateError> {
+    ) -> Result<
+        Option<ArchiveFileRecord>,
+        StateError
+    > {
         if !valid_archive_id(stage_id) || !valid_archive_id(file_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1715,7 +1841,10 @@ impl StateStore {
         stage_id: &str,
         after: &str,
         limit: u32
-    ) -> Result<Vec<ArchiveFileRecord>, StateError> {
+    ) -> Result<
+        Vec<ArchiveFileRecord>,
+        StateError
+    > {
         if !valid_archive_id(stage_id)
             || (!after.is_empty() && !valid_archive_id(after))
             || !(1..=1000).contains(&limit)
@@ -1726,7 +1855,10 @@ impl StateStore {
         let rows = statement.query_map(
             params![stage_id, after, limit],
             |row| {
-            row.get::<_, String>(0)
+            row.get::<
+                _,
+                String
+            >(0)
         }
         )?;
         let mut files = Vec::new();
@@ -1748,7 +1880,10 @@ impl StateStore {
         file_id: &str,
         header_digest: &str,
         plaintext_bytes: u64
-    ) -> Result<ArchiveFileRecord, StateError> {
+    ) -> Result<
+        ArchiveFileRecord,
+        StateError
+    > {
         if !valid_archive_id(stage_id)
             || !valid_archive_id(file_id)
             || !valid_digest_text(header_digest)
@@ -1816,7 +1951,10 @@ impl StateStore {
         ciphertext_digest: &str,
         ciphertext_bytes: u64,
         identity: &str
-    ) -> Result<ArchiveFileRecord, StateError> {
+    ) -> Result<
+        ArchiveFileRecord,
+        StateError
+    > {
         if !valid_archive_id(stage_id)
             || !valid_archive_id(file_id)
             || !valid_digest_text(ciphertext_digest)
@@ -1882,7 +2020,10 @@ impl StateStore {
         catalog_digest: &str,
         catalog_bytes: u64,
         catalog_identity: &str
-    ) -> Result<ArchiveStageRecord, StateError> {
+    ) -> Result<
+        ArchiveStageRecord,
+        StateError
+    > {
         if !valid_archive_id(stage_id)
             || !valid_digest_text(catalog_digest)
             || catalog_bytes < 60
@@ -1966,7 +2107,10 @@ impl StateStore {
     pub fn abandon_archive_stage(
         &mut self,
         stage_id: &str
-    ) -> Result<ArchiveStageRecord, StateError> {
+    ) -> Result<
+        ArchiveStageRecord,
+        StateError
+    > {
         if !valid_archive_id(stage_id) {
             return Err(StateError::InvalidInput);
         }
@@ -1984,7 +2128,10 @@ impl StateStore {
     pub fn prepare_native_run(
         &mut self,
         binding: &NativeRunBinding
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         if !valid_archive_id(&binding.run_id)
             || !valid_archive_id(&binding.stage_id)
             || !valid_identifier_text(&binding.storage_endpoint_id)
@@ -2046,7 +2193,10 @@ impl StateStore {
     pub fn get_native_run(
         &self,
         run_id: &str
-    ) -> Result<Option<NativeRunRecord>, StateError> {
+    ) -> Result<
+        Option<NativeRunRecord>,
+        StateError
+    > {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
@@ -2060,14 +2210,20 @@ impl StateStore {
         &self,
         after: &str,
         limit: u32
-    ) -> Result<Vec<NativeRunRecord>, StateError> {
+    ) -> Result<
+        Vec<NativeRunRecord>,
+        StateError
+    > {
         if (!after.is_empty() && !valid_archive_id(after)) || !(1..=1000).contains(&limit) {
             return Err(StateError::InvalidInput);
         }
         let mut statement = self.connection.prepare("SELECT run_id FROM native_runs WHERE effect_state NOT IN ('verified', 'abandoned') AND run_id > ?1 ORDER BY run_id LIMIT ?2")?;
         let rows = statement.query_map(
             params![after, limit],
-            |row| row.get::<_, String>(0)
+            |row| row.get::<
+                _,
+                String
+            >(0)
         )?;
         let mut result = Vec::new();
         for row in rows {
@@ -2083,7 +2239,10 @@ impl StateStore {
         &mut self,
         run_id: &str,
         identity: &str
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         if !valid_archive_id(run_id) || !valid_identifier_text(identity) {
             return Err(StateError::InvalidInput);
         }
@@ -2116,7 +2275,10 @@ impl StateStore {
         repository_identity: &str,
         owner_lock_identity: &str,
         scratch_identity: &str
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         if !valid_archive_id(run_id)
             || ![repository_identity, owner_lock_identity, scratch_identity]
                 .iter()
@@ -2158,7 +2320,10 @@ impl StateStore {
         &mut self,
         run_id: &str,
         operation: &str
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         if !valid_archive_id(run_id) || !matches!(operation, "create" | "verify") {
             return Err(StateError::InvalidInput);
         }
@@ -2204,7 +2369,10 @@ impl StateStore {
         operation: &str,
         token: &str,
         identity: &crate::worker_identity::WorkerIdentity
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
@@ -2247,7 +2415,10 @@ impl StateStore {
     pub fn mark_native_unknown(
         &mut self,
         run_id: &str
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         self.mark_native_unknown_checked(
             run_id,
             None
@@ -2258,7 +2429,10 @@ impl StateStore {
         run_id: &str,
         operation: &str,
         token: &str
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         self.mark_native_unknown_checked(
             run_id,
             Some((operation, token))
@@ -2268,7 +2442,10 @@ impl StateStore {
         &mut self,
         run_id: &str,
         scope: Option<(&str, &str)>
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
@@ -2317,7 +2494,10 @@ impl StateStore {
         entries: u64,
         files: u64,
         bytes: u64
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         self.seal_native_run_checked(
             run_id,
             None,
@@ -2339,7 +2519,10 @@ impl StateStore {
         entries: u64,
         files: u64,
         bytes: u64
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         self.seal_native_run_checked(
             run_id,
             Some((operation, token)),
@@ -2360,7 +2543,10 @@ impl StateStore {
         entries: u64,
         files: u64,
         bytes: u64
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         if !valid_archive_id(run_id)
             || snapshot_id.len() != 64
             || !snapshot_id
@@ -2410,7 +2596,10 @@ impl StateStore {
     pub fn abandon_native_run(
         &mut self,
         run_id: &str
-    ) -> Result<NativeRunRecord, StateError> {
+    ) -> Result<
+        NativeRunRecord,
+        StateError
+    > {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
@@ -2425,7 +2614,10 @@ impl StateStore {
             .ok_or(StateError::EffectConflict)
     }
 
-    pub fn require_staging_quota_inventory(&mut self) -> Result<(), StateError> {
+    pub fn require_staging_quota_inventory(&mut self) -> Result<
+        (),
+        StateError
+    > {
         self.connection.execute(
             "UPDATE staging_quota_metadata SET inventory_complete = 0 WHERE singleton = 1",
             []
@@ -2433,7 +2625,10 @@ impl StateStore {
         Ok(())
     }
 
-    pub fn is_staging_quota_inventory_complete(&self) -> Result<bool, StateError> {
+    pub fn is_staging_quota_inventory_complete(&self) -> Result<
+        bool,
+        StateError
+    > {
         self.connection
             .query_row(
                 "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton = 1",
@@ -2446,7 +2641,10 @@ impl StateStore {
     pub fn has_staging_quota_storage(
         &self,
         identity: &str
-    ) -> Result<bool, StateError> {
+    ) -> Result<
+        bool,
+        StateError
+    > {
         let mut components = identity.split(':');
         if components.next() != Some("unix")
             || components
@@ -2472,7 +2670,10 @@ impl StateStore {
         &self,
         kind: &str,
         id: &str
-    ) -> Result<Option<StagingQuotaRecord>, StateError> {
+    ) -> Result<
+        Option<StagingQuotaRecord>,
+        StateError
+    > {
         if !valid_staging_kind(kind) || !valid_identifier_text(id) {
             return Err(StateError::InvalidInput);
         }
@@ -2488,7 +2689,10 @@ impl StateStore {
         after_kind: &str,
         after_id: &str,
         limit: u32
-    ) -> Result<Vec<StagingQuotaRecord>, StateError> {
+    ) -> Result<
+        Vec<StagingQuotaRecord>,
+        StateError
+    > {
         if !(1..=1000).contains(&limit)
             || ((!after_kind.is_empty() || !after_id.is_empty())
                 && (!valid_staging_kind(after_kind) || !valid_identifier_text(after_id)))
@@ -2499,7 +2703,13 @@ impl StateStore {
         let rows = statement.query_map(
             params![after_kind, after_id, limit],
             |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            Ok((row.get::<
+                _,
+                String
+            >(0)?, row.get::<
+                _,
+                String
+            >(1)?))
         }
         )?;
         let mut result = Vec::new();
@@ -2516,7 +2726,10 @@ impl StateStore {
         Ok(result)
     }
 
-    pub fn get_staging_quota_usage(&self) -> Result<u64, StateError> {
+    pub fn get_staging_quota_usage(&self) -> Result<
+        u64,
+        StateError
+    > {
         get_staging_totals(
             &self.connection,
             None
@@ -2528,7 +2741,10 @@ impl StateStore {
         binding: &StagingQuotaBinding,
         capacity_bytes: u64,
         available_bytes: u64
-    ) -> Result<StagingQuotaRecord, StateError> {
+    ) -> Result<
+        StagingQuotaRecord,
+        StateError
+    > {
         self.insert_staging_quota(
             binding,
             capacity_bytes,
@@ -2543,7 +2759,10 @@ impl StateStore {
         binding: &StagingQuotaBinding,
         capacity_bytes: u64,
         available_bytes: u64
-    ) -> Result<StagingQuotaRecord, StateError> {
+    ) -> Result<
+        StagingQuotaRecord,
+        StateError
+    > {
         self.insert_staging_quota(
             binding,
             capacity_bytes,
@@ -2558,7 +2777,10 @@ impl StateStore {
         capacity_bytes: u64,
         available_bytes: u64,
         is_inventory: bool
-    ) -> Result<StagingQuotaRecord, StateError> {
+    ) -> Result<
+        StagingQuotaRecord,
+        StateError
+    > {
         validate_staging_quota(binding)?;
         if capacity_bytes == 0 || available_bytes > capacity_bytes {
             return Err(StateError::InvalidInput);
@@ -2652,7 +2874,10 @@ impl StateStore {
     }
 
     /// The caller must verify physical inventory and unknown files before opening this gate.
-    pub fn mark_staging_quota_inventory_complete(&mut self) -> Result<(), StateError> {
+    pub fn mark_staging_quota_inventory_complete(&mut self) -> Result<
+        (),
+        StateError
+    > {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -2672,7 +2897,10 @@ impl StateStore {
                 let kind: String = row.get(0)?;
                 let id: String = row.get(1)?;
                 let charged =
-                    u64::try_from(row.get::<_, i64>(2)?).map_err(|_| StateError::InvalidInput)?;
+                    u64::try_from(row.get::<
+                        _,
+                        i64
+                    >(2)?).map_err(|_| StateError::InvalidInput)?;
                 if get_staging_persisted_bytes(
                     &transaction,
                     &kind,
@@ -2693,7 +2921,10 @@ impl StateStore {
     pub fn bind_publication(
         &mut self,
         binding: &Value
-    ) -> Result<PublicationRecord, StateError> {
+    ) -> Result<
+        PublicationRecord,
+        StateError
+    > {
         validate_publication_binding(binding)?;
         let key = binding.get("commit_key").ok_or(StateError::InvalidInput)?;
         let key_text = serde_jcs::to_string(key)?;
@@ -2752,7 +2983,10 @@ impl StateStore {
     pub fn get_publication(
         &self,
         key: &Value
-    ) -> Result<Option<PublicationRecord>, StateError> {
+    ) -> Result<
+        Option<PublicationRecord>,
+        StateError
+    > {
         let key_text = serde_jcs::to_string(key)?;
         let row: Option<PublicationRow> = self.connection.query_row(
             "SELECT payload_hash, binding, effect_state, native_result_id, receipt FROM publication_intents WHERE commit_key = ?1",
@@ -2781,7 +3015,10 @@ impl StateStore {
         &self,
         after_key: &str,
         limit: u32
-    ) -> Result<Vec<PublicationRecord>, StateError> {
+    ) -> Result<
+        Vec<PublicationRecord>,
+        StateError
+    > {
         if !(1..=1_000).contains(&limit) || after_key.len() > 1024 {
             return Err(StateError::InvalidInput);
         }
@@ -2789,7 +3026,10 @@ impl StateStore {
         let mut statement = self.connection.prepare("SELECT commit_key FROM publication_intents WHERE effect_state IN ('admitted', 'unknown', 'published') AND commit_key > ?1 ORDER BY commit_key LIMIT ?2")?;
         let keys = statement.query_map(
             params![after_key, limit],
-            |row| row.get::<_, String>(0)
+            |row| row.get::<
+                _,
+                String
+            >(0)
         )?;
         let mut records = Vec::new();
 
@@ -2810,7 +3050,10 @@ impl StateStore {
         expected: &str,
         next: &str,
         native_result_id: Option<&str>
-    ) -> Result<(), StateError> {
+    ) -> Result<
+        (),
+        StateError
+    > {
         let valid = matches!(
             (expected, next),
             ("prepared", "admitted")
@@ -2852,7 +3095,10 @@ impl StateStore {
     pub fn record_receipt(
         &mut self,
         receipt: &Value
-    ) -> Result<Value, StateError> {
+    ) -> Result<
+        Value,
+        StateError
+    > {
         crate::contracts::validate_record(receipt).map_err(|_| StateError::InvalidInput)?;
         let key = serde_jcs::to_string(&receipt["commit_key"])?;
         let transaction = self
@@ -2918,7 +3164,10 @@ impl StateStore {
     }
 }
 
-fn validate_publication_binding(binding: &Value) -> Result<(), StateError> {
+fn validate_publication_binding(binding: &Value) -> Result<
+    (),
+    StateError
+> {
     let object = binding.as_object().ok_or(StateError::InvalidInput)?;
     let fields = [
         "capture_id",
@@ -2994,7 +3243,10 @@ fn is_digest(value: &Value) -> bool {
     })
 }
 
-pub(crate) fn validate_capture_binding(binding: &CaptureBinding) -> Result<(), StateError> {
+pub(crate) fn validate_capture_binding(binding: &CaptureBinding) -> Result<
+    (),
+    StateError
+> {
     let ids = [
         &binding.authority_id,
         &binding.job_id,
@@ -3035,7 +3287,10 @@ fn valid_digest_text(text: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(byte))
 }
 
-fn validate_artifact_binding(binding: &ManifestArtifactBinding) -> Result<(), StateError> {
+fn validate_artifact_binding(binding: &ManifestArtifactBinding) -> Result<
+    (),
+    StateError
+> {
     if [
         &binding.artifact_id,
         &binding.capture_id,
@@ -3057,7 +3312,10 @@ fn validate_artifact_binding(binding: &ManifestArtifactBinding) -> Result<(), St
     Ok(())
 }
 
-fn validate_payload_binding(binding: &PayloadArtifactBinding) -> Result<(), StateError> {
+fn validate_payload_binding(binding: &PayloadArtifactBinding) -> Result<
+    (),
+    StateError
+> {
     if [
         &binding.artifact_id,
         &binding.capture_id,
@@ -3083,7 +3341,10 @@ fn valid_restore_id(value: &str) -> bool {
     valid_identifier_text(value) && !value.contains(':')
 }
 
-fn validate_restore_binding(binding: &RestoreBinding) -> Result<(), StateError> {
+fn validate_restore_binding(binding: &RestoreBinding) -> Result<
+    (),
+    StateError
+> {
     let name = &binding.relative_name;
     if !valid_restore_id(&binding.restore_id)
         || !valid_identifier_text(&binding.capture_id)
@@ -3112,7 +3373,10 @@ fn valid_archive_id(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
-fn parse_archive_counter(value: &str) -> Result<u64, StateError> {
+fn parse_archive_counter(value: &str) -> Result<
+    u64,
+    StateError
+> {
     let number = value.parse::<u64>().map_err(|_| StateError::InvalidInput)?;
     if value != number.to_string() {
         return Err(StateError::InvalidInput);
@@ -3120,7 +3384,10 @@ fn parse_archive_counter(value: &str) -> Result<u64, StateError> {
     Ok(number)
 }
 
-fn validate_readonly_state_file(path: &Path) -> Result<fs::Metadata, StateError> {
+fn validate_readonly_state_file(path: &Path) -> Result<
+    fs::Metadata,
+    StateError
+> {
     let metadata = fs::symlink_metadata(path)?;
     if !metadata.is_file() || metadata.file_type().is_symlink() {
         return Err(StateError::InsecureDirectory);
@@ -3140,7 +3407,10 @@ fn validate_readonly_state_file(path: &Path) -> Result<fs::Metadata, StateError>
 fn check_native_operation(
     record: &NativeRunRecord,
     scope: Option<(&str, &str)>
-) -> Result<(), StateError> {
+) -> Result<
+    (),
+    StateError
+> {
     if let Some((operation, token)) = scope {
         let expected = match operation {
             "create" => "create:1".to_owned(),
@@ -3167,7 +3437,10 @@ fn check_native_operation(
 fn read_native_run(
     connection: &Connection,
     run_id: &str
-) -> Result<Option<NativeRunRecord>, StateError> {
+) -> Result<
+    Option<NativeRunRecord>,
+    StateError
+> {
     let record: Option<(NativeRunRecord, String, Option<String>)> = connection.query_row(
         "SELECT run_id, stage_id, storage_endpoint_id, storage_identity, relative_name, repository_key_ref, capture_id, manifest_digest, manifest_entry_count, file_count, payload_bytes, source_catalog_digest, source_key_ref, effect_state, container_identity, repository_identity, owner_lock_identity, scratch_identity, native_snapshot_id, active_operation, creation_attempts, verification_attempts, verification_failures, scope_protocol, operation_token, worker_identity FROM native_runs WHERE run_id = ?1",
         [run_id],
@@ -3192,7 +3465,10 @@ fn valid_staging_kind(kind: &str) -> bool {
     )
 }
 
-fn validate_staging_quota(binding: &StagingQuotaBinding) -> Result<(), StateError> {
+fn validate_staging_quota(binding: &StagingQuotaBinding) -> Result<
+    (),
+    StateError
+> {
     if !valid_staging_kind(&binding.object_kind)
         || !valid_identifier_text(&binding.object_id)
         || !valid_identifier_text(&binding.storage_endpoint_id)
@@ -3223,7 +3499,10 @@ fn get_staging_owner(
     connection: &Connection,
     kind: &str,
     id: &str
-) -> Result<Option<(String, String)>, StateError> {
+) -> Result<
+    Option<(String, String)>,
+    StateError
+> {
     let query = match kind {
         "manifest" => {
             "SELECT storage_endpoint_id, storage_identity FROM manifest_artifacts WHERE artifact_id = ?1"
@@ -3257,7 +3536,10 @@ fn get_staging_persisted_bytes(
     connection: &Connection,
     kind: &str,
     id: &str
-) -> Result<u64, StateError> {
+) -> Result<
+    u64,
+    StateError
+> {
     let query = match kind {
         "manifest" => "SELECT ciphertext_bytes FROM manifest_artifacts WHERE artifact_id = ?1",
         "payload" => "SELECT ciphertext_bytes FROM payload_artifacts WHERE artifact_id = ?1",
@@ -3281,7 +3563,10 @@ fn get_staging_persisted_bytes(
         let mut statement = connection.prepare("SELECT ciphertext_bytes FROM archive_files WHERE stage_id = ?1 AND ciphertext_bytes IS NOT NULL")?;
         let rows = statement.query_map(
             [id],
-            |row| row.get::<_, String>(0)
+            |row| row.get::<
+                _,
+                String
+            >(0)
         )?;
         for row in rows {
             total = total
@@ -3296,7 +3581,10 @@ fn read_staging_quota(
     connection: &Connection,
     kind: &str,
     id: &str
-) -> Result<Option<StagingQuotaRecord>, StateError> {
+) -> Result<
+    Option<StagingQuotaRecord>,
+    StateError
+> {
     connection.query_row(
         "SELECT object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes FROM staging_quota WHERE object_kind = ?1 AND object_id = ?2",
         params![kind, id],
@@ -3324,13 +3612,19 @@ fn read_staging_quota(
 fn get_staging_totals(
     connection: &Connection,
     volume: Option<&str>
-) -> Result<(u64, u64), StateError> {
+) -> Result<
+    (u64, u64),
+    StateError
+> {
     let mut statement = connection.prepare(
         "SELECT max_bytes FROM staging_quota WHERE (?1 IS NULL OR volume_identity = ?1)"
     )?;
     let rows = statement.query_map(
         [volume],
-        |row| row.get::<_, i64>(0)
+        |row| row.get::<
+            _,
+            i64
+        >(0)
     )?;
     let mut total = 0u64;
     let mut count = 0u64;

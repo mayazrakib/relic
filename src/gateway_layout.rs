@@ -17,19 +17,28 @@ pub struct GatewayLayoutRecord {
     pub containment: Option<crate::worker_identity::WorkerIdentity>
 }
 
-fn parse_counter(value: &str) -> Result<u64, StateError> {
+fn parse_counter(value: &str) -> Result<
+    u64,
+    StateError
+> {
     let number = value.parse::<u64>().map_err(|_| StateError::InvalidInput)?;
     if number == 0 || number.to_string() != value {
         return Err(StateError::InvalidInput);
     }
     Ok(number)
 }
-fn parse_identity(value: &str) -> Result<(u64, u64), StateError> {
+fn parse_identity(value: &str) -> Result<
+    (u64, u64),
+    StateError
+> {
     let mut parts = value.split(':');
     if parts.next() != Some("unix") {
         return Err(StateError::InvalidInput);
     }
-    let parse = |s: Option<&str>| -> Result<u64, StateError> {
+    let parse = |s: Option<&str>| -> Result<
+        u64,
+        StateError
+    > {
         let s = s.ok_or(StateError::InvalidInput)?;
         let n = s.parse::<u64>().map_err(|_| StateError::InvalidInput)?;
         if n.to_string() != s {
@@ -47,7 +56,10 @@ fn parse_identity(value: &str) -> Result<(u64, u64), StateError> {
 fn read_layout(
     connection: &Connection,
     id: &str
-) -> Result<Option<GatewayLayoutRecord>, StateError> {
+) -> Result<
+    Option<GatewayLayoutRecord>,
+    StateError
+> {
     type Row = (
         Option<String>,
         Option<String>,
@@ -102,7 +114,10 @@ struct Resource {
 fn read_resource(
     connection: &Connection,
     id: &str
-) -> Result<Resource, StateError> {
+) -> Result<
+    Resource,
+    StateError
+> {
     let row:Option<(String,String,String,String,Option<String>)> = connection.query_row(
         "SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id FROM gateway_resources WHERE resource_id=?1",
         [id],
@@ -121,7 +136,10 @@ fn check_authority(
     resource: &Resource,
     epoch: u64,
     fence: u64
-) -> Result<(), StateError> {
+) -> Result<
+    (),
+    StateError
+> {
     if epoch == 0 || fence == 0 || epoch != resource.epoch || fence != resource.fence {
         return Err(StateError::EffectConflict);
     }
@@ -131,7 +149,10 @@ impl StateStore {
     pub fn get_gateway_layout(
         &self,
         id: &str
-    ) -> Result<Option<GatewayLayoutRecord>, StateError> {
+    ) -> Result<
+        Option<GatewayLayoutRecord>,
+        StateError
+    > {
         if !valid_identifier_text(id) {
             return Err(StateError::InvalidInput);
         }
@@ -143,7 +164,10 @@ impl StateStore {
     pub fn prepare_gateway_layout(
         &mut self,
         id: &str
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         if !valid_identifier_text(id) {
             return Err(StateError::InvalidInput);
         }
@@ -179,7 +203,10 @@ impl StateStore {
         &mut self,
         id: &str,
         identity: &str
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         self.bind_gateway_layout_identity(
             id,
             identity,
@@ -190,7 +217,10 @@ impl StateStore {
         &mut self,
         id: &str,
         identity: &str
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         self.bind_gateway_layout_identity(
             id,
             identity,
@@ -202,7 +232,10 @@ impl StateStore {
         id: &str,
         identity: &str,
         is_scratch: bool
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         let physical = parse_identity(identity)?;
         let tx = self
             .connection
@@ -262,7 +295,10 @@ impl StateStore {
     pub fn seal_gateway_layout(
         &mut self,
         id: &str
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -301,7 +337,10 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         self.start_gateway_initialization_inner(
             id,
             epoch,
@@ -318,7 +357,10 @@ impl StateStore {
         binding: &crate::volume_budget::GrowthBinding,
         capacity: u64,
         available: u64
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         self.start_gateway_initialization_inner(
             id,
             epoch,
@@ -332,7 +374,10 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         growth: Option<(&crate::volume_budget::GrowthBinding, u64, u64)>
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         if let Some((binding, _, _)) = growth
             && (binding.operation_kind != "initialization"
                 || binding.operation_id != id
@@ -392,7 +437,10 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         identity: &crate::worker_identity::WorkerIdentity
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         let encoded = serde_json::to_string(identity)?;
         if encoded.len() > 16384 {
             return Err(StateError::InvalidInput);
@@ -444,7 +492,10 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -486,7 +537,10 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -534,7 +588,10 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         repository_id: &str
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         self.complete_gateway_initialization_inner(
             id,
             epoch,
@@ -551,7 +608,10 @@ impl StateStore {
         fence: u64,
         repository_id: &str,
         binding: &crate::volume_budget::GrowthBinding
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         self.complete_gateway_initialization_inner(
             id,
             epoch,
@@ -567,7 +627,10 @@ impl StateStore {
         fence: u64,
         repository_id: &str,
         growth: Option<&crate::volume_budget::GrowthBinding>
-    ) -> Result<GatewayLayoutRecord, StateError> {
+    ) -> Result<
+        GatewayLayoutRecord,
+        StateError
+    > {
         if let Some(binding) = growth
             && (binding.operation_kind != "initialization"
                 || binding.operation_id != id

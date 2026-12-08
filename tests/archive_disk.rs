@@ -327,7 +327,10 @@ impl Fixture {
         &mut self,
         stage_id: &str,
         guard: &StageGuard
-    ) -> Result<DiskArchiveSource, ArchiveDiskError> {
+    ) -> Result<
+        DiskArchiveSource,
+        ArchiveDiskError
+    > {
         self.create_source_with_limits(
             stage_id,
             get_disk_limits(),
@@ -340,7 +343,10 @@ impl Fixture {
         stage_id: &str,
         limits: ArchiveDiskLimits,
         guard: &StageGuard
-    ) -> Result<DiskArchiveSource, ArchiveDiskError> {
+    ) -> Result<
+        DiskArchiveSource,
+        ArchiveDiskError
+    > {
         let runs = self
             .root
             .join(format!(
@@ -401,7 +407,10 @@ impl Fixture {
         &self,
         stage_id: &str,
         guard: &StageGuard
-    ) -> Result<DiskArchiveSource, ArchiveDiskError> {
+    ) -> Result<
+        DiskArchiveSource,
+        ArchiveDiskError
+    > {
         self.disk.reopen_source(
             &self.state,
             ArchiveDiskRequest {
@@ -429,7 +438,10 @@ impl Fixture {
         &mut self,
         stage_id: &str,
         guard: &StageGuard
-    ) -> Result<DiskArchiveSource, ArchiveDiskError> {
+    ) -> Result<
+        DiskArchiveSource,
+        ArchiveDiskError
+    > {
         let binding = self.get_binding(stage_id);
         self.disk.reconcile_source(
             &mut self.state,

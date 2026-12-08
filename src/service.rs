@@ -45,7 +45,10 @@ mod unix {
         directory: PathBuf,
         node_id: String,
         owner: u32,
-        cursors: Mutex<HashMap<String, Cursor>>
+        cursors: Mutex<HashMap<
+            String,
+            Cursor
+        >>
     }
 
     fn invalid(message: &'static str) -> io::Error {

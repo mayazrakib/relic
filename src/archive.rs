@@ -60,7 +60,10 @@ fn read_output(mut input: impl Read) -> io::Result<(Vec<u8>, bool)> {
     Ok((result, is_truncated))
 }
 
-fn validate_token(value: &str) -> Result<(), ArchiveError> {
+fn validate_token(value: &str) -> Result<
+    (),
+    ArchiveError
+> {
     if value.is_empty() || value.len() > 128 || !value.bytes().all(|byte| byte.is_ascii_hexdigit())
     {
         return Err(ArchiveError::InvalidInput);
@@ -74,7 +77,10 @@ impl Archive {
         &self,
         arguments: &[OsString],
         is_write: bool
-    ) -> Result<Vec<u8>, ArchiveError> {
+    ) -> Result<
+        Vec<u8>,
+        ArchiveError
+    > {
         let mut child = Command::new(&self.executable)
             .arg("--repo")
             .arg(&self.repository)
@@ -129,7 +135,10 @@ impl Archive {
         Ok(output)
     }
 
-    pub fn initialize(&self) -> Result<(), ArchiveError> {
+    pub fn initialize(&self) -> Result<
+        (),
+        ArchiveError
+    > {
         self.run(
             &["init".into(), "--repository-version".into(), "2".into()],
             true
@@ -141,7 +150,10 @@ impl Archive {
         &self,
         key: &str,
         payload: &str
-    ) -> Result<Option<String>, ArchiveError> {
+    ) -> Result<
+        Option<String>,
+        ArchiveError
+    > {
         validate_token(key)?;
         validate_token(payload)?;
         let output = self.run(
@@ -173,7 +185,10 @@ impl Archive {
         source: &Path,
         key: &str,
         payload: &str
-    ) -> Result<String, ArchiveError> {
+    ) -> Result<
+        String,
+        ArchiveError
+    > {
         if let Some(id) = self.lookup(
             key,
             payload
@@ -206,7 +221,10 @@ impl Archive {
         &self,
         snapshot: &str,
         destination: &Path
-    ) -> Result<(), ArchiveError> {
+    ) -> Result<
+        (),
+        ArchiveError
+    > {
         validate_token(snapshot)?;
 
         if destination.exists() {
@@ -226,7 +244,10 @@ impl Archive {
         Ok(())
     }
 
-    pub fn check(&self) -> Result<(), ArchiveError> {
+    pub fn check(&self) -> Result<
+        (),
+        ArchiveError
+    > {
         self.run(
             &["check".into(), "--read-data".into()],
             false

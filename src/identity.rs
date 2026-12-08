@@ -142,7 +142,10 @@ fn finish_hash(hasher: Sha256) -> String {
 pub fn hash_domain<T: Serialize>(
     domain: &str,
     value: &T
-) -> Result<String, IdentityError> {
+) -> Result<
+    String,
+    IdentityError
+> {
     let canonical = serde_jcs::to_vec(value).map_err(IdentityError::Canonicalization)?;
     let mut hasher = Sha256::new();
     hasher.update(domain.as_bytes());
@@ -153,7 +156,10 @@ pub fn hash_domain<T: Serialize>(
 }
 
 impl CalendarOccurrence {
-    pub fn digest(&self) -> Result<OccurrenceId, IdentityError> {
+    pub fn digest(&self) -> Result<
+        OccurrenceId,
+        IdentityError
+    > {
         if !is_positive_decimal(&self.schedule_revision)
             || self.fold_ordinal > 1
             || !has_timestamp_shape(
@@ -176,7 +182,10 @@ impl CalendarOccurrence {
 }
 
 impl PublicationBinding {
-    pub fn digest(&self) -> Result<String, IdentityError> {
+    pub fn digest(&self) -> Result<
+        String,
+        IdentityError
+    > {
         if !is_positive_decimal(&self.destination_config_revision) {
             return Err(IdentityError::InvalidInput("invalid destination revision"));
         }
@@ -200,7 +209,10 @@ impl FramedDigest {
         domain: &str,
         header: &T,
         expected_entries: u64
-    ) -> Result<Self, IdentityError> {
+    ) -> Result<
+        Self,
+        IdentityError
+    > {
         let mut hasher = Sha256::new();
         hasher.update(domain.as_bytes());
         hasher.update([0]);
@@ -217,7 +229,10 @@ impl FramedDigest {
     fn write_frame<T: Serialize>(
         &mut self,
         value: &T
-    ) -> Result<(), IdentityError> {
+    ) -> Result<
+        (),
+        IdentityError
+    > {
         let bytes = serde_jcs::to_vec(value).map_err(IdentityError::Canonicalization)?;
 
         if bytes.len() > 1024 * 1024 {
@@ -233,7 +248,10 @@ impl FramedDigest {
     pub fn add_entry<T: Serialize>(
         &mut self,
         entry: &T
-    ) -> Result<(), IdentityError> {
+    ) -> Result<
+        (),
+        IdentityError
+    > {
         if self.actual_entries >= self.expected_entries {
             return Err(IdentityError::EntryCountMismatch);
         }
@@ -244,7 +262,10 @@ impl FramedDigest {
         Ok(())
     }
 
-    pub fn finish(self) -> Result<String, IdentityError> {
+    pub fn finish(self) -> Result<
+        String,
+        IdentityError
+    > {
         if self.actual_entries != self.expected_entries {
             return Err(IdentityError::EntryCountMismatch);
         }

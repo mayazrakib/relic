@@ -34,7 +34,10 @@ struct ContractValidators {
     record: Validator
 }
 
-fn create_validators() -> Result<ContractValidators, ContractError> {
+fn create_validators() -> Result<
+    ContractValidators,
+    ContractError
+> {
     let mut registry = Registry::new();
 
     for text in [JOB_SCHEMA, REQUEST_SCHEMA, RESPONSE_SCHEMA, RECORD_SCHEMA] {
@@ -78,7 +81,10 @@ fn create_validators() -> Result<ContractValidators, ContractError> {
 }
 
 fn get_validators() -> Result<&'static ContractValidators, ContractError> {
-    static VALIDATORS: OnceLock<Result<ContractValidators, ContractError>> = OnceLock::new();
+    static VALIDATORS: OnceLock<Result<
+        ContractValidators,
+        ContractError
+    >> = OnceLock::new();
     VALIDATORS
         .get_or_init(create_validators)
         .as_ref()
@@ -88,34 +94,49 @@ fn get_validators() -> Result<&'static ContractValidators, ContractError> {
 fn validate_with(
     validator: &Validator,
     document: &Value
-) -> Result<(), ContractError> {
+) -> Result<
+    (),
+    ContractError
+> {
     validator.validate(document).map_err(|error| ContractError {
         message: error.to_string()
     })
 }
 
-pub fn validate_job(document: &Value) -> Result<(), ContractError> {
+pub fn validate_job(document: &Value) -> Result<
+    (),
+    ContractError
+> {
     validate_with(
         &get_validators()?.job,
         document
     )
 }
 
-pub fn validate_request(document: &Value) -> Result<(), ContractError> {
+pub fn validate_request(document: &Value) -> Result<
+    (),
+    ContractError
+> {
     validate_with(
         &get_validators()?.request,
         document
     )
 }
 
-pub fn validate_response(document: &Value) -> Result<(), ContractError> {
+pub fn validate_response(document: &Value) -> Result<
+    (),
+    ContractError
+> {
     validate_with(
         &get_validators()?.response,
         document
     )
 }
 
-pub fn validate_record(document: &Value) -> Result<(), ContractError> {
+pub fn validate_record(document: &Value) -> Result<
+    (),
+    ContractError
+> {
     validate_with(
         &get_validators()?.record,
         document

@@ -181,7 +181,10 @@ fn check_endpoint(
     is_source: bool,
     method: &str,
     metadata: &BTreeSet<String>
-) -> Result<(), PlanError> {
+) -> Result<
+    (),
+    PlanError
+> {
     if !is_id(&endpoint.alias.0)
         || !is_id(&endpoint.identity.0)
         || endpoint.alias.0 != alias
@@ -218,7 +221,10 @@ fn check_endpoint(
 pub fn plan_job(
     job: &Value,
     evidence: &PreflightEvidence
-) -> Result<ExecutionPlan, PlanError> {
+) -> Result<
+    ExecutionPlan,
+    PlanError
+> {
     let encoded = serde_json::to_vec(job).map_err(|_| PlanError::INVALID_INPUT)?;
     if encoded.len() > MAX_INPUT_BYTES
         || config::normalize_job(job).map_err(|_| PlanError::INVALID_INPUT)? != *job

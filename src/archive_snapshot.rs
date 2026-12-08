@@ -79,7 +79,10 @@ fn check_slot(
     parent: &File,
     name: &std::ffi::CStr,
     expected: &Metadata
-) -> Result<(), SnapshotError> {
+) -> Result<
+    (),
+    SnapshotError
+> {
     let mut actual = std::mem::MaybeUninit::<libc::stat>::uninit();
     // SAFETY: parent and the NUL-terminated component remain live; actual is writable stat storage.
     if unsafe {
@@ -107,14 +110,20 @@ fn check_slot(
 struct Census {
     directory: File,
     directory_stamp: Stamp,
-    files: BTreeMap<String, Stamp>
+    files: BTreeMap<
+        String,
+        Stamp
+    >
 }
 
 fn get_census(
     endpoint: &LocalEndpoint,
     limits: SnapshotLimits,
     guard: &StageGuard
-) -> Result<Census, SnapshotError> {
+) -> Result<
+    Census,
+    SnapshotError
+> {
     guard.check().map_err(|_| SnapshotError::RESOURCE)?;
     endpoint.revalidate().map_err(|_| SnapshotError::STORAGE)?;
     if limits.max_snapshots == 0
@@ -270,7 +279,10 @@ impl std::io::Write for MetadataCounter<'_> {
 fn count_metadata<T: serde::Serialize>(
     value: &T,
     counter: &mut MetadataCounter<'_>
-) -> Result<(), SnapshotError> {
+) -> Result<
+    (),
+    SnapshotError
+> {
     if serde_json::to_writer(
         &mut *counter,
         value
@@ -287,7 +299,10 @@ pub fn get_snapshots_checked<S: Open>(
     endpoint: &LocalEndpoint,
     limits: SnapshotLimits,
     guard: &StageGuard
-) -> Result<Vec<SnapshotFile>, SnapshotError> {
+) -> Result<
+    Vec<SnapshotFile>,
+    SnapshotError
+> {
     let before = get_census(
         endpoint,
         limits,

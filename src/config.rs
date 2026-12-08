@@ -32,7 +32,10 @@ impl<'de> DeserializeSeed<'de> for JsonSeed {
     fn deserialize<D>(
         self,
         deserializer: D
-    ) -> Result<Value, D::Error>
+    ) -> Result<
+        Value,
+        D::Error
+    >
     where
         D: serde::Deserializer<'de>,
     {
@@ -59,28 +62,40 @@ impl<'de> Visitor<'de> for JsonVisitor {
     fn visit_bool<E: serde::de::Error>(
         self,
         value: bool
-    ) -> Result<Value, E> {
+    ) -> Result<
+        Value,
+        E
+    > {
         Ok(Value::Bool(value))
     }
 
     fn visit_i64<E: serde::de::Error>(
         self,
         value: i64
-    ) -> Result<Value, E> {
+    ) -> Result<
+        Value,
+        E
+    > {
         Ok(Value::Number(value.into()))
     }
 
     fn visit_u64<E: serde::de::Error>(
         self,
         value: u64
-    ) -> Result<Value, E> {
+    ) -> Result<
+        Value,
+        E
+    > {
         Ok(Value::Number(value.into()))
     }
 
     fn visit_f64<E: serde::de::Error>(
         self,
         value: f64
-    ) -> Result<Value, E> {
+    ) -> Result<
+        Value,
+        E
+    > {
         Number::from_f64(value)
             .map(Value::Number)
             .ok_or_else(|| E::custom("invalid number"))
@@ -89,29 +104,44 @@ impl<'de> Visitor<'de> for JsonVisitor {
     fn visit_str<E: serde::de::Error>(
         self,
         value: &str
-    ) -> Result<Value, E> {
+    ) -> Result<
+        Value,
+        E
+    > {
         Ok(Value::String(value.to_owned()))
     }
 
     fn visit_string<E: serde::de::Error>(
         self,
         value: String
-    ) -> Result<Value, E> {
+    ) -> Result<
+        Value,
+        E
+    > {
         Ok(Value::String(value))
     }
 
-    fn visit_none<E: serde::de::Error>(self) -> Result<Value, E> {
+    fn visit_none<E: serde::de::Error>(self) -> Result<
+        Value,
+        E
+    > {
         Ok(Value::Null)
     }
 
-    fn visit_unit<E: serde::de::Error>(self) -> Result<Value, E> {
+    fn visit_unit<E: serde::de::Error>(self) -> Result<
+        Value,
+        E
+    > {
         Ok(Value::Null)
     }
 
     fn visit_seq<A: SeqAccess<'de>>(
         self,
         mut sequence: A
-    ) -> Result<Value, A::Error> {
+    ) -> Result<
+        Value,
+        A::Error
+    > {
         let mut values = Vec::new();
 
         while let Some(value) = sequence.next_element_seed(JsonSeed(self.0 + 1))? {
@@ -124,7 +154,10 @@ impl<'de> Visitor<'de> for JsonVisitor {
     fn visit_map<A: MapAccess<'de>>(
         self,
         mut mapping: A
-    ) -> Result<Value, A::Error> {
+    ) -> Result<
+        Value,
+        A::Error
+    > {
         let mut values = Map::new();
 
         while let Some(key) = mapping.next_key::<String>()? {
@@ -145,7 +178,10 @@ impl<'de> Visitor<'de> for JsonVisitor {
 fn check_depth(
     value: &Value,
     depth: usize
-) -> Result<(), ConfigError> {
+) -> Result<
+    (),
+    ConfigError
+> {
     if depth > MAX_DEPTH {
         return Err(ConfigError("configuration nesting exceeds 32".to_owned()));
     }
@@ -173,7 +209,10 @@ fn check_depth(
     Ok(())
 }
 
-pub fn load_job(path: &Path) -> Result<Value, ConfigError> {
+pub fn load_job(path: &Path) -> Result<
+    Value,
+    ConfigError
+> {
     let file = File::open(path).map_err(|error| ConfigError(error.to_string()))?;
     let mut bytes = Vec::new();
     file.take(MAX_DOCUMENT_BYTES + 1)
@@ -201,7 +240,10 @@ pub fn load_job(path: &Path) -> Result<Value, ConfigError> {
     normalize_job(&value)
 }
 
-pub fn parse_json_bytes(bytes: &[u8]) -> Result<Value, ConfigError> {
+pub fn parse_json_bytes(bytes: &[u8]) -> Result<
+    Value,
+    ConfigError
+> {
     if bytes.len() as u64 > MAX_DOCUMENT_BYTES {
         return Err(ConfigError("JSON exceeds 1 MiB".to_owned()));
     }
@@ -217,7 +259,10 @@ pub fn parse_json_bytes(bytes: &[u8]) -> Result<Value, ConfigError> {
 }
 
 fn insert_default(
-    object: &mut Map<String, Value>,
+    object: &mut Map<
+        String,
+        Value
+    >,
     key: &str,
     value: Value
 ) {
@@ -225,7 +270,10 @@ fn insert_default(
 }
 
 fn expand_object(
-    object: &mut Map<String, Value>,
+    object: &mut Map<
+        String,
+        Value
+    >,
     key: &str,
     defaults: Value
 ) {
@@ -242,7 +290,10 @@ fn expand_object(
     }
 }
 
-pub fn normalize_job(document: &Value) -> Result<Value, ConfigError> {
+pub fn normalize_job(document: &Value) -> Result<
+    Value,
+    ConfigError
+> {
     check_depth(
         document,
         0
@@ -394,7 +445,10 @@ fn validate_cron(expression: &str) -> bool {
         })
 }
 
-pub fn validate_job(document: &Value) -> Result<(), ConfigError> {
+pub fn validate_job(document: &Value) -> Result<
+    (),
+    ConfigError
+> {
     check_depth(
         document,
         0

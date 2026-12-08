@@ -39,7 +39,10 @@ fn is_canonical_number(value: &str) -> bool {
         && value.parse::<u64>().is_ok()
 }
 
-fn validate_binding(binding: &GrowthBinding) -> Result<(), StateError> {
+fn validate_binding(binding: &GrowthBinding) -> Result<
+    (),
+    StateError
+> {
     let device = binding
         .volume_identity
         .strip_prefix("unix:")
@@ -73,11 +76,35 @@ fn read_growth(
     kind: &str,
     id: &str,
     ordinal: u32
-) -> Result<Option<GrowthRecord>, StateError> {
+) -> Result<
+    Option<GrowthRecord>,
+    StateError
+> {
     let row = connection.query_row(
         "SELECT resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state FROM destination_growth WHERE operation_kind=?1 AND operation_id=?2 AND ordinal=?3",
         params![kind,id,ordinal],
-        |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,r.get::<_,String>(3)?,r.get::<_,String>(4)?,r.get::<_,i64>(5)?,r.get::<_,String>(6)?))
+        |r| Ok((r.get::<
+            _,
+            String
+        >(0)?,r.get::<
+            _,
+            String
+        >(1)?,r.get::<
+            _,
+            String
+        >(2)?,r.get::<
+            _,
+            String
+        >(3)?,r.get::<
+            _,
+            String
+        >(4)?,r.get::<
+            _,
+            i64
+        >(5)?,r.get::<
+            _,
+            String
+        >(6)?))
     ).optional()?;
     row.map(
         |(
@@ -120,7 +147,10 @@ fn get_sum(
     connection: &Connection,
     sql: &str,
     volume: Option<&str>
-) -> Result<u64, StateError> {
+) -> Result<
+    u64,
+    StateError
+> {
     let mut statement = connection.prepare(sql)?;
     let mut rows = statement.query(rusqlite::params_from_iter(volume))?;
     let mut sum = 0u64;
@@ -138,7 +168,10 @@ fn get_sum(
 }
 
 /// Read the node-wide held growth in the caller's staging transaction.
-pub(crate) fn get_total_held_growth(connection: &Connection) -> Result<u64, StateError> {
+pub(crate) fn get_total_held_growth(connection: &Connection) -> Result<
+    u64,
+    StateError
+> {
     get_sum(
         connection,
         "SELECT max_bytes FROM destination_growth WHERE effect_state='held'",
@@ -158,7 +191,10 @@ fn check_journal(
     tx: &Transaction<'_>,
     binding: &GrowthBinding,
     mode: JournalCheck
-) -> Result<(), StateError> {
+) -> Result<
+    (),
+    StateError
+> {
     let mode = match mode {
         JournalCheck::START => 0,
         JournalCheck::RELEASE => 1,
@@ -189,7 +225,10 @@ impl StateStore {
         kind: &str,
         id: &str,
         ordinal: u32
-    ) -> Result<Option<GrowthRecord>, StateError> {
+    ) -> Result<
+        Option<GrowthRecord>,
+        StateError
+    > {
         read_growth(
             &self.connection,
             kind,
@@ -197,7 +236,10 @@ impl StateStore {
             ordinal
         )
     }
-    pub fn is_destination_growth_inventory_complete(&self) -> Result<bool, StateError> {
+    pub fn is_destination_growth_inventory_complete(&self) -> Result<
+        bool,
+        StateError
+    > {
         Ok(self.connection.query_row(
             "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
             [],
@@ -208,7 +250,10 @@ impl StateStore {
     pub fn get_held_destination_growth(
         &self,
         volume: &str
-    ) -> Result<u64, StateError> {
+    ) -> Result<
+        u64,
+        StateError
+    > {
         get_sum(
             &self.connection,
             "SELECT max_bytes FROM destination_growth WHERE volume_identity=?1 AND effect_state='held'",
@@ -217,7 +262,10 @@ impl StateStore {
     }
 
     /// All node-wide held growth; staging admission must include this amount.
-    pub fn get_total_held_destination_growth(&self) -> Result<u64, StateError> {
+    pub fn get_total_held_destination_growth(&self) -> Result<
+        u64,
+        StateError
+    > {
         get_total_held_growth(&self.connection)
     }
 
@@ -227,7 +275,10 @@ impl StateStore {
     pub fn record_destination_growth_inventory(
         &mut self,
         binding: &GrowthBinding
-    ) -> Result<GrowthRecord, StateError> {
+    ) -> Result<
+        GrowthRecord,
+        StateError
+    > {
         validate_binding(binding)?;
         let tx = self
             .connection
@@ -279,7 +330,10 @@ impl StateStore {
 
     /// Trusted inventory completion never drops or releases an existing charge.
     /// Root identity and quiescence proof remain the controller's responsibility.
-    pub fn complete_destination_growth_inventory(&mut self) -> Result<(), StateError> {
+    pub fn complete_destination_growth_inventory(&mut self) -> Result<
+        (),
+        StateError
+    > {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -344,7 +398,10 @@ pub(crate) fn reserve_growth_in_transaction(
     binding: &GrowthBinding,
     capacity: u64,
     available: u64
-) -> Result<GrowthRecord, StateError> {
+) -> Result<
+    GrowthRecord,
+    StateError
+> {
     validate_binding(binding)?;
     if capacity == 0 || available > capacity {
         return Err(StateError::InvalidInput);
@@ -423,7 +480,10 @@ pub(crate) fn reserve_growth_in_transaction(
 pub(crate) fn release_growth_in_transaction(
     tx: &Transaction<'_>,
     binding: &GrowthBinding
-) -> Result<(), StateError> {
+) -> Result<
+    (),
+    StateError
+> {
     validate_binding(binding)?;
     check_journal(
         tx,

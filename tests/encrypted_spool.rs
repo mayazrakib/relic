@@ -35,7 +35,10 @@ fn decrypt(
     bytes: &[u8],
     key: &Zeroizing<[u8; 32]>,
     context: &[u8]
-) -> Result<Vec<u8>, SpoolError> {
+) -> Result<
+    Vec<u8>,
+    SpoolError
+> {
     let mut output = Vec::new();
     decrypt_spool(
         &mut Cursor::new(bytes),

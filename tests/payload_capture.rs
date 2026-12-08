@@ -21,7 +21,10 @@ impl ManifestSink for Entries {
     fn append_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), ScanError> {
+    ) -> Result<
+        (),
+        ScanError
+    > {
         self.0.push(entry.clone());
 
         Ok(())
@@ -39,7 +42,10 @@ impl PayloadVisitor for Recovery {
     fn begin_file(
         &mut self,
         _file: &PayloadFile
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         self.files.push(Vec::new());
 
         Ok(())
@@ -48,7 +54,10 @@ impl PayloadVisitor for Recovery {
     fn write_file_chunk(
         &mut self,
         bytes: &[u8]
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         self.max_chunk_bytes = self.max_chunk_bytes.max(bytes.len());
         self.files.last_mut().unwrap().extend_from_slice(bytes);
 
@@ -58,7 +67,10 @@ impl PayloadVisitor for Recovery {
     fn finish_entry(
         &mut self,
         entry: &ManifestEntry
-    ) -> Result<(), PayloadError> {
+    ) -> Result<
+        (),
+        PayloadError
+    > {
         self.entries.push(entry.clone());
 
         Ok(())
@@ -457,14 +469,20 @@ fn cancels_within_streaming_reads_and_propagates_consumer_errors() {
         fn begin_file(
             &mut self,
             _file: &PayloadFile
-        ) -> Result<(), PayloadError> {
+        ) -> Result<
+            (),
+            PayloadError
+        > {
             Ok(())
         }
 
         fn write_file_chunk(
             &mut self,
             _bytes: &[u8]
-        ) -> Result<(), PayloadError> {
+        ) -> Result<
+            (),
+            PayloadError
+        > {
             self.0.cancellation.cancel();
 
             Ok(())
@@ -473,7 +491,10 @@ fn cancels_within_streaming_reads_and_propagates_consumer_errors() {
         fn finish_entry(
             &mut self,
             _entry: &ManifestEntry
-        ) -> Result<(), PayloadError> {
+        ) -> Result<
+            (),
+            PayloadError
+        > {
             Err(PayloadError::SINK)
         }
     }
@@ -530,7 +551,10 @@ fn does_not_finalize_a_failed_destination_or_metadata_sink() {
         fn append_entry(
             &mut self,
             _entry: &ManifestEntry
-        ) -> Result<(), ScanError> {
+        ) -> Result<
+            (),
+            ScanError
+        > {
             Err(ScanError::LIMIT_EXCEEDED)
         }
     }
@@ -1015,7 +1039,10 @@ mod unix {
                 source_id: &str,
                 path: &[String],
                 size_bytes: u64
-            ) -> Result<(), ScanError> {
+            ) -> Result<
+                (),
+                ScanError
+            > {
                 self.sink.begin_file(
                     source_id,
                     path,
@@ -1026,7 +1053,10 @@ mod unix {
             fn write_file_chunk(
                 &mut self,
                 bytes: &[u8]
-            ) -> Result<(), ScanError> {
+            ) -> Result<
+                (),
+                ScanError
+            > {
                 self.sink.write_file_chunk(bytes)?;
 
                 if !self.has_changed {
@@ -1045,7 +1075,10 @@ mod unix {
             fn append_entry(
                 &mut self,
                 entry: &ManifestEntry
-            ) -> Result<(), ScanError> {
+            ) -> Result<
+                (),
+                ScanError
+            > {
                 self.sink.append_entry(entry)
             }
         }

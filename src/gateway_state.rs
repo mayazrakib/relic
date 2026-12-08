@@ -60,21 +60,30 @@ pub struct GatewayExecutionRecord {
 fn is_identifier(value: &str) -> bool {
     valid_identifier_text(value)
 }
-fn parse_counter(value: &str) -> Result<u64, StateError> {
+fn parse_counter(value: &str) -> Result<
+    u64,
+    StateError
+> {
     let result = value.parse::<u64>().map_err(|_| StateError::InvalidInput)?;
     if result == 0 || result.to_string() != value {
         return Err(StateError::InvalidInput);
     }
     Ok(result)
 }
-fn encode_canonical(value: &impl Serialize) -> Result<String, StateError> {
+fn encode_canonical(value: &impl Serialize) -> Result<
+    String,
+    StateError
+> {
     serde_jcs::to_string(value).map_err(|_| StateError::InvalidInput)
 }
 fn check_epoch(
     record: &GatewayResourceRecord,
     epoch: u64,
     fence: u64
-) -> Result<(), StateError> {
+) -> Result<
+    (),
+    StateError
+> {
     if epoch == 0
         || fence == 0
         || record.receiver_epoch != epoch
@@ -87,7 +96,10 @@ fn check_epoch(
 fn read_resource(
     connection: &rusqlite::Connection,
     id: &str
-) -> Result<Option<GatewayResourceRecord>, StateError> {
+) -> Result<
+    Option<GatewayResourceRecord>,
+    StateError
+> {
     let row: Option<(String,String,String,String,Option<String>)> = connection.query_row(
         "SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id FROM gateway_resources WHERE resource_id=?1",
         [id],
@@ -107,7 +119,10 @@ fn read_resource(
 fn read_admission(
     connection: &rusqlite::Connection,
     id: &str
-) -> Result<Option<GatewayAdmissionRecord>, StateError> {
+) -> Result<
+    Option<GatewayAdmissionRecord>,
+    StateError
+> {
     let row: Option<(String, String, String, String, String)> = connection.query_row(
         "SELECT binding,receiver_epoch,fence_generation,request_type,admission_decision FROM gateway_admissions WHERE admission_id=?1",
         [id],
@@ -133,7 +148,10 @@ fn read_execution(
     connection: &rusqlite::Connection,
     id: &str,
     ordinal: u32
-) -> Result<Option<GatewayExecutionRecord>, StateError> {
+) -> Result<
+    Option<GatewayExecutionRecord>,
+    StateError
+> {
     type ExecutionRow = (
         String,
         String,
@@ -186,7 +204,10 @@ impl StateStore {
     pub fn get_gateway_resource(
         &self,
         id: &str
-    ) -> Result<Option<GatewayResourceRecord>, StateError> {
+    ) -> Result<
+        Option<GatewayResourceRecord>,
+        StateError
+    > {
         read_resource(
             &self.connection,
             id
@@ -195,7 +216,10 @@ impl StateStore {
     pub fn prepare_gateway_resource(
         &mut self,
         binding: &GatewayResourceBinding
-    ) -> Result<GatewayResourceRecord, StateError> {
+    ) -> Result<
+        GatewayResourceRecord,
+        StateError
+    > {
         if ![
             &binding.resource_id,
             &binding.authority_id,
@@ -249,7 +273,10 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         repository_id: &str
-    ) -> Result<GatewayResourceRecord, StateError> {
+    ) -> Result<
+        GatewayResourceRecord,
+        StateError
+    > {
         if !is_identifier(repository_id) {
             return Err(StateError::InvalidInput);
         }
@@ -299,7 +326,10 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64
-    ) -> Result<GatewayResourceRecord, StateError> {
+    ) -> Result<
+        GatewayResourceRecord,
+        StateError
+    > {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -331,7 +361,10 @@ impl StateStore {
         fence: u64,
         new_epoch: u64,
         new_fence: u64
-    ) -> Result<GatewayResourceRecord, StateError> {
+    ) -> Result<
+        GatewayResourceRecord,
+        StateError
+    > {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -373,7 +406,10 @@ impl StateStore {
     pub fn get_gateway_admission(
         &self,
         id: &str
-    ) -> Result<Option<GatewayAdmissionRecord>, StateError> {
+    ) -> Result<
+        Option<GatewayAdmissionRecord>,
+        StateError
+    > {
         read_admission(
             &self.connection,
             id
@@ -384,7 +420,10 @@ impl StateStore {
         binding: &GatewayAdmissionBinding,
         epoch: u64,
         fence: u64
-    ) -> Result<GatewayAdmissionRecord, StateError> {
+    ) -> Result<
+        GatewayAdmissionRecord,
+        StateError
+    > {
         if ![
             &binding.resource_id,
             &binding.admission_id,
@@ -537,7 +576,10 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64
-    ) -> Result<GatewayExecutionRecord, StateError> {
+    ) -> Result<
+        GatewayExecutionRecord,
+        StateError
+    > {
         self.start_gateway_execution_inner(
             id,
             epoch,
@@ -554,7 +596,10 @@ impl StateStore {
         binding: &crate::volume_budget::GrowthBinding,
         capacity: u64,
         available: u64
-    ) -> Result<GatewayExecutionRecord, StateError> {
+    ) -> Result<
+        GatewayExecutionRecord,
+        StateError
+    > {
         self.start_gateway_execution_inner(
             id,
             epoch,
@@ -568,7 +613,10 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         growth: Option<(&crate::volume_budget::GrowthBinding, u64, u64)>
-    ) -> Result<GatewayExecutionRecord, StateError> {
+    ) -> Result<
+        GatewayExecutionRecord,
+        StateError
+    > {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -645,7 +693,10 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         identity: &crate::worker_identity::WorkerIdentity
-    ) -> Result<GatewayExecutionRecord, StateError> {
+    ) -> Result<
+        GatewayExecutionRecord,
+        StateError
+    > {
         let encoded = serde_json::to_string(identity)?;
         if encoded.len() > 16384 {
             return Err(StateError::InvalidInput);
@@ -700,7 +751,10 @@ impl StateStore {
         ordinal: u32,
         epoch: u64,
         fence: u64
-    ) -> Result<GatewayExecutionRecord, StateError> {
+    ) -> Result<
+        GatewayExecutionRecord,
+        StateError
+    > {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -752,7 +806,10 @@ impl StateStore {
         fence: u64,
         attempt: u32,
         identity: &crate::worker_identity::WorkerIdentity
-    ) -> Result<GatewayExecutionRecord, StateError> {
+    ) -> Result<
+        GatewayExecutionRecord,
+        StateError
+    > {
         let encoded = serde_json::to_string(identity)?;
         if encoded.len() > 16384 || attempt == 0 {
             return Err(StateError::InvalidInput);
@@ -814,7 +871,10 @@ impl StateStore {
         fence: u64,
         next: &str,
         native: Option<&str>
-    ) -> Result<GatewayExecutionRecord, StateError> {
+    ) -> Result<
+        GatewayExecutionRecord,
+        StateError
+    > {
         self.transition_gateway_execution_inner(
             id,
             ordinal,
@@ -836,7 +896,10 @@ impl StateStore {
         next: &str,
         native: Option<&str>,
         binding: &crate::volume_budget::GrowthBinding
-    ) -> Result<GatewayExecutionRecord, StateError> {
+    ) -> Result<
+        GatewayExecutionRecord,
+        StateError
+    > {
         if next != "proven_unpublished" || native.is_some() {
             return Err(StateError::InvalidInput);
         }
@@ -860,7 +923,10 @@ impl StateStore {
         next: &str,
         native: Option<&str>,
         growth: Option<&crate::volume_budget::GrowthBinding>
-    ) -> Result<GatewayExecutionRecord, StateError> {
+    ) -> Result<
+        GatewayExecutionRecord,
+        StateError
+    > {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -959,7 +1025,10 @@ impl StateStore {
         epoch: u64,
         fence: u64,
         receipt: &Value
-    ) -> Result<Value, StateError> {
+    ) -> Result<
+        Value,
+        StateError
+    > {
         self.record_gateway_receipt_inner(
             id,
             ordinal,
@@ -979,7 +1048,10 @@ impl StateStore {
         fence: u64,
         receipt: &Value,
         binding: &crate::volume_budget::GrowthBinding
-    ) -> Result<Value, StateError> {
+    ) -> Result<
+        Value,
+        StateError
+    > {
         self.record_gateway_receipt_inner(
             id,
             ordinal,
@@ -998,7 +1070,10 @@ impl StateStore {
         fence: u64,
         receipt: &Value,
         growth: Option<&crate::volume_budget::GrowthBinding>
-    ) -> Result<Value, StateError> {
+    ) -> Result<
+        Value,
+        StateError
+    > {
         crate::contracts::validate_record(receipt).map_err(|_| StateError::InvalidInput)?;
         let tx = self
             .connection
@@ -1116,7 +1191,10 @@ impl StateStore {
     pub fn list_gateway_executions(
         &self,
         id: &str
-    ) -> Result<Vec<GatewayExecutionRecord>, StateError> {
+    ) -> Result<
+        Vec<GatewayExecutionRecord>,
+        StateError
+    > {
         let mut result = Vec::new();
         for ordinal in 1..=3 {
             if let Some(row) = read_execution(
@@ -1134,7 +1212,10 @@ impl StateStore {
         resource_id: &str,
         after: &str,
         limit: u32
-    ) -> Result<Vec<GatewayAdmissionRecord>, StateError> {
+    ) -> Result<
+        Vec<GatewayAdmissionRecord>,
+        StateError
+    > {
         if !(1..=1000).contains(&limit)
             || !is_identifier(resource_id)
             || (!after.is_empty() && !is_identifier(after))
@@ -1145,7 +1226,10 @@ impl StateStore {
         let rows = statement.query_map(
             params![resource_id, after, limit],
             |row| {
-            row.get::<_, String>(0)
+            row.get::<
+                _,
+                String
+            >(0)
         }
         )?;
         let mut result = Vec::new();
