@@ -213,7 +213,12 @@ impl ManifestSpool {
             )?;
         let actual_max_pages: i64 =
             connection
-                .pragma_update_and_check(None, "max_page_count", max_pages, |row| row.get(0))?;
+                .pragma_update_and_check(
+                    None,
+                    "max_page_count",
+                    max_pages,
+                    |row| row.get(0)
+                )?;
 
         if actual_page_bytes != PAGE_BYTES as i64 || !(2..=max_pages).contains(&actual_max_pages) {
             return Err(SpoolError::INVALID_LIMITS);
@@ -299,10 +304,13 @@ impl ManifestSpool {
             entry_count: self.count.to_string()
         };
         let mut validator = ManifestValidator::new(&header)?;
-        self.visit_sorted_with_guard(guard, |entry| {
+        self.visit_sorted_with_guard(
+            guard,
+            |entry| {
             validator.add_entry(entry)?;
             Ok(())
-        })?;
+        }
+        )?;
         guard.check()?;
         let digest = validator.finish()?;
         guard.check()?;

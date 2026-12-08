@@ -47,7 +47,13 @@ fn create_sealed_capture(store: &mut StateStore) {
     };
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
-        .seal_manifest_artifact("manifest", &get_digest('b'), 100, &get_digest('c'), 5)
+        .seal_manifest_artifact(
+            "manifest",
+            &get_digest('b'),
+            100,
+            &get_digest('c'),
+            5
+        )
         .unwrap();
     let payload = PayloadArtifactBinding {
         artifact_id: "payload".into(),
@@ -77,19 +83,46 @@ fn create_sealed_stage(store: &mut StateStore) {
     create_sealed_capture(store);
     store.prepare_archive_stage(&get_stage("stage_1")).unwrap();
     store
-        .prepare_archive_file("stage_1", "file_1", &get_digest('e'), 40)
+        .prepare_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('e'),
+            40
+        )
         .unwrap();
     store
-        .prepare_archive_file("stage_1", "file_2", &get_digest('f'), 2)
+        .prepare_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('f'),
+            2
+        )
         .unwrap();
     store
-        .seal_archive_file("stage_1", "file_1", &get_digest('1'), 100, "inode_1")
+        .seal_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('1'),
+            100,
+            "inode_1"
+        )
         .unwrap();
     store
-        .seal_archive_file("stage_1", "file_2", &get_digest('2'), 100, "inode_2")
+        .seal_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('2'),
+            100,
+            "inode_2"
+        )
         .unwrap();
     store
-        .seal_archive_stage("stage_1", &get_digest('3'), 100, "catalog_inode")
+        .seal_archive_stage(
+            "stage_1",
+            &get_digest('3'),
+            100,
+            "catalog_inode"
+        )
         .unwrap();
 }
 
@@ -114,7 +147,12 @@ fn make_ready(
         "container_inode"
     ).unwrap();
     store
-        .mark_native_ready(id, "repository_inode", "lock_inode", "scratch_inode")
+        .mark_native_ready(
+            id,
+            "repository_inode",
+            "lock_inode",
+            "scratch_inode"
+        )
         .unwrap();
 }
 
@@ -129,19 +167,46 @@ fn requires_sealed_stage_and_binds_snapshot_immutably() {
         Err(StateError::EffectConflict)
     ));
     store
-        .prepare_archive_file("stage_1", "file_1", &get_digest('e'), 40)
+        .prepare_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('e'),
+            40
+        )
         .unwrap();
     store
-        .prepare_archive_file("stage_1", "file_2", &get_digest('f'), 2)
+        .prepare_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('f'),
+            2
+        )
         .unwrap();
     store
-        .seal_archive_file("stage_1", "file_1", &get_digest('1'), 100, "inode_1")
+        .seal_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('1'),
+            100,
+            "inode_1"
+        )
         .unwrap();
     store
-        .seal_archive_file("stage_1", "file_2", &get_digest('2'), 100, "inode_2")
+        .seal_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('2'),
+            100,
+            "inode_2"
+        )
         .unwrap();
     store
-        .seal_archive_stage("stage_1", &get_digest('3'), 100, "catalog_inode")
+        .seal_archive_stage(
+            "stage_1",
+            &get_digest('3'),
+            100,
+            "catalog_inode"
+        )
         .unwrap();
     let binding = get_run("run_1");
     let record = store.prepare_native_run(&binding).unwrap();
@@ -200,7 +265,14 @@ fn permits_one_creation_and_preserves_snapshot_through_unknown_verification() {
             .is_err()
     );
     let sealed = store
-        .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 42)
+        .seal_native_run(
+            "run_1",
+            &"a".repeat(64),
+            &get_digest('c'),
+            5,
+            2,
+            42
+        )
         .unwrap();
     assert_eq!(
         sealed.effect_state,
@@ -372,7 +444,12 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
     );
     let identity = get_worker_identity(12);
     let bound = store
-        .bind_native_run_worker("run_1", "create", "create:1", &identity)
+        .bind_native_run_worker(
+            "run_1",
+            "create",
+            "create:1",
+            &identity
+        )
         .unwrap();
     assert_eq!(
         bound.worker_identity.as_ref(),
@@ -389,7 +466,11 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
         Err(StateError::IdempotencyConflict)
     ));
     store
-        .mark_native_unknown_for_operation("run_1", "create", "create:1")
+        .mark_native_unknown_for_operation(
+            "run_1",
+            "create",
+            "create:1"
+        )
         .unwrap();
     assert!(
         store
@@ -428,10 +509,19 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
             .is_err()
     );
     store
-        .bind_native_run_worker("run_1", "verify", "verify:1", &get_worker_identity(14))
+        .bind_native_run_worker(
+            "run_1",
+            "verify",
+            "verify:1",
+            &get_worker_identity(14)
+        )
         .unwrap();
     store
-        .mark_native_unknown_for_operation("run_1", "verify", "verify:1")
+        .mark_native_unknown_for_operation(
+            "run_1",
+            "verify",
+            "verify:1"
+        )
         .unwrap();
     let verify = store.start_native_run(
         "run_1",
@@ -537,7 +627,11 @@ fn unknown_transition_revokes_an_unbound_prefork_callback() {
         "create"
     ).unwrap();
     let unknown = store
-        .mark_native_unknown_for_operation("run_1", "create", "create:1")
+        .mark_native_unknown_for_operation(
+            "run_1",
+            "create",
+            "create:1"
+        )
         .unwrap();
     assert!(unknown.worker_identity.is_none());
     assert!(

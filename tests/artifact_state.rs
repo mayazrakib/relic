@@ -65,7 +65,13 @@ fn preparation_seal_and_reopen_are_immutable() {
         Err(StateError::IdempotencyConflict)
     ));
     let sealed = store
-        .seal_manifest_artifact("one", &digest('b'), 100, &digest('c'), 5)
+        .seal_manifest_artifact(
+            "one",
+            &digest('b'),
+            100,
+            &digest('c'),
+            5
+        )
         .unwrap();
     assert_eq!(
         sealed.effect_state,
@@ -118,7 +124,11 @@ fn conflicting_freeze_and_abandoned_capture_remain_blocked() {
     );
     store.prepare_manifest_artifact(&first).unwrap();
     store
-        .freeze_capture_manifest("first", &digest('a'), 1)
+        .freeze_capture_manifest(
+            "first",
+            &digest('a'),
+            1
+        )
         .unwrap();
     assert!(matches!(
         store.seal_manifest_artifact("first", &digest('b'), 10, &digest('c'), 1),

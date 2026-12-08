@@ -262,7 +262,13 @@ impl Fixture {
         )
         .unwrap();
         artifacts
-            .commit(manifest, &mut state, "capture_key", &key, &expected)
+            .commit(
+                manifest,
+                &mut state,
+                "capture_key",
+                &key,
+                &expected
+            )
             .unwrap();
         drop(sorter);
         let mut sorter =
@@ -375,7 +381,11 @@ impl Fixture {
     ) -> PathBuf {
         let row = self
             .state
-            .list_archive_files(stage_id, "", 1)
+            .list_archive_files(
+                stage_id,
+                "",
+                1
+            )
             .unwrap()
             .remove(0);
         self.root
@@ -1124,7 +1134,11 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
         0
     );
     let report = store
-        .execute(&mut fixture.state, "run_1", &execution)
+        .execute(
+            &mut fixture.state,
+            "run_1",
+            &execution
+        )
         .unwrap();
     assert_eq!(
         report.effect_state,
@@ -1172,7 +1186,11 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
             "native_storage"
         ).unwrap();
     let reconciled = store
-        .reconcile(&mut fixture.state, "run_1", &execution)
+        .reconcile(
+            &mut fixture.state,
+            "run_1",
+            &execution
+        )
         .unwrap();
     assert_eq!(
         reconciled.effect_state,
@@ -1282,7 +1300,11 @@ fn persists_combined_capture_and_source_quota_after_leases_end() {
     for index in 1..=3 {
         drop(
             fixture
-                .create_source_with_limits(&format!("stage_{index}"), limits, &guard)
+                .create_source_with_limits(
+                    &format!("stage_{index}"),
+                    limits,
+                    &guard
+                )
                 .unwrap()
         );
     }
@@ -1434,7 +1456,11 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         guard: &guard
     };
     let native = native_store
-        .execute(&mut fixture.state, "run_1", &native_context)
+        .execute(
+            &mut fixture.state,
+            "run_1",
+            &native_context
+        )
         .unwrap();
     assert_eq!(
         native.effect_state,
@@ -1476,7 +1502,11 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         guard: &guard
     };
     let resource = gateway
-        .initialize(&mut fixture.state, "gateway_resource", &gateway_context)
+        .initialize(
+            &mut fixture.state,
+            "gateway_resource",
+            &gateway_context
+        )
         .unwrap();
     let repository_id = resource.repository_id.unwrap();
     let source_path = native_root.join("native_run_1/repository");
@@ -1664,7 +1694,11 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
             "gateway_storage"
         ).unwrap();
     let recovered = gateway
-        .reconcile_publication(&mut fixture.state, "admission_1", &gateway_context)
+        .reconcile_publication(
+            &mut fixture.state,
+            "admission_1",
+            &gateway_context
+        )
         .unwrap()
         .unwrap();
     assert_eq!(
@@ -1686,7 +1720,11 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
 
     fixture
         .state
-        .block_gateway_resource("gateway_resource", 1, 1)
+        .block_gateway_resource(
+            "gateway_resource",
+            1,
+            1
+        )
         .unwrap();
     let replay_context = GatewayExecutionContext {
         executable: Path::new("/nonexistent-replay-worker"),

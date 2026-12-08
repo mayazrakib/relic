@@ -60,7 +60,11 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
             .is_err()
     );
     let started = store
-        .start_gateway_initialization("resource", 1, 1)
+        .start_gateway_initialization(
+            "resource",
+            1,
+            1
+        )
         .unwrap();
     assert_eq!(
         started.initialization_attempts,
@@ -71,7 +75,11 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
         Some(1)
     );
     let unknown = store
-        .mark_gateway_initialization_unknown("resource", 1, 1)
+        .mark_gateway_initialization_unknown(
+            "resource",
+            1,
+            1
+        )
         .unwrap();
     assert_eq!(
         store
@@ -101,7 +109,12 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
             .is_err()
     );
     let result = store
-        .complete_gateway_initialization("resource", 1, 1, &"a".repeat(64))
+        .complete_gateway_initialization(
+            "resource",
+            1,
+            1,
+            &"a".repeat(64)
+        )
         .unwrap();
     assert_eq!(
         result.effect_state,
@@ -226,16 +239,22 @@ fn create_ready_layout(
         .unwrap();
     store.prepare_gateway_layout(id).unwrap();
     store
-        .bind_gateway_owner(id, &format!(
+        .bind_gateway_owner(
+            id,
+            &format!(
             "unix:1:{}",
             inode + 1
-        ))
+        )
+        )
         .unwrap();
     store
-        .bind_gateway_scratch(id, &format!(
+        .bind_gateway_scratch(
+            id,
+            &format!(
             "unix:1:{}",
             inode + 2
-        ))
+        )
+        )
         .unwrap();
     store.seal_gateway_layout(id).unwrap();
 }
@@ -275,7 +294,11 @@ fn initializer_scope_binding_is_immutable_and_survives_reopen() {
             .is_err()
     );
     store
-        .start_gateway_initialization("resource", 1, 1)
+        .start_gateway_initialization(
+            "resource",
+            1,
+            1
+        )
         .unwrap();
     assert!(
         store
@@ -283,7 +306,12 @@ fn initializer_scope_binding_is_immutable_and_survives_reopen() {
             .is_err()
     );
     let record = store
-        .bind_gateway_initialization_worker("resource", 1, 1, &identity)
+        .bind_gateway_initialization_worker(
+            "resource",
+            1,
+            1,
+            &identity
+        )
         .unwrap();
     assert_eq!(
         record.launch_protocol,
@@ -322,7 +350,11 @@ fn initializer_scope_binding_is_immutable_and_survives_reopen() {
         Some(&identity)
     );
     store
-        .mark_gateway_initialization_unknown("resource", 1, 1)
+        .mark_gateway_initialization_unknown(
+            "resource",
+            1,
+            1
+        )
         .unwrap();
     assert!(
         store
@@ -350,10 +382,18 @@ fn revoking_unbound_initialization_prevents_late_before_fork_binding() {
         50
     );
     store
-        .start_gateway_initialization("resource", 1, 1)
+        .start_gateway_initialization(
+            "resource",
+            1,
+            1
+        )
         .unwrap();
     let revoked = store
-        .revoke_unbound_gateway_initialization("resource", 1, 1)
+        .revoke_unbound_gateway_initialization(
+            "resource",
+            1,
+            1
+        )
         .unwrap();
     assert_eq!(
         revoked.effect_state,
@@ -390,10 +430,19 @@ fn completion_preserves_blocked_resource_until_new_fence() {
         60
     );
     store
-        .start_gateway_initialization("resource", 1, 1)
+        .start_gateway_initialization(
+            "resource",
+            1,
+            1
+        )
         .unwrap();
     store
-        .bind_gateway_initialization_worker("resource", 1, 1, &get_worker_identity())
+        .bind_gateway_initialization_worker(
+            "resource",
+            1,
+            1,
+            &get_worker_identity()
+        )
         .unwrap();
     store.block_gateway_resource(
         "resource",
@@ -401,11 +450,20 @@ fn completion_preserves_blocked_resource_until_new_fence() {
         1
     ).unwrap();
     store
-        .mark_gateway_initialization_unknown("resource", 1, 1)
+        .mark_gateway_initialization_unknown(
+            "resource",
+            1,
+            1
+        )
         .unwrap();
     let repository_id = "a".repeat(64);
     let layout = store
-        .complete_gateway_initialization("resource", 1, 1, &repository_id)
+        .complete_gateway_initialization(
+            "resource",
+            1,
+            1,
+            &repository_id
+        )
         .unwrap();
     assert_eq!(
         layout.effect_state,

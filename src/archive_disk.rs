@@ -424,9 +424,13 @@ impl ReaderPermit {
         lease.check()?;
         lease
             .readers
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |count| {
+            .fetch_update(
+                Ordering::AcqRel,
+                Ordering::Acquire,
+                |count| {
                 (count < MAX_READERS).then_some(count + 1)
-            })
+            }
+            )
             .map_err(|_| ArchiveDiskError::LIMIT)?;
         Ok(Self(lease.clone()))
     }
@@ -921,7 +925,11 @@ impl ArchiveDiskStore {
             .map_err(|_| ArchiveDiskError::STATE)?;
         if record.effect_state != "prepared"
             || !state
-                .list_archive_files(&record.binding.stage_id, "", 1)
+                .list_archive_files(
+                    &record.binding.stage_id,
+                    "",
+                    1
+                )
                 .map_err(|_| ArchiveDiskError::STATE)?
                 .is_empty()
         {
@@ -992,7 +1000,10 @@ impl ArchiveDiskStore {
         let name = get_catalog_name(&record.binding.stage_id);
         let mut file = lease
             .storage
-            .open_file(&name, libc::O_RDWR | libc::O_CREAT | libc::O_EXCL)?;
+            .open_file(
+                &name,
+                libc::O_RDWR | libc::O_CREAT | libc::O_EXCL
+            )?;
         let context = get_catalog_context(
             &record.binding,
             &capture

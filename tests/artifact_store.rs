@@ -119,7 +119,13 @@ fn commits_verified_artifact_and_reconciles_after_reopen() {
         &guard
     );
     let record = store
-        .commit(stage, &mut state, "manifest_key", &key, &manifest)
+        .commit(
+            stage,
+            &mut state,
+            "manifest_key",
+            &key,
+            &manifest
+        )
         .unwrap();
     assert_eq!(
         record.effect_state,
@@ -230,7 +236,14 @@ fn recovers_completed_ciphertext_across_native_publication_boundaries() {
         let store = open_store(directory.path());
         let mut state = StateStore::open(state_root.path()).unwrap();
         let record = store
-            .reconcile(&mut state, "one", "manifest_key", &key, limits(), &guard)
+            .reconcile(
+                &mut state,
+                "one",
+                "manifest_key",
+                &key,
+                limits(),
+                &guard
+            )
             .unwrap();
         assert_eq!(
             record.effect_state,
@@ -386,7 +399,13 @@ fn sealed_ciphertext_identity_is_checked_before_republication() {
         &guard
     );
     let original = store
-        .commit(stage, &mut state, "manifest_key", &key, &manifest)
+        .commit(
+            stage,
+            &mut state,
+            "manifest_key",
+            &key,
+            &manifest
+        )
         .unwrap();
     let final_path = directory.path().join("artifact_one.sealed");
     fs::remove_file(&final_path).unwrap();
@@ -431,7 +450,14 @@ fn missing_effect_is_terminal_and_quota_failure_is_not_committed() {
     let key = Zeroizing::new([34; 32]);
     let guard = StageGuard::default();
     let record = store
-        .reconcile(&mut state, "one", "manifest_key", &key, limits(), &guard)
+        .reconcile(
+            &mut state,
+            "one",
+            "manifest_key",
+            &key,
+            limits(),
+            &guard
+        )
         .unwrap();
     assert_eq!(
         record.effect_state,

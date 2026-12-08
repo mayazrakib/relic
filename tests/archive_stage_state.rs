@@ -47,7 +47,13 @@ fn create_sealed_capture(store: &mut StateStore) {
     };
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
-        .seal_manifest_artifact("manifest", &get_digest('b'), 100, &get_digest('c'), 5)
+        .seal_manifest_artifact(
+            "manifest",
+            &get_digest('b'),
+            100,
+            &get_digest('c'),
+            5
+        )
         .unwrap();
     let payload = PayloadArtifactBinding {
         artifact_id: "payload".into(),
@@ -126,7 +132,12 @@ fn checks_file_bounds_replay_seal_and_reopen() {
     create_sealed_capture(&mut store);
     store.prepare_archive_stage(&get_stage("stage_1")).unwrap();
     let first = store
-        .prepare_archive_file("stage_1", "file_1", &get_digest('e'), 40)
+        .prepare_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('e'),
+            40
+        )
         .unwrap();
     assert_eq!(
         store
@@ -144,7 +155,12 @@ fn checks_file_bounds_replay_seal_and_reopen() {
             .is_err()
     );
     store
-        .prepare_archive_file("stage_1", "file_2", &get_digest('f'), 2)
+        .prepare_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('f'),
+            2
+        )
         .unwrap();
     assert!(
         store
@@ -156,7 +172,13 @@ fn checks_file_bounds_replay_seal_and_reopen() {
         Err(StateError::EffectConflict)
     ));
     let sealed = store
-        .seal_archive_file("stage_1", "file_1", &get_digest('2'), 100, "inode_1")
+        .seal_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('2'),
+            100,
+            "inode_1"
+        )
         .unwrap();
     assert_eq!(
         store
@@ -174,10 +196,21 @@ fn checks_file_bounds_replay_seal_and_reopen() {
             .is_err()
     );
     store
-        .seal_archive_file("stage_1", "file_2", &get_digest('4'), 100, "inode_2")
+        .seal_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('4'),
+            100,
+            "inode_2"
+        )
         .unwrap();
     let stage = store
-        .seal_archive_stage("stage_1", &get_digest('1'), 100, "catalog")
+        .seal_archive_stage(
+            "stage_1",
+            &get_digest('1'),
+            100,
+            "catalog"
+        )
         .unwrap();
     assert_eq!(
         stage.effect_state,
@@ -213,10 +246,20 @@ fn pages_files_and_preserves_abandoned_records() {
     create_sealed_capture(&mut store);
     store.prepare_archive_stage(&get_stage("stage_1")).unwrap();
     store
-        .prepare_archive_file("stage_1", "b", &get_digest('b'), 2)
+        .prepare_archive_file(
+            "stage_1",
+            "b",
+            &get_digest('b'),
+            2
+        )
         .unwrap();
     store
-        .prepare_archive_file("stage_1", "a", &get_digest('a'), 40)
+        .prepare_archive_file(
+            "stage_1",
+            "a",
+            &get_digest('a'),
+            40
+        )
         .unwrap();
     assert_eq!(
         store.list_archive_files("stage_1", "", 1).unwrap()[0].file_id,
@@ -266,7 +309,11 @@ fn migrates_existing_schema_five_to_current() {
     drop(store);
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     let version: u32 = connection
-        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .pragma_query_value(
+            None,
+            "user_version",
+            |row| row.get(0)
+        )
         .unwrap();
     assert_eq!(
         version,

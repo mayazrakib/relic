@@ -45,7 +45,13 @@ fn create_sealed_capture(store: &mut StateStore) {
     };
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
-        .seal_manifest_artifact("manifest", &get_digest('b'), 100, &get_digest('c'), 2)
+        .seal_manifest_artifact(
+            "manifest",
+            &get_digest('b'),
+            100,
+            &get_digest('c'),
+            2
+        )
         .unwrap();
     let payload = PayloadArtifactBinding {
         artifact_id: "payload".into(),
@@ -82,13 +88,29 @@ fn reads_live_wal_and_rejects_mutations() {
         .unwrap();
     writer.prepare_archive_stage(&get_stage("sealed")).unwrap();
     writer
-        .prepare_archive_file("sealed", "file_1", &get_digest('e'), 4)
+        .prepare_archive_file(
+            "sealed",
+            "file_1",
+            &get_digest('e'),
+            4
+        )
         .unwrap();
     writer
-        .seal_archive_file("sealed", "file_1", &get_digest('f'), 100, "inode_1")
+        .seal_archive_file(
+            "sealed",
+            "file_1",
+            &get_digest('f'),
+            100,
+            "inode_1"
+        )
         .unwrap();
     writer
-        .seal_archive_stage("sealed", &get_digest('1'), 100, "catalog")
+        .seal_archive_stage(
+            "sealed",
+            &get_digest('1'),
+            100,
+            "catalog"
+        )
         .unwrap();
     let mut reader = StateStore::open_readonly(&path).unwrap();
     assert_eq!(
@@ -188,7 +210,11 @@ fn refuses_old_schema_without_migration() {
         Err(StateError::UnsupportedVersion)
     ));
     let version: u32 = connection
-        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .pragma_query_value(
+            None,
+            "user_version",
+            |row| row.get(0)
+        )
         .unwrap();
     assert_eq!(
         version,

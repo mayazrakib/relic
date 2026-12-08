@@ -665,13 +665,25 @@ impl StateStore {
     pub fn check_integrity(&self) -> Result<bool, StateError> {
         let result: String = self
             .connection
-            .query_row("PRAGMA quick_check", [], |row| row.get(0))?;
+            .query_row(
+                "PRAGMA quick_check",
+                [],
+                |row| row.get(0)
+            )?;
         let synchronous: u32 = self
             .connection
-            .pragma_query_value(None, "synchronous", |row| row.get(0))?;
+            .pragma_query_value(
+                None,
+                "synchronous",
+                |row| row.get(0)
+            )?;
         let journal: String = self
             .connection
-            .pragma_query_value(None, "journal_mode", |row| row.get(0))?;
+            .pragma_query_value(
+                None,
+                "journal_mode",
+                |row| row.get(0)
+            )?;
 
         Ok(result == "ok" && synchronous == 2 && journal == "wal")
     }
@@ -842,13 +854,16 @@ impl StateStore {
         }
 
         let mut statement = self.connection.prepare("SELECT job_id, revision, definition FROM jobs WHERE job_id > ?1 ORDER BY job_id LIMIT ?2")?;
-        let rows = statement.query_map(params![after, limit], |row| {
+        let rows = statement.query_map(
+            params![after, limit],
+            |row| {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, u32>(1)?,
                 row.get::<_, String>(2)?
             ))
-        })?;
+        }
+        )?;
         let mut jobs = Vec::new();
 
         for row in rows {
@@ -904,9 +919,13 @@ impl StateStore {
         &self,
         capture_id: &str
     ) -> Result<Option<CaptureRecord>, StateError> {
-        self.connection.query_row("SELECT authority_id, job_id, occurrence_id, capture_id, source_view_id, consistency, source_selection_digest, manifest_digest, manifest_entry_count, manifest_artifact_id, payload_artifact_id FROM captures WHERE capture_id = ?1", [capture_id], |row| {
+        self.connection.query_row(
+            "SELECT authority_id, job_id, occurrence_id, capture_id, source_view_id, consistency, source_selection_digest, manifest_digest, manifest_entry_count, manifest_artifact_id, payload_artifact_id FROM captures WHERE capture_id = ?1",
+            [capture_id],
+            |row| {
             Ok(CaptureRecord { binding: CaptureBinding { authority_id: row.get(0)?, job_id: row.get(1)?, occurrence_id: row.get(2)?, capture_id: row.get(3)?, source_view_id: row.get(4)?, consistency: row.get(5)?, source_selection_digest: row.get(6)? }, manifest_digest: row.get(7)?, manifest_entry_count: row.get(8)?, manifest_artifact_id: row.get(9)?, payload_artifact_id: row.get(10)? })
-        }).optional().map_err(StateError::from)
+        }
+        ).optional().map_err(StateError::from)
     }
 
     pub fn freeze_capture_manifest(
@@ -957,9 +976,12 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
         let mut statement = self.connection.prepare("SELECT capture_id FROM captures WHERE manifest_digest IS NULL AND capture_id > ?1 ORDER BY capture_id LIMIT ?2")?;
-        let rows = statement.query_map(params![after_capture_id, limit], |row| {
+        let rows = statement.query_map(
+            params![after_capture_id, limit],
+            |row| {
             row.get::<_, String>(0)
-        })?;
+        }
+        )?;
         let mut records = Vec::new();
         for row in rows {
             records.push(self.get_capture(&row?)?.ok_or(StateError::EffectConflict)?);
@@ -1020,9 +1042,13 @@ impl StateStore {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
-        self.connection.query_row("SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count FROM manifest_artifacts WHERE artifact_id = ?1", [artifact_id], |row| {
+        self.connection.query_row(
+            "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count FROM manifest_artifacts WHERE artifact_id = ?1",
+            [artifact_id],
+            |row| {
             Ok(ManifestArtifactRecord { binding: ManifestArtifactBinding { artifact_id: row.get(0)?, capture_id: row.get(1)?, storage_endpoint_id: row.get(2)?, storage_identity: row.get(3)?, relative_name: row.get(4)?, key_ref: row.get(5)? }, effect_state: row.get(6)?, ciphertext_digest: row.get(7)?, ciphertext_bytes: row.get(8)?, manifest_digest: row.get(9)?, manifest_entry_count: row.get(10)? })
-        }).optional().map_err(StateError::from)
+        }
+        ).optional().map_err(StateError::from)
     }
 
     pub fn get_capture_artifact(
@@ -1057,9 +1083,12 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
         let mut statement = self.connection.prepare("SELECT artifact_id FROM manifest_artifacts WHERE effect_state = 'prepared' AND artifact_id > ?1 ORDER BY artifact_id LIMIT ?2")?;
-        let rows = statement.query_map(params![after_artifact_id, limit], |row| {
+        let rows = statement.query_map(
+            params![after_artifact_id, limit],
+            |row| {
             row.get::<_, String>(0)
-        })?;
+        }
+        )?;
         let mut records = Vec::new();
         for row in rows {
             records.push(
@@ -1215,9 +1244,13 @@ impl StateStore {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
-        self.connection.query_row("SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, file_count, payload_bytes FROM payload_artifacts WHERE artifact_id = ?1", [artifact_id], |row| {
+        self.connection.query_row(
+            "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, file_count, payload_bytes FROM payload_artifacts WHERE artifact_id = ?1",
+            [artifact_id],
+            |row| {
             Ok(PayloadArtifactRecord { binding: PayloadArtifactBinding { artifact_id: row.get(0)?, capture_id: row.get(1)?, storage_endpoint_id: row.get(2)?, storage_identity: row.get(3)?, relative_name: row.get(4)?, key_ref: row.get(5)? }, effect_state: row.get(6)?, ciphertext_digest: row.get(7)?, ciphertext_bytes: row.get(8)?, manifest_digest: row.get(9)?, manifest_entry_count: row.get(10)?, file_count: row.get(11)?, payload_bytes: row.get(12)? })
-        }).optional().map_err(StateError::from)
+        }
+        ).optional().map_err(StateError::from)
     }
 
     pub fn get_capture_payload(
@@ -1252,9 +1285,12 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
         let mut statement = self.connection.prepare("SELECT artifact_id FROM payload_artifacts WHERE effect_state = 'prepared' AND artifact_id > ?1 ORDER BY artifact_id LIMIT ?2")?;
-        let rows = statement.query_map(params![after_artifact_id, limit], |row| {
+        let rows = statement.query_map(
+            params![after_artifact_id, limit],
+            |row| {
             row.get::<_, String>(0)
-        })?;
+        }
+        )?;
         let mut records = Vec::new();
         for row in rows {
             records.push(
@@ -1449,9 +1485,12 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
         let mut statement = self.connection.prepare("SELECT restore_id FROM restore_intents WHERE effect_state IN ('prepared', 'staging', 'verified') AND restore_id > ?1 ORDER BY restore_id LIMIT ?2")?;
-        let rows = statement.query_map(params![after_restore_id, limit], |row| {
+        let rows = statement.query_map(
+            params![after_restore_id, limit],
+            |row| {
             row.get::<_, String>(0)
-        })?;
+        }
+        )?;
         let mut records = Vec::new();
         for row in rows {
             records.push(self.get_restore(&row?)?.ok_or(StateError::EffectConflict)?);
@@ -1684,9 +1723,12 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
         let mut statement = self.connection.prepare("SELECT file_id FROM archive_files WHERE stage_id = ?1 AND file_id > ?2 ORDER BY file_id LIMIT ?3")?;
-        let rows = statement.query_map(params![stage_id, after, limit], |row| {
+        let rows = statement.query_map(
+            params![stage_id, after, limit],
+            |row| {
             row.get::<_, String>(0)
-        })?;
+        }
+        )?;
         let mut files = Vec::new();
         for row in rows {
             files.push(
@@ -1720,7 +1762,8 @@ impl StateStore {
             )?;
         let stage: Option<(String, String, String, String, String)> = transaction.query_row(
             "SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes FROM archive_stages WHERE stage_id = ?1",
-            [stage_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+            [stage_id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
         ).optional()?;
         let (state, file_count, payload_bytes, count, bytes) =
             stage.ok_or(StateError::EffectConflict)?;
@@ -1728,7 +1771,9 @@ impl StateStore {
             return Err(StateError::EffectConflict);
         }
         let existing: Option<(String, String)> = transaction.query_row(
-            "SELECT header_digest, plaintext_bytes FROM archive_files WHERE stage_id = ?1 AND file_id = ?2", params![stage_id, file_id], |row| Ok((row.get(0)?, row.get(1)?))
+            "SELECT header_digest, plaintext_bytes FROM archive_files WHERE stage_id = ?1 AND file_id = ?2",
+            params![stage_id, file_id],
+            |row| Ok((row.get(0)?, row.get(1)?))
         ).optional()?;
         if let Some((digest, size)) = existing {
             if digest != header_digest || size != plaintext_bytes.to_string() {
@@ -1849,7 +1894,8 @@ impl StateStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let prior: Option<ArchiveStageSealRow> = transaction.query_row(
-            "SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes, sealed_count, sealed_bytes, catalog_ciphertext_digest, catalog_ciphertext_bytes, catalog_identity FROM archive_stages WHERE stage_id = ?1", [stage_id],
+            "SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes, sealed_count, sealed_bytes, catalog_ciphertext_digest, catalog_ciphertext_bytes, catalog_identity FROM archive_stages WHERE stage_id = ?1",
+            [stage_id],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?, row.get(7)?, row.get(8)?, row.get(9)?))
         ).optional()?;
         let (
@@ -1975,7 +2021,8 @@ impl StateStore {
             }
             let snapshot: Option<(String, String, String, String, String, String, String)> = transaction.query_row(
                 "SELECT s.capture_id, s.manifest_digest, s.manifest_entry_count, s.file_count, s.payload_bytes, s.catalog_ciphertext_digest, s.key_ref FROM archive_stages s JOIN captures c ON c.capture_id = s.capture_id JOIN payload_artifacts p ON p.artifact_id = s.payload_artifact_id AND p.capture_id = s.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE s.stage_id = ?1 AND s.effect_state = 'sealed' AND s.catalog_ciphertext_digest IS NOT NULL AND s.catalog_ciphertext_bytes IS NOT NULL AND s.catalog_identity IS NOT NULL AND c.payload_artifact_id = p.artifact_id AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = s.manifest_digest AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = s.manifest_entry_count AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count AND s.payload_ciphertext_digest = p.ciphertext_digest AND s.file_count = p.file_count AND s.payload_bytes = p.payload_bytes",
-                [&binding.stage_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
+                [&binding.stage_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
             ).optional()?;
             let (capture, digest, entries, files, bytes, catalog, key_ref) =
                 snapshot.ok_or(StateError::EffectConflict)?;
@@ -2449,9 +2496,12 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
         let mut statement = self.connection.prepare("SELECT object_kind, object_id FROM staging_quota WHERE (object_kind, object_id) > (?1, ?2) ORDER BY object_kind, object_id LIMIT ?3")?;
-        let rows = statement.query_map(params![after_kind, after_id, limit], |row| {
+        let rows = statement.query_map(
+            params![after_kind, after_id, limit],
+            |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        })?;
+        }
+        )?;
         let mut result = Vec::new();
         for row in rows {
             let (kind, id) = row?;
@@ -2608,7 +2658,8 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let missing: bool = transaction.query_row(
             "SELECT EXISTS(SELECT 1 FROM manifest_artifacts m WHERE NOT EXISTS (SELECT 1 FROM staging_quota q WHERE q.object_kind = 'manifest' AND q.object_id = m.artifact_id AND q.storage_endpoint_id = m.storage_endpoint_id AND q.storage_identity = m.storage_identity)) OR EXISTS(SELECT 1 FROM payload_artifacts p WHERE NOT EXISTS (SELECT 1 FROM staging_quota q WHERE q.object_kind = 'payload' AND q.object_id = p.artifact_id AND q.storage_endpoint_id = p.storage_endpoint_id AND q.storage_identity = p.storage_identity)) OR EXISTS(SELECT 1 FROM archive_stages a WHERE NOT EXISTS (SELECT 1 FROM staging_quota q WHERE q.object_kind = 'archive_stage' AND q.object_id = a.stage_id AND q.storage_endpoint_id = a.storage_endpoint_id AND q.storage_identity = a.storage_identity)) OR EXISTS(SELECT 1 FROM native_runs n WHERE NOT EXISTS (SELECT 1 FROM staging_quota q WHERE q.object_kind = 'native_run' AND q.object_id = n.run_id AND q.storage_endpoint_id = n.storage_endpoint_id AND q.storage_identity = n.storage_identity)) OR EXISTS(SELECT 1 FROM gateway_layouts l JOIN gateway_resources r ON r.resource_id = l.resource_id WHERE l.scratch_identity IS NOT NULL AND NOT EXISTS (SELECT 1 FROM staging_quota q WHERE q.object_kind = 'gateway_scratch' AND q.object_id = l.resource_id AND q.storage_endpoint_id = json_extract(r.binding, '$.storage_endpoint_id') AND q.storage_identity = l.scratch_identity AND q.max_bytes = 8388608))",
-            [], |row| row.get(0)
+            [],
+            |row| row.get(0)
         )?;
         if missing {
             return Err(StateError::InventoryRequired);
@@ -3119,7 +3170,8 @@ fn read_native_run(
 ) -> Result<Option<NativeRunRecord>, StateError> {
     let record: Option<(NativeRunRecord, String, Option<String>)> = connection.query_row(
         "SELECT run_id, stage_id, storage_endpoint_id, storage_identity, relative_name, repository_key_ref, capture_id, manifest_digest, manifest_entry_count, file_count, payload_bytes, source_catalog_digest, source_key_ref, effect_state, container_identity, repository_identity, owner_lock_identity, scratch_identity, native_snapshot_id, active_operation, creation_attempts, verification_attempts, verification_failures, scope_protocol, operation_token, worker_identity FROM native_runs WHERE run_id = ?1",
-        [run_id], |row| Ok((NativeRunRecord {
+        [run_id],
+        |row| Ok((NativeRunRecord {
             binding: NativeRunBinding { run_id: row.get(0)?, stage_id: row.get(1)?, storage_endpoint_id: row.get(2)?, storage_identity: row.get(3)?, relative_name: row.get(4)?, repository_key_ref: row.get(5)? },
             capture_id: row.get(6)?, manifest_digest: row.get(7)?, manifest_entry_count: row.get(8)?, file_count: row.get(9)?, payload_bytes: row.get(10)?, source_catalog_digest: row.get(11)?, source_key_ref: row.get(12)?, effect_state: row.get(13)?, container_identity: row.get(14)?, repository_identity: row.get(15)?, owner_lock_identity: row.get(16)?, scratch_identity: row.get(17)?, native_snapshot_id: row.get(18)?, active_operation: row.get(19)?, creation_attempts: row.get(20)?, verification_attempts: 0, verification_failures: row.get(22)?, scope_protocol: row.get(23)?, operation_token: row.get(24)?, worker_identity: None
         }, row.get(21)?, row.get(25)?))
@@ -3191,7 +3243,11 @@ fn get_staging_owner(
         _ => return Err(StateError::InvalidInput)
     };
     connection
-        .query_row(query, [id], |row| Ok((row.get(0)?, row.get(1)?)))
+        .query_row(
+            query,
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?))
+        )
         .optional()
         .map_err(StateError::from)
 }

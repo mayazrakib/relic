@@ -56,7 +56,9 @@ mod unix {
     }
 
     async fn read_frame(stream: &mut UnixStream) -> io::Result<Value> {
-        timeout(IO_TIMEOUT, async {
+        timeout(
+            IO_TIMEOUT,
+            async {
             let length = stream.read_u32().await? as usize;
             if length == 0 || length > MAX_FRAME {
                 return Err(invalid("invalid frame length"));
@@ -64,7 +66,8 @@ mod unix {
             let mut bytes = vec![0; length];
             stream.read_exact(&mut bytes).await?;
             parse_json_bytes(&bytes).map_err(|_| invalid("invalid JSON frame"))
-        })
+        }
+        )
         .await
         .map_err(|_| io::Error::new(
             io::ErrorKind::TimedOut,
@@ -80,11 +83,14 @@ mod unix {
         if bytes.len() > MAX_FRAME {
             return Err(invalid("response exceeds frame limit"));
         }
-        timeout(IO_TIMEOUT, async {
+        timeout(
+            IO_TIMEOUT,
+            async {
             stream.write_u32(bytes.len() as u32).await?;
             stream.write_all(&bytes).await?;
             stream.flush().await
-        })
+        }
+        )
         .await
         .map_err(|_| io::Error::new(
             io::ErrorKind::TimedOut,

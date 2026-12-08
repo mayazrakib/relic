@@ -75,7 +75,12 @@ fn verification_attempts_and_worker_scope_are_durable_and_bounded() {
             .is_err()
     );
     let first = store
-        .start_gateway_verification("admission", 1, 1, 1)
+        .start_gateway_verification(
+            "admission",
+            1,
+            1,
+            1
+        )
         .unwrap();
     assert_eq!(
         first.verify_attempts,
@@ -83,7 +88,14 @@ fn verification_attempts_and_worker_scope_are_durable_and_bounded() {
     );
     let identity = get_identity(3);
     let bound = store
-        .bind_gateway_verification_worker("admission", 1, 1, 1, 1, &identity)
+        .bind_gateway_verification_worker(
+            "admission",
+            1,
+            1,
+            1,
+            1,
+            &identity
+        )
         .unwrap();
     assert_eq!(
         bound.verification_worker_identity.as_ref(),
@@ -114,7 +126,12 @@ fn verification_attempts_and_worker_scope_are_durable_and_bounded() {
     ).unwrap();
     // Trusted caller must establish prior scope quiescence before incrementing.
     let second = store
-        .start_gateway_verification("admission", 1, 1, 1)
+        .start_gateway_verification(
+            "admission",
+            1,
+            1,
+            1
+        )
         .unwrap();
     assert_eq!(
         second.verify_attempts,
@@ -127,7 +144,14 @@ fn verification_attempts_and_worker_scope_are_durable_and_bounded() {
             .is_err()
     );
     store
-        .bind_gateway_verification_worker("admission", 1, 1, 1, 2, &get_identity(5))
+        .bind_gateway_verification_worker(
+            "admission",
+            1,
+            1,
+            1,
+            2,
+            &get_identity(5)
+        )
         .unwrap();
     assert_eq!(
         store

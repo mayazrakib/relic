@@ -370,7 +370,10 @@ impl<S: ManifestSink, W: Write> PayloadCapture<S, W> {
             || path.len() > self.limits.max_depth
             || path
                 .iter()
-                .try_fold(0_usize, |sum, component| sum.checked_add(component.len()))
+                .try_fold(
+                    0_usize,
+                    |sum, component| sum.checked_add(component.len())
+                )
                 .is_none_or(|bytes| bytes > MAX_FRAME_BYTES)
         {
             return Err(PayloadError::LIMIT);
@@ -792,7 +795,10 @@ pub(crate) fn verify_payload_with_visitor<R: Read, V: PayloadVisitor + ?Sized>(
     }
 
     let digest = sorter
-        .visit_sorted(&binding.capture_id, |_| Ok(()))
+        .visit_sorted(
+            &binding.capture_id,
+            |_| Ok(())
+        )
         .map_err(|_| PayloadError::SINK)?;
 
     if digest != expected.digest {

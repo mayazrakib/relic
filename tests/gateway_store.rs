@@ -443,7 +443,11 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
         "endpoint"
     ).unwrap();
     let recovered = store
-        .reconcile_initialization(&mut state, "resource", &context)
+        .reconcile_initialization(
+            &mut state,
+            "resource",
+            &context
+        )
         .unwrap();
     assert_eq!(
         recovered.effect_state,
@@ -553,11 +557,14 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
     ).unwrap();
     let marker = markers.join("locked");
     let script = directory.path().join("orphan.py");
-    fs::write(&script, format!(
+    fs::write(
+        &script,
+        format!(
         "#!/usr/bin/python3\nimport fcntl,time\nf=open({:?},'r')\nfcntl.flock(f,fcntl.LOCK_EX)\nopen({:?},'w').write('locked')\ntime.sleep(30)\n",
         target.join(".relic-owner.lock").to_str().unwrap(),
         marker.to_str().unwrap()
-    )).unwrap();
+    )
+    ).unwrap();
     fs::set_permissions(
         &script,
         fs::Permissions::from_mode(0o700)
@@ -585,7 +592,12 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
             |identity| {
                 let mut callback_state = StateStore::open(&child_state).unwrap();
                 callback_state
-                    .bind_gateway_initialization_worker("resource", 1, 1, identity)
+                    .bind_gateway_initialization_worker(
+                        "resource",
+                        1,
+                        1,
+                        identity
+                    )
                     .unwrap();
                 bound_tx.send(()).unwrap();
                 Ok(())

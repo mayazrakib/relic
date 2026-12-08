@@ -90,7 +90,10 @@ impl LocalGatewayStore {
             // The caller excluded old scopes and owns this resource. Recovery may
             // spend only its already-held aggregate scratch budget, not mint one.
             let saved = state
-                .get_staging_quota("gateway_scratch", &resource.binding.resource_id)
+                .get_staging_quota(
+                    "gateway_scratch",
+                    &resource.binding.resource_id
+                )
                 .map_err(|_| GatewayStoreError::STATE)?
                 .ok_or(GatewayStoreError::RECONCILIATION_REQUIRED)?;
             if saved.binding != binding
@@ -295,7 +298,10 @@ impl LocalGatewayStore {
             .map_err(|_| GatewayStoreError::RESOURCE)?;
         let ordinal = previous
             .as_ref()
-            .map_or(1, |old| old.ordinal.saturating_add(1));
+            .map_or(
+                1,
+                |old| old.ordinal.saturating_add(1)
+            );
         let growth =
             self.get_growth_binding(
                 &resource,

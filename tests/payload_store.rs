@@ -186,7 +186,11 @@ impl Fixture {
         .unwrap();
         let entry = entry();
         capture
-            .begin_file("source_1", &entry.path, CONTENT.len() as u64)
+            .begin_file(
+                "source_1",
+                &entry.path,
+                CONTENT.len() as u64
+            )
             .unwrap();
         capture.write_file_chunk(CONTENT).unwrap();
         capture.append_entry(&entry).unwrap();
@@ -227,7 +231,13 @@ impl Fixture {
         )
         .unwrap();
         self.store
-            .commit(stage, state, "key_1", &self.key, &manifest)
+            .commit(
+                stage,
+                state,
+                "key_1",
+                &self.key,
+                &manifest
+            )
             .unwrap();
     }
 
@@ -613,7 +623,11 @@ fn refuses_changed_sealed_ciphertext_before_republication() {
     .unwrap();
     let entry = entry();
     replacement
-        .begin_file("source_1", &entry.path, CONTENT.len() as u64)
+        .begin_file(
+            "source_1",
+            &entry.path,
+            CONTENT.len() as u64
+        )
         .unwrap();
     replacement.write_file_chunk(CONTENT).unwrap();
     replacement.append_entry(&entry).unwrap();

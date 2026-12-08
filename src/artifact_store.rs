@@ -582,7 +582,11 @@ mod unix {
                 .get_capture(&record.binding.capture_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
             let (digest, length, manifest) =
-                Self::inspect_file(file, limits.ciphertext_bytes, guard, |reader| {
+                Self::inspect_file(
+                    file,
+                    limits.ciphertext_bytes,
+                    guard,
+                    |reader| {
                     manifest_artifact::inspect_sealed_manifest(
                         reader,
                         &capture.binding,
@@ -591,7 +595,8 @@ mod unix {
                         guard
                     )
                     .map_err(ArtifactStoreError::MANIFEST)
-                })?;
+                }
+                )?;
 
             if capture
                 .manifest_digest

@@ -305,7 +305,10 @@ pub fn get_snapshots_checked<S: Open>(
     for id in before.files.keys() {
         guard.check().map_err(|_| SnapshotError::RESOURCE)?;
         let snapshot = repository
-            .get_snapshot_from_str(id, |_| true)
+            .get_snapshot_from_str(
+                id,
+                |_| true
+            )
             .map_err(|_| SnapshotError::ENGINE)?;
         if snapshot.id.to_hex().as_str() != id {
             return Err(SnapshotError::ENGINE);

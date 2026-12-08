@@ -882,7 +882,10 @@ mod linux {
             return Err(WorkerProtocolError::VERIFICATION);
         }
         let root = repository
-            .node_from_snapshot_and_path(&snapshot, "sources")
+            .node_from_snapshot_and_path(
+                &snapshot,
+                "sources"
+            )
             .map_err(|_| WorkerProtocolError::VERIFICATION)?;
         let mut source_encodings = BTreeMap::new();
         let mut list_options = LsOptions::default();
@@ -906,7 +909,10 @@ mod linux {
                 .ok_or(WorkerProtocolError::VERIFICATION)?
                 .to_owned();
             if source_encodings
-                .insert(id, "unix_bytes".to_owned())
+                .insert(
+                    id,
+                    "unix_bytes".to_owned()
+                )
                 .is_some()
             {
                 return Err(WorkerProtocolError::VERIFICATION);

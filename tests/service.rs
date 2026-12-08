@@ -27,9 +27,12 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
     let daemon_path = path.clone();
     let (stop, stopped) = oneshot::channel();
     let daemon = tokio::spawn(async move {
-        serve(&daemon_path, async {
+        serve(
+            &daemon_path,
+            async {
             let _ = stopped.await;
-        })
+        }
+        )
         .await
     });
     for _ in 0..100 {

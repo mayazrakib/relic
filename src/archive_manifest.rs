@@ -221,7 +221,10 @@ pub fn verify_snapshot<S: IndexedFull>(
         MAX_PREFIX_DEPTH
     )?;
     let root = repository
-        .node_from_snapshot_and_path(snapshot, "")
+        .node_from_snapshot_and_path(
+            snapshot,
+            ""
+        )
         .map_err(|_| ArchiveManifestError::ENGINE)?;
 
     if !root.is_dir() || root.subtree.is_none() || root.content.is_some() {
@@ -438,7 +441,10 @@ pub fn verify_snapshot<S: IndexedFull>(
     }
 
     let digest = sorter
-        .visit_sorted(&projection.binding.capture_id, |_| Ok(()))
+        .visit_sorted(
+            &projection.binding.capture_id,
+            |_| Ok(())
+        )
         .map_err(map_sort_error)?;
 
     if logical_count != projection.expected.entry_count || digest != projection.expected.digest {

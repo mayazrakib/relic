@@ -215,10 +215,13 @@ fn guarded_iteration_honors_cancellation_and_deadline() {
     spool.add_entry(&entry()).unwrap();
     let guard = StageGuard::default();
     let token = guard.cancellation.clone();
-    let result = spool.visit_sorted_with_guard(&guard, |_| {
+    let result = spool.visit_sorted_with_guard(
+        &guard,
+        |_| {
         token.cancel();
         Ok(())
-    });
+    }
+    );
     assert!(matches!(
         result,
         Err(SpoolError::RESOURCE(ResourceError::CANCELED))

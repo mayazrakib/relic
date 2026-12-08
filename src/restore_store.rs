@@ -452,9 +452,14 @@ mod unix {
                     self.limits
                 )?;
                 let directory =
-                    open_restore_directory(self.root, &components, !self.is_compare, || {
+                    open_restore_directory(
+                        self.root,
+                        &components,
+                        !self.is_compare,
+                        || {
                         self.guard.check().is_err()
-                    })
+                    }
+                    )
                     .map_err(|_| PayloadError::SINK)?;
                 check_private(
                     &directory,

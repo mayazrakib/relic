@@ -339,11 +339,14 @@ impl EncryptedManifestSort {
             return Err(SortError::DUPLICATE);
         }
 
-        let plain_bytes = self.rows.iter().try_fold(0_u64, |bytes, row| {
+        let plain_bytes = self.rows.iter().try_fold(
+            0_u64,
+            |bytes, row| {
             bytes
                 .checked_add(4 + row.frame.len() as u64)
                 .ok_or(SortError::LIMIT)
-        })?;
+        }
+        )?;
         let file = self.create_run(
             plain_bytes,
             self.rows.len() as u64,
@@ -551,12 +554,15 @@ impl EncryptedManifestSort {
             &self.guard
         )
         .map_err(SortError::ENCRYPTED)?;
-        self.merge_rows(indices, |row| {
+        self.merge_rows(
+            indices,
+            |row| {
             writer
                 .write_all(&(row.frame.len() as u32).to_be_bytes())
                 .map_err(SortError::IO)?;
             writer.write_all(&row.frame).map_err(SortError::IO)
-        })?;
+        }
+        )?;
         // Final output authentication is withheld until all input final records,
         // strict ordering, and declared counts have been verified.
         writer.finish().map_err(SortError::ENCRYPTED)?;
@@ -710,12 +716,15 @@ impl EncryptedManifestSort {
         })
         .map_err(SortError::MANIFEST)?;
         let indices: Vec<usize> = (0..self.runs.len()).collect();
-        self.merge_rows(&indices, |row| {
+        self.merge_rows(
+            &indices,
+            |row| {
             let entry: ManifestEntry =
                 serde_json::from_slice(&row.frame).map_err(|_| SortError::INVALID)?;
             validator.add_entry(&entry).map_err(SortError::MANIFEST)?;
             visit(&entry)
-        })?;
+        }
+        )?;
         let digest = validator.finish().map_err(SortError::MANIFEST)?;
         self.guard.check().map_err(SortError::RESOURCE)?;
 

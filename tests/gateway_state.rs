@@ -49,7 +49,13 @@ fn create_sealed_capture(store: &mut StateStore) {
     };
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
-        .seal_manifest_artifact("manifest", &get_digest('b'), 100, &get_digest('c'), 5)
+        .seal_manifest_artifact(
+            "manifest",
+            &get_digest('b'),
+            100,
+            &get_digest('c'),
+            5
+        )
         .unwrap();
     let payload = PayloadArtifactBinding {
         artifact_id: "payload".into(),
@@ -79,19 +85,46 @@ fn create_sealed_stage(store: &mut StateStore) {
     create_sealed_capture(store);
     store.prepare_archive_stage(&get_stage("stage_1")).unwrap();
     store
-        .prepare_archive_file("stage_1", "file_1", &get_digest('e'), 40)
+        .prepare_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('e'),
+            40
+        )
         .unwrap();
     store
-        .prepare_archive_file("stage_1", "file_2", &get_digest('f'), 2)
+        .prepare_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('f'),
+            2
+        )
         .unwrap();
     store
-        .seal_archive_file("stage_1", "file_1", &get_digest('1'), 100, "inode_1")
+        .seal_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('1'),
+            100,
+            "inode_1"
+        )
         .unwrap();
     store
-        .seal_archive_file("stage_1", "file_2", &get_digest('2'), 100, "inode_2")
+        .seal_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('2'),
+            100,
+            "inode_2"
+        )
         .unwrap();
     store
-        .seal_archive_stage("stage_1", &get_digest('3'), 100, "catalog_inode")
+        .seal_archive_stage(
+            "stage_1",
+            &get_digest('3'),
+            100,
+            "catalog_inode"
+        )
         .unwrap();
 }
 
@@ -117,14 +150,26 @@ fn authority_and_execution_history_are_bound() {
         "container"
     ).unwrap();
     store
-        .mark_native_ready("run_1", "repository", "lock", "scratch")
+        .mark_native_ready(
+            "run_1",
+            "repository",
+            "lock",
+            "scratch"
+        )
         .unwrap();
     store.start_native_run(
         "run_1",
         "create"
     ).unwrap();
     store
-        .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 42)
+        .seal_native_run(
+            "run_1",
+            &"a".repeat(64),
+            &get_digest('c'),
+            5,
+            2,
+            42
+        )
         .unwrap();
     let key = json!({"authority_id":"authority","job_id":"job","occurrence_id":"occurrence","destination_id":"destination"});
     let mut policy: serde_json::Value =
@@ -154,7 +199,12 @@ fn authority_and_execution_history_are_bound() {
         1
     );
     store
-        .ready_gateway_resource("resource", 1, 1, "repository_id")
+        .ready_gateway_resource(
+            "resource",
+            1,
+            1,
+            "repository_id"
+        )
         .unwrap();
     let binding = GatewayAdmissionBinding {
         resource_id: "resource".into(),
@@ -205,7 +255,14 @@ fn authority_and_execution_history_are_bound() {
         1
     ).unwrap();
     store
-        .transition_gateway_execution("admission", first.ordinal, 1, 1, "unknown", None)
+        .transition_gateway_execution(
+            "admission",
+            first.ordinal,
+            1,
+            1,
+            "unknown",
+            None
+        )
         .unwrap();
     assert!(store.start_gateway_execution("admission", 1, 1).is_err());
     store.block_gateway_resource(
@@ -215,7 +272,14 @@ fn authority_and_execution_history_are_bound() {
     ).unwrap();
     assert!(store.install_gateway_fence("resource", 1, 1, 2, 2).is_err());
     store
-        .transition_gateway_execution("admission", first.ordinal, 1, 1, "proven_unpublished", None)
+        .transition_gateway_execution(
+            "admission",
+            first.ordinal,
+            1,
+            1,
+            "proven_unpublished",
+            None
+        )
         .unwrap();
     assert_eq!(
         store
@@ -252,7 +316,14 @@ fn authority_and_execution_history_are_bound() {
             ordinal
         );
         store
-            .transition_gateway_execution("admission", ordinal, 2, 2, "proven_unpublished", None)
+            .transition_gateway_execution(
+                "admission",
+                ordinal,
+                2,
+                2,
+                "proven_unpublished",
+                None
+            )
             .unwrap();
     }
     assert!(store.start_gateway_execution("admission", 2, 2).is_err());
@@ -279,14 +350,26 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         "container"
     ).unwrap();
     store
-        .mark_native_ready("run_1", "repository", "lock", "scratch")
+        .mark_native_ready(
+            "run_1",
+            "repository",
+            "lock",
+            "scratch"
+        )
         .unwrap();
     store.start_native_run(
         "run_1",
         "create"
     ).unwrap();
     store
-        .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 42)
+        .seal_native_run(
+            "run_1",
+            &"a".repeat(64),
+            &get_digest('c'),
+            5,
+            2,
+            42
+        )
         .unwrap();
     let key = json!({"authority_id":"authority","job_id":"job","occurrence_id":"occurrence","destination_id":"destination"});
     let mut policy: serde_json::Value =
@@ -316,7 +399,12 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         1
     );
     store
-        .ready_gateway_resource("resource", 1, 1, "repository_id")
+        .ready_gateway_resource(
+            "resource",
+            1,
+            1,
+            "repository_id"
+        )
         .unwrap();
     let binding = GatewayAdmissionBinding {
         resource_id: "resource".into(),
@@ -419,14 +507,26 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
         "container"
     ).unwrap();
     store
-        .mark_native_ready("run_1", "repository", "lock", "scratch")
+        .mark_native_ready(
+            "run_1",
+            "repository",
+            "lock",
+            "scratch"
+        )
         .unwrap();
     store.start_native_run(
         "run_1",
         "create"
     ).unwrap();
     store
-        .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 42)
+        .seal_native_run(
+            "run_1",
+            &"a".repeat(64),
+            &get_digest('c'),
+            5,
+            2,
+            42
+        )
         .unwrap();
     let key = json!({"authority_id":"authority","job_id":"job","occurrence_id":"occurrence","destination_id":"destination"});
     let mut policy: serde_json::Value =
@@ -456,7 +556,12 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
         1
     );
     store
-        .ready_gateway_resource("resource", 1, 1, "repository_id")
+        .ready_gateway_resource(
+            "resource",
+            1,
+            1,
+            "repository_id"
+        )
         .unwrap();
     let binding = GatewayAdmissionBinding {
         resource_id: "resource".into(),
@@ -531,14 +636,26 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
         "container"
     ).unwrap();
     store
-        .mark_native_ready("run_1", "repository", "lock", "scratch")
+        .mark_native_ready(
+            "run_1",
+            "repository",
+            "lock",
+            "scratch"
+        )
         .unwrap();
     store.start_native_run(
         "run_1",
         "create"
     ).unwrap();
     store
-        .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 42)
+        .seal_native_run(
+            "run_1",
+            &"a".repeat(64),
+            &get_digest('c'),
+            5,
+            2,
+            42
+        )
         .unwrap();
     let key = json!({"authority_id":"authority","job_id":"job","occurrence_id":"occurrence","destination_id":"destination"});
     let mut policy: serde_json::Value =
@@ -569,7 +686,12 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
         1
     );
     store
-        .ready_gateway_resource("resource", 1, 1, "repository_id")
+        .ready_gateway_resource(
+            "resource",
+            1,
+            1,
+            "repository_id"
+        )
         .unwrap();
     let binding = GatewayAdmissionBinding {
         resource_id: "resource".into(),

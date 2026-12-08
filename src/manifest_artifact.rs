@@ -194,13 +194,16 @@ pub fn seal_manifest<W: Write>(
         guard
     )?;
     spool
-        .visit_sorted_with_guard(guard, |entry| {
+        .visit_sorted_with_guard(
+            guard,
+            |entry| {
             writer.add_entry(entry).map_err(|_| {
                 crate::manifest_spool::SpoolError::MANIFEST(
                     crate::manifest::ManifestError::INVALID("artifact write failed")
                 )
             })
-        })
+        }
+        )
         .map_err(ArtifactError::SPOOL)?;
     writer.finish()
 }
@@ -224,11 +227,14 @@ pub fn seal_sorted_manifest<W: Write>(
             guard
         )?;
     let digest = sorter
-        .visit_sorted(&binding.capture_id, |entry| {
+        .visit_sorted(
+            &binding.capture_id,
+            |entry| {
             writer
                 .add_entry(entry)
                 .map_err(|_| crate::encrypted_manifest_sort::SortError::INVALID)
-        })
+        }
+        )
         .map_err(ArtifactError::SORT)?;
     guard.check().map_err(|_| ArtifactError::INVALID)?;
     let artifact = writer.finish()?;

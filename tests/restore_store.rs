@@ -266,16 +266,27 @@ impl Fixture {
         )
         .unwrap();
         artifacts
-            .commit(manifest_stage, &mut state, "key_1", &key, &sealed)
+            .commit(
+                manifest_stage,
+                &mut state,
+                "key_1",
+                &key,
+                &sealed
+            )
             .unwrap();
         drop(sorter);
-        run_with_verifier(&runs, &key, &guard, |verification| {
+        run_with_verifier(
+            &runs,
+            &key,
+            &guard,
+            |verification| {
             artifacts.commit_payload(
                 captured.destination,
                 &mut state,
                 verification
             )
-        })
+        }
+        )
         .unwrap();
         drop(source_endpoint);
         fs::remove_dir_all(&source).unwrap();
@@ -691,14 +702,19 @@ fn refuses_wrong_key_corrupt_payload_cancellation_and_limits() {
         } else {
             &fixture.key
         };
-        let result = run_with_verifier(&fixture.runs, key, &other_guard, |verification| {
+        let result = run_with_verifier(
+            &fixture.runs,
+            key,
+            &other_guard,
+            |verification| {
             fixture.restore.build(
                 &mut stage,
                 &mut fixture.state,
                 &fixture.artifacts,
                 verification
             )
-        });
+        }
+        );
         assert!(result.is_err());
         drop(stage);
         assert!(!fixture.get_output_path("restore_1").exists());

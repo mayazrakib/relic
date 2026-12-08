@@ -251,7 +251,9 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
     );
     let mut saw_file = false;
     sorter
-        .visit_sorted(&binding.capture_id, |entry| {
+        .visit_sorted(
+            &binding.capture_id,
+            |entry| {
             if entry.kind == "file" {
                 assert_eq!(
                     entry.size_bytes.as_deref(),
@@ -264,7 +266,8 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
                 saw_file = true;
             }
             Ok(())
-        })
+        }
+        )
         .unwrap();
     assert!(saw_file);
     let artifact = seal_sorted_manifest(
@@ -300,7 +303,13 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         );
     }
     let committed = artifacts
-        .commit(stage, &mut store, "key_1", &key, &artifact)
+        .commit(
+            stage,
+            &mut store,
+            "key_1",
+            &key,
+            &artifact
+        )
         .unwrap();
     assert_eq!(
         committed.effect_state,
@@ -401,7 +410,12 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         sorter: &mut verifier
     };
     let reconciled_payload = reopened_artifacts
-        .reconcile_payload(&mut reopened_state, "payload_1", &mut verification, &guard)
+        .reconcile_payload(
+            &mut reopened_state,
+            "payload_1",
+            &mut verification,
+            &guard
+        )
         .unwrap();
     assert_eq!(
         reconciled_payload,

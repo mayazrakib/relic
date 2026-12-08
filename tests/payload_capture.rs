@@ -131,7 +131,11 @@ fn capture(bytes: &[u8]) -> Vec<u8> {
         bytes
     );
     capture
-        .begin_file("documents", &entry.path, bytes.len() as u64)
+        .begin_file(
+            "documents",
+            &entry.path,
+            bytes.len() as u64
+        )
         .unwrap();
 
     for chunk in bytes.chunks(19_999) {
@@ -812,7 +816,10 @@ mod unix {
         let expected = ManifestArtifact {
             digest: result
                 .metadata
-                .visit_sorted(&binding.capture_id, |_| Ok(()))
+                .visit_sorted(
+                    &binding.capture_id,
+                    |_| Ok(())
+                )
                 .unwrap(),
             entry_count: count
         };

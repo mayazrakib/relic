@@ -959,9 +959,18 @@ mod linux {
         let mut command = Command::new(executable);
         command
             .env_clear()
-            .env("RAYON_NUM_THREADS", "1")
-            .env("TOKIO_WORKER_THREADS", "1")
-            .env("LANG", "C.UTF-8")
+            .env(
+                "RAYON_NUM_THREADS",
+                "1"
+            )
+            .env(
+                "TOKIO_WORKER_THREADS",
+                "1"
+            )
+            .env(
+                "LANG",
+                "C.UTF-8"
+            )
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -1079,7 +1088,10 @@ mod linux {
         ) -> std::fmt::Result {
             formatter
                 .debug_struct("PendingWorker")
-                .field("pid", &self.child.id())
+                .field(
+                    "pid",
+                    &self.child.id()
+                )
                 .finish_non_exhaustive()
         }
     }

@@ -655,7 +655,10 @@ fn rejects_native_nodes_with_inconsistent_declared_and_stored_sizes() {
             &source
         );
         let node = repository
-            .node_from_snapshot_and_path(&snapshot, "sources/documents/data.txt")
+            .node_from_snapshot_and_path(
+                &snapshot,
+                "sources/documents/data.txt"
+            )
             .unwrap();
         assert_eq!(
             node.meta.size,

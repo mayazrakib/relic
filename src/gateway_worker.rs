@@ -546,7 +546,10 @@ mod linux {
             return Err(Error::RESOURCE);
         }
         let node = repository
-            .node_from_snapshot_and_path(snapshot, "sources")
+            .node_from_snapshot_and_path(
+                snapshot,
+                "sources"
+            )
             .map_err(|_| Error::VERIFICATION)?;
         let mut options = rustic_core::LsOptions::default();
         options.recursive = false;
@@ -568,7 +571,10 @@ mod linux {
             let id = path.to_str().ok_or(Error::VERIFICATION)?;
             if !crate::state::valid_identifier_text(id)
                 || encodings
-                    .insert(id.to_owned(), "unix_bytes".to_owned())
+                    .insert(
+                        id.to_owned(),
+                        "unix_bytes".to_owned()
+                    )
                     .is_some()
             {
                 return Err(Error::VERIFICATION);
@@ -978,7 +984,10 @@ mod linux {
                 .to_indexed()
                 .map_err(|_| Error::ENGINE)?;
             let snapshot = source_repo
-                .get_snapshot_from_str(&admission.binding.native_snapshot_id, |_| true)
+                .get_snapshot_from_str(
+                    &admission.binding.native_snapshot_id,
+                    |_| true
+                )
                 .map_err(|_| Error::VERIFICATION)?;
             if snapshot.id.to_hex().as_str() != admission.binding.native_snapshot_id
                 || !snapshot

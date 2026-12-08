@@ -61,7 +61,13 @@ fn seal_manifest(
     };
     store.prepare_manifest_artifact(&binding).unwrap();
     store
-        .seal_manifest_artifact("same", &digest('d'), 100, &digest('c'), 5)
+        .seal_manifest_artifact(
+            "same",
+            &digest('d'),
+            100,
+            &digest('c'),
+            5
+        )
         .unwrap();
 }
 
@@ -72,7 +78,11 @@ fn seals_only_with_linked_manifest_and_persists_immutable_record() {
     let mut store = StateStore::open(&path).unwrap();
     store.bind_capture(&capture("capture")).unwrap();
     store
-        .freeze_capture_manifest("capture", &digest('c'), 5)
+        .freeze_capture_manifest(
+            "capture",
+            &digest('c'),
+            5
+        )
         .unwrap();
     let binding = payload(
         "same",

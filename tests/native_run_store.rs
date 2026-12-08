@@ -60,7 +60,13 @@ fn create_sealed_capture(store: &mut StateStore) {
     };
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
-        .seal_manifest_artifact("manifest", &get_digest('b'), 100, &get_digest('c'), 5)
+        .seal_manifest_artifact(
+            "manifest",
+            &get_digest('b'),
+            100,
+            &get_digest('c'),
+            5
+        )
         .unwrap();
     let payload = PayloadArtifactBinding {
         artifact_id: "payload".into(),
@@ -90,19 +96,46 @@ fn create_sealed_stage(store: &mut StateStore) {
     create_sealed_capture(store);
     store.prepare_archive_stage(&get_stage("stage_1")).unwrap();
     store
-        .prepare_archive_file("stage_1", "file_1", &get_digest('e'), 40)
+        .prepare_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('e'),
+            40
+        )
         .unwrap();
     store
-        .prepare_archive_file("stage_1", "file_2", &get_digest('f'), 2)
+        .prepare_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('f'),
+            2
+        )
         .unwrap();
     store
-        .seal_archive_file("stage_1", "file_1", &get_digest('1'), 100, "inode_1")
+        .seal_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('1'),
+            100,
+            "inode_1"
+        )
         .unwrap();
     store
-        .seal_archive_file("stage_1", "file_2", &get_digest('2'), 100, "inode_2")
+        .seal_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('2'),
+            100,
+            "inode_2"
+        )
         .unwrap();
     store
-        .seal_archive_stage("stage_1", &get_digest('3'), 100, "catalog_inode")
+        .seal_archive_stage(
+            "stage_1",
+            &get_digest('3'),
+            100,
+            "catalog_inode"
+        )
         .unwrap();
 }
 
@@ -258,19 +291,46 @@ fn preserves_unknown_preexisting_container_and_rejects_unsealed_source() {
     ));
     assert!(state.get_native_run("run_1").unwrap().is_none());
     state
-        .prepare_archive_file("stage_1", "file_1", &get_digest('e'), 40)
+        .prepare_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('e'),
+            40
+        )
         .unwrap();
     state
-        .prepare_archive_file("stage_1", "file_2", &get_digest('f'), 2)
+        .prepare_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('f'),
+            2
+        )
         .unwrap();
     state
-        .seal_archive_file("stage_1", "file_1", &get_digest('1'), 100, "inode_1")
+        .seal_archive_file(
+            "stage_1",
+            "file_1",
+            &get_digest('1'),
+            100,
+            "inode_1"
+        )
         .unwrap();
     state
-        .seal_archive_file("stage_1", "file_2", &get_digest('2'), 100, "inode_2")
+        .seal_archive_file(
+            "stage_1",
+            "file_2",
+            &get_digest('2'),
+            100,
+            "inode_2"
+        )
         .unwrap();
     state
-        .seal_archive_stage("stage_1", &get_digest('3'), 100, "catalog_inode")
+        .seal_archive_stage(
+            "stage_1",
+            &get_digest('3'),
+            100,
+            "catalog_inode"
+        )
         .unwrap();
     let foreign = native.join("native_run_1");
     fs::create_dir(&foreign).unwrap();
@@ -434,7 +494,10 @@ fn reconciles_recorded_staging_without_running_a_worker() {
         fs::Permissions::from_mode(0o700)
     ).unwrap();
     state
-        .mark_native_staging("run_1", &get_identity(&container))
+        .mark_native_staging(
+            "run_1",
+            &get_identity(&container)
+        )
         .unwrap();
     let guard = StageGuard::default();
     let pool = ResourcePool::new(
@@ -765,10 +828,14 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
     let store = create_store(&native);
     let guard = StageGuard::default();
     store
-        .prepare(&mut state, &get_binding(
+        .prepare(
+            &mut state,
+            &get_binding(
             &store,
             "run_1"
-        ), &guard)
+        ),
+            &guard
+        )
         .unwrap();
     let executable = fs::canonicalize(env!("CARGO_BIN_EXE_relic-worker")).unwrap();
     let parent = executable.parent().unwrap();
@@ -808,11 +875,14 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
     ).unwrap();
     let marker = markers.join("locked");
     let script = root.join("orphan.py");
-    fs::write(&script, format!(
+    fs::write(
+        &script,
+        format!(
         "#!/usr/bin/python3\nimport fcntl,time\nf=open({:?},'r')\nfcntl.flock(f,fcntl.LOCK_EX)\nopen({:?},'w').write('locked')\ntime.sleep(30)\n",
         container.join("owner.lock").to_str().unwrap(),
         marker.to_str().unwrap()
-    )).unwrap();
+    )
+    ).unwrap();
     fs::set_permissions(
         &script,
         fs::Permissions::from_mode(0o700)
@@ -840,7 +910,12 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
             |identity| {
                 let mut callback_state = StateStore::open(&worker_state).unwrap();
                 callback_state
-                    .bind_native_run_worker("run_1", "create", "create:1", identity)
+                    .bind_native_run_worker(
+                        "run_1",
+                        "create",
+                        "create:1",
+                        identity
+                    )
                     .unwrap();
                 bound_tx.send(identity.clone()).unwrap();
                 Ok(())

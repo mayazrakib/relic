@@ -110,7 +110,8 @@ fn read_admission(
 ) -> Result<Option<GatewayAdmissionRecord>, StateError> {
     let row: Option<(String, String, String, String, String)> = connection.query_row(
         "SELECT binding,receiver_epoch,fence_generation,request_type,admission_decision FROM gateway_admissions WHERE admission_id=?1",
-        [id], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?,row.get(4)?))
+        [id],
+        |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?,row.get(4)?))
     ).optional()?;
     row.map(
         |(binding, epoch, fence, request_type, admission_decision)| {
@@ -1033,7 +1034,8 @@ impl StateStore {
         if old.effect_state == "verified" {
             let existing: Option<String> = tx.query_row(
                 "SELECT receipt FROM publication_intents WHERE commit_key=?1 AND effect_state='verified'",
-                [encode_canonical(&item.binding.commit_key)?], |row| row.get(0)
+                [encode_canonical(&item.binding.commit_key)?],
+                |row| row.get(0)
             ).optional()?.flatten();
             let existing: Value =
                 serde_json::from_str(existing.as_deref().ok_or(StateError::EffectConflict)?)?;
@@ -1140,9 +1142,12 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
         let mut statement=self.connection.prepare("SELECT a.admission_id FROM gateway_admissions a JOIN publication_intents p ON p.commit_key=a.commit_key WHERE a.resource_id=?1 AND a.admission_id>?2 AND p.effect_state!='verified' ORDER BY a.admission_id LIMIT ?3")?;
-        let rows = statement.query_map(params![resource_id, after, limit], |row| {
+        let rows = statement.query_map(
+            params![resource_id, after, limit],
+            |row| {
             row.get::<_, String>(0)
-        })?;
+        }
+        )?;
         let mut result = Vec::new();
         for row in rows {
             result

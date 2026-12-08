@@ -185,23 +185,34 @@ impl WriteBackend for ArchiveBudgetBackend {
         let length = content
             .slice()
             .iter()
-            .try_fold(0u64, |total, bytes| {
+            .try_fold(
+                0u64,
+                |total, bytes| {
                 u64::try_from(bytes.len())
                     .ok()
                     .and_then(|size| total.checked_add(size))
-            })
+            }
+            )
             .ok_or_else(|| self.fail_mutations())?;
         self.write_count
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |count| {
+            .fetch_update(
+                Ordering::AcqRel,
+                Ordering::Acquire,
+                |count| {
                 count.checked_add(1).filter(|next| *next <= MAX_WRITES)
-            })
+            }
+            )
             .map_err(|_| self.fail_mutations())?;
         self.written_bytes
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |total| {
+            .fetch_update(
+                Ordering::AcqRel,
+                Ordering::Acquire,
+                |total| {
                 total
                     .checked_add(length)
                     .filter(|next| *next <= self.maximum_bytes)
-            })
+            }
+            )
             .map_err(|_| self.fail_mutations())?;
         self.guard.check().map_err(|_| self.fail_mutations())?;
         self.inner

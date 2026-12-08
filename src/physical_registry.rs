@@ -263,7 +263,9 @@ fn read_page(
 ) -> Result<Vec<PhysicalRootRecord>, PhysicalRegistryError> {
     let mut statement=tx.prepare("SELECT root_id,kind,owner_id,CASE WHEN length(CAST(observation AS BLOB)) <= 262144 THEN observation ELSE NULL END,physical_identity FROM physical_roots WHERE root_id>?1 ORDER BY root_id LIMIT ?2").map_err(|_|PhysicalRegistryError::STATE)?;
     let rows = statement
-        .query_map(params![after, PAGE_SIZE], |row| {
+        .query_map(
+            params![after, PAGE_SIZE],
+            |row| {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, String>(1)?,
@@ -271,7 +273,8 @@ fn read_page(
                 row.get::<_, Option<String>>(3)?,
                 row.get::<_, String>(4)?
             ))
-        })
+        }
+        )
         .map_err(|_| PhysicalRegistryError::STATE)?;
     let mut result = Vec::new();
     for row in rows {
@@ -944,7 +947,11 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<(), PhysicalRegistryError> {
         "SELECT count(*) FROM (SELECT 1 FROM gateway_resources LIMIT 10001)"
     ] {
         let count: u32 = tx
-            .query_row(query, [], |row| row.get(0))
+            .query_row(
+                query,
+                [],
+                |row| row.get(0)
+            )
             .map_err(|_| PhysicalRegistryError::STATE)?;
         if count > 10_000 {
             return Err(PhysicalRegistryError::LIMIT);
@@ -958,7 +965,8 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<(), PhysicalRegistryError> {
         OR EXISTS (SELECT 1 FROM native_runs a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='staging' AND r.owner_id=a.storage_endpoint_id AND r.physical_identity=a.storage_identity))
         OR EXISTS (SELECT 1 FROM restore_intents a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='restore' AND r.owner_id=a.target_endpoint_id AND r.physical_identity=a.target_identity))
         OR EXISTS (SELECT 1 FROM gateway_resources a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='gateway' AND r.owner_id=a.resource_id AND r.physical_identity=a.storage_identity))",
-        [], |row| row.get(0)
+        [],
+        |row| row.get(0)
     ).map_err(|_| PhysicalRegistryError::STATE)?;
     if missing {
         return Err(PhysicalRegistryError::INVENTORY_REQUIRED);

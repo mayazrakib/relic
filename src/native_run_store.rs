@@ -569,7 +569,10 @@ impl NativeRunStore {
             )
             .map_err(|_| NativeRunError::RECONCILIATION_REQUIRED)?;
             let saved = state
-                .get_staging_quota("native_run", &record.binding.run_id)
+                .get_staging_quota(
+                    "native_run",
+                    &record.binding.run_id
+                )
                 .map_err(|_| NativeRunError::STATE)?
                 .ok_or(NativeRunError::RECONCILIATION_REQUIRED)?;
             if !state

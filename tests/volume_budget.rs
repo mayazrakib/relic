@@ -23,16 +23,22 @@ fn create_ready_layout(
         .unwrap();
     state.prepare_gateway_layout(id).unwrap();
     state
-        .bind_gateway_owner(id, &format!(
+        .bind_gateway_owner(
+            id,
+            &format!(
             "unix:{device}:{}",
             inode + 1
-        ))
+        )
+        )
         .unwrap();
     state
-        .bind_gateway_scratch(id, &format!(
+        .bind_gateway_scratch(
+            id,
+            &format!(
             "unix:{device}:{}",
             inode + 2
-        ))
+        )
+        )
         .unwrap();
     state.seal_gateway_layout(id).unwrap();
     GrowthBinding {
@@ -96,7 +102,11 @@ fn initialization_reservation_is_atomic_retained_and_released_once() {
         )
         .unwrap();
     state
-        .mark_gateway_initialization_unknown("one", 1, 1)
+        .mark_gateway_initialization_unknown(
+            "one",
+            1,
+            1
+        )
         .unwrap();
     drop(state);
     let mut state = StateStore::open(&path).unwrap();
@@ -124,7 +134,13 @@ fn initialization_reservation_is_atomic_retained_and_released_once() {
         binding.max_bytes
     );
     let result = state
-        .complete_gateway_initialization_with_growth("one", 1, 1, &"a".repeat(64), &binding)
+        .complete_gateway_initialization_with_growth(
+            "one",
+            1,
+            1,
+            &"a".repeat(64),
+            &binding
+        )
         .unwrap();
     assert_eq!(
         result.effect_state,
@@ -166,17 +182,35 @@ fn raw_completion_does_not_release_growth_hold() {
         10
     );
     state
-        .start_gateway_initialization_with_growth("one", 1, 1, &binding, CAPACITY, CAPACITY)
+        .start_gateway_initialization_with_growth(
+            "one",
+            1,
+            1,
+            &binding,
+            CAPACITY,
+            CAPACITY
+        )
         .unwrap();
     state
-        .complete_gateway_initialization("one", 1, 1, &"a".repeat(64))
+        .complete_gateway_initialization(
+            "one",
+            1,
+            1,
+            &"a".repeat(64)
+        )
         .unwrap();
     assert_eq!(
         state.get_total_held_destination_growth().unwrap(),
         binding.max_bytes
     );
     state
-        .complete_gateway_initialization_with_growth("one", 1, 1, &"a".repeat(64), &binding)
+        .complete_gateway_initialization_with_growth(
+            "one",
+            1,
+            1,
+            &"a".repeat(64),
+            &binding
+        )
         .unwrap();
     assert_eq!(
         state.get_total_held_destination_growth().unwrap(),
@@ -344,7 +378,11 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
     for (id, status) in outcomes {
         let layout = state.get_gateway_layout(&id).unwrap().unwrap();
         let hold = state
-            .get_destination_growth("initialization", &id, 0)
+            .get_destination_growth(
+                "initialization",
+                &id,
+                0
+            )
             .unwrap();
         if status == "started" {
             assert_eq!(
@@ -417,7 +455,11 @@ fn migrating_unresolved_legacy_operation_closes_inventory() {
         1
     ).unwrap();
     state
-        .mark_gateway_initialization_unknown("old", 1, 1)
+        .mark_gateway_initialization_unknown(
+            "old",
+            1,
+            1
+        )
         .unwrap();
     drop(state);
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();

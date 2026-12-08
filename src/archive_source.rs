@@ -200,7 +200,10 @@ pub(crate) fn validate_entry(
             entry
                 .path
                 .iter()
-                .fold(0_usize, |total, value| total.saturating_add(value.len()))
+                .fold(
+                    0_usize,
+                    |total, value| total.saturating_add(value.len())
+                )
         )
         .saturating_add(entry.size_bytes.as_ref().map_or(
             0,

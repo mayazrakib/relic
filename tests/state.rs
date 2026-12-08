@@ -57,14 +57,20 @@ fn persists_revisioned_jobs_and_rejects_stale_updates() {
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     assert!(store.check_integrity().unwrap());
     store
-        .put_job(&json!({"job_id":"documents","revision":1}), None)
+        .put_job(
+            &json!({"job_id":"documents","revision":1}),
+            None
+        )
         .unwrap();
     assert!(matches!(
         store.put_job(&json!({"job_id":"documents","revision":2}), None),
         Err(StateError::RevisionConflict)
     ));
     store
-        .put_job(&json!({"job_id":"documents","revision":2}), Some(1))
+        .put_job(
+            &json!({"job_id":"documents","revision":2}),
+            Some(1)
+        )
         .unwrap();
     drop(store);
     let reopened = StateStore::open(&directory.path().join("state")).unwrap();
@@ -104,10 +110,20 @@ fn binds_intent_once_and_retains_uncertainty_across_reopen() {
         Err(StateError::IdempotencyConflict)
     ));
     store
-        .advance_publication(&binding["commit_key"], "prepared", "admitted", None)
+        .advance_publication(
+            &binding["commit_key"],
+            "prepared",
+            "admitted",
+            None
+        )
         .unwrap();
     store
-        .advance_publication(&binding["commit_key"], "admitted", "unknown", None)
+        .advance_publication(
+            &binding["commit_key"],
+            "admitted",
+            "unknown",
+            None
+        )
         .unwrap();
     drop(store);
     let mut reopened = StateStore::open(&directory.path().join("state")).unwrap();
@@ -166,7 +182,12 @@ fn persists_one_receipt_and_never_overwrites_it_on_retry() {
         Err(StateError::IdempotencyConflict) | Err(StateError::EffectConflict)
     ));
     store
-        .advance_publication(&binding["commit_key"], "prepared", "admitted", None)
+        .advance_publication(
+            &binding["commit_key"],
+            "prepared",
+            "admitted",
+            None
+        )
         .unwrap();
     store
         .advance_publication(
@@ -205,7 +226,11 @@ fn job_request_key_is_durable_and_rejects_reuse() {
     let definition = json!({"job_id":"documents","revision":1});
     let mut store = StateStore::open(&path).unwrap();
     store
-        .put_job_idempotent(&definition, None, "request")
+        .put_job_idempotent(
+            &definition,
+            None,
+            "request"
+        )
         .unwrap();
     drop(store);
     let mut store = StateStore::open(&path).unwrap();
@@ -249,7 +274,12 @@ fn rejects_invalid_publication_and_lists_recovery_in_pages() {
     for value in [&binding, &other] {
         store.bind_publication(value).unwrap();
         store
-            .advance_publication(&value["commit_key"], "prepared", "admitted", None)
+            .advance_publication(
+                &value["commit_key"],
+                "prepared",
+                "admitted",
+                None
+            )
             .unwrap();
     }
     let first = store.list_recoverable(

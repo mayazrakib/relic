@@ -25,7 +25,12 @@ fn admission_is_atomic_and_releases_every_counter() {
         ..Demand::default()
     };
     let reservation = pool
-        .reserve("job", Some("endpoint"), demand, &guard())
+        .reserve(
+            "job",
+            Some("endpoint"),
+            demand,
+            &guard()
+        )
         .unwrap();
     assert_eq!(
         pool.usage().unwrap().0,

@@ -44,10 +44,13 @@ fn sorts_encrypted_runs_and_removes_owned_files() {
     }
     let mut seen = Vec::new();
     sorter
-        .visit_sorted("capture_1", |item| {
+        .visit_sorted(
+            "capture_1",
+            |item| {
             seen.push(item.path[0].clone());
             Ok(())
-        })
+        }
+        )
         .unwrap();
     assert_eq!(
         seen,
@@ -213,10 +216,13 @@ fn sorts_hundreds_of_entries_through_bounded_compactions() {
     let expected = validator.finish().unwrap();
     let mut actual = Vec::new();
     let digest = sorter
-        .visit_sorted("capture_1", |item| {
+        .visit_sorted(
+            "capture_1",
+            |item| {
             actual.push(item.path[0].clone());
             Ok(())
-        })
+        }
+        )
         .unwrap();
     assert_eq!(
         actual,

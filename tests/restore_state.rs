@@ -44,7 +44,13 @@ fn prepare_source(store: &mut StateStore) {
         })
         .unwrap();
     store
-        .seal_manifest_artifact("manifest", &get_digest('b'), 100, &get_digest('c'), 5)
+        .seal_manifest_artifact(
+            "manifest",
+            &get_digest('b'),
+            100,
+            &get_digest('c'),
+            5
+        )
         .unwrap();
     store
         .prepare_payload_artifact(&PayloadArtifactBinding {
@@ -134,10 +140,16 @@ fn persists_reservations_and_guarded_transitions() {
         Err(StateError::IdempotencyConflict)
     ));
     store
-        .mark_restore_published("restore1", "unix:1:3")
+        .mark_restore_published(
+            "restore1",
+            "unix:1:3"
+        )
         .unwrap();
     store
-        .mark_restore_published("restore1", "unix:1:3")
+        .mark_restore_published(
+            "restore1",
+            "unix:1:3"
+        )
         .unwrap();
     assert!(matches!(
         store.prepare_restore(&other),
