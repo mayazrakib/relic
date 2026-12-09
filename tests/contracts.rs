@@ -211,7 +211,10 @@ fn authoring_example_and_rejections() {
         "jsonrpc": "2.0",
         "id": "request_1",
         "method": "validate_job",
-        "params": {"correlation_id": "correlation_1", "job": job.clone()}
+        "params": {
+            "correlation_id": "correlation_1",
+            "job": job.clone()
+        }
     });
     assert!(relic::contracts::validate_request(&request).is_ok());
     request["params"]["job"]["schema_version"] = json!(2);

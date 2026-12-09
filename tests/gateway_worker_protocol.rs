@@ -5,7 +5,16 @@ use std::io::Cursor;
 
 fn get_request() -> Value {
     json!({"protocol_version":1,"operation":"initialize","state_dir":"/state","target_dir":"/target",
-        "target_identity":{"device":1,"inode":2},"owner_identity":{"device":1,"inode":3},"scratch_identity":{"device":1,"inode":4},
+        "target_identity":{
+            "device": 1,
+            "inode": 2
+        },"owner_identity":{
+            "device": 1,
+            "inode": 3
+        },"scratch_identity":{
+            "device": 1,
+            "inode": 4
+        },
         "resource_id":"resource","receiver_epoch":1,"fence_generation":1,"admission_id":null,"execution_ordinal":null,
         "source_repository_dir":null,"source_password":null,"source_key_ref":null,"target_password":"test-only-password","target_key_ref":"target_key",
         "repository_max_bytes":1048576,"memory_max_bytes":33554432,"timeout_seconds":10})

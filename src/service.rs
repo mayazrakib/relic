@@ -202,7 +202,10 @@ mod unix {
             json!({
                 "jsonrpc": "2.0",
                 "id": id,
-                "error": {"code": -32001, "message": message}
+                "error": {
+                    "code": -32001,
+                    "message": message
+                }
             });
         if let Some(correlation) = correlation {
             result["error"]["data"] = json!({
@@ -234,7 +237,10 @@ mod unix {
             return json!({
                 "jsonrpc": "2.0",
                 "id": null,
-                "error": {"code":-32600,"message":"Invalid request."}
+                "error": {
+                    "code": -32600,
+                    "message": "Invalid request."
+                }
             });
         }
         let id = request["id"].clone();
@@ -256,7 +262,13 @@ mod unix {
                     "ready": false,
                     "quorum": "not_applicable",
                     "correlation_id": correlation,
-                    "protection": {"state": "unconfigured", "unknown_count": "0", "breached_count": "0", "at_risk_count": "0", "unprotected_count": "0"}
+                    "protection": {
+                        "state": "unconfigured",
+                        "unknown_count": "0",
+                        "breached_count": "0",
+                        "at_risk_count": "0",
+                        "unprotected_count": "0"
+                    }
                 })
             );
         }
@@ -265,7 +277,10 @@ mod unix {
             let errors = if is_valid {
                 json!([])
             } else {
-                json!([{"path": "", "code": "INVALID_CONFIGURATION"}])
+                json!([{
+                    "path": "",
+                    "code": "INVALID_CONFIGURATION"
+                }])
             };
 
             return success(

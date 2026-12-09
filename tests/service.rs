@@ -29,8 +29,14 @@ fn get_job() -> Value {
         "name": "Example",
         "scope": "local",
         "method": "archive",
-        "sources": [{"source_id": "source_1", "endpoint": "source"}],
-        "destinations": [{"destination_id": "destination_1", "endpoint": "destination"}]
+        "sources": [{
+            "source_id": "source_1",
+            "endpoint": "source"
+        }],
+        "destinations": [{
+            "destination_id": "destination_1",
+            "endpoint": "destination"
+        }]
     })
 }
 

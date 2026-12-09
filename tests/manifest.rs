@@ -62,8 +62,16 @@ fn rejects_unsafe_duplicate_unsorted_and_invalid_records() {
 fn rejects_unsorted_metadata_and_count_mismatch() {
     let mut invalid = entry();
     invalid.metadata = serde_json::from_value(json!([
-        {"namespace":"z", "name":"key", "value_base64url":""},
-        {"namespace":"a", "name":"key", "value_base64url":""}
+        {
+            "namespace": "z",
+            "name": "key",
+            "value_base64url": ""
+        },
+        {
+            "namespace": "a",
+            "name": "key",
+            "value_base64url": ""
+        }
     ]))
     .unwrap();
     assert!(

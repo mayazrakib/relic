@@ -10,8 +10,15 @@ fn get_minimal_job() -> Value {
         "revision": 1,
         "name": "Example",
         "scope": "local",
-        "sources": [{"source_id": "documents", "endpoint": "documents_source"}],
-        "destinations": [{"destination_id": "remote_archive", "endpoint": "object_archive", "repository_id": "repo_1"}]
+        "sources": [{
+            "source_id": "documents",
+            "endpoint": "documents_source"
+        }],
+        "destinations": [{
+            "destination_id": "remote_archive",
+            "endpoint": "object_archive",
+            "repository_id": "repo_1"
+        }]
     })
 }
 
