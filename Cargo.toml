@@ -57,7 +57,7 @@ tokio = { version = "=1.54.1", features = [
     "time"
 ] }
 toml = "=0.9.8"
-uuid = { version = "=1.29.2", features = [
+uuid = { version = "=1.29.3", features = [
     "v7",
     "serde"
 ] }
