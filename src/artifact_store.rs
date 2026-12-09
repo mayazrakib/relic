@@ -220,7 +220,10 @@ mod unix {
             && value.as_bytes()[0].is_ascii_alphanumeric()
             && value
                 .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(
+                    byte,
+                    b'.' | b'_' | b'-'
+                ))
     }
 
     fn check_limits(limits: SpoolLimits) -> Result<

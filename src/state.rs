@@ -1802,7 +1802,10 @@ impl StateStore {
             )
             .optional()?;
         let (state, existing) = prior.ok_or(StateError::EffectConflict)?;
-        if !matches!(state.as_str(), "verified" | "published") {
+        if !matches!(
+            state.as_str(),
+            "verified" | "published"
+        ) {
             return Err(StateError::EffectConflict);
         }
         if existing.as_deref() != Some(identity) {
@@ -2509,7 +2512,10 @@ impl StateStore {
         NativeRunRecord,
         StateError
     > {
-        if !valid_archive_id(run_id) || !matches!(operation, "create" | "verify") {
+        if !valid_archive_id(run_id) || !matches!(
+            operation,
+            "create" | "verify"
+        ) {
             return Err(StateError::InvalidInput);
         }
         let transaction = self
@@ -2528,7 +2534,10 @@ impl StateStore {
                 [run_id]
             )?;
         } else {
-            if !matches!(prior.effect_state.as_str(), "unknown" | "verified")
+            if !matches!(
+                prior.effect_state.as_str(),
+                "unknown" | "verified"
+            )
                 || prior.verification_failures >= 3
             {
                 return Err(StateError::EffectConflict);
@@ -3453,7 +3462,10 @@ fn is_identifier(value: &Value) -> bool {
                 .next()
                 .is_some_and(|byte| byte.is_ascii_alphanumeric())
             && bytes.all(|byte| {
-                byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-')
+                byte.is_ascii_alphanumeric() || matches!(
+                    byte,
+                    b'.' | b'_' | b':' | b'-'
+                )
             })
     })
 }
@@ -3501,7 +3513,10 @@ pub(crate) fn valid_identifier_text(text: &str) -> bool {
             .next()
             .is_some_and(|byte| byte.is_ascii_alphanumeric())
         && bytes
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-'))
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(
+                byte,
+                b'.' | b'_' | b':' | b'-'
+            ))
 }
 
 fn valid_digest_text(text: &str) -> bool {
@@ -3595,7 +3610,10 @@ fn valid_archive_id(value: &str) -> bool {
         && value.len() <= 64
         && value
             .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(
+                byte,
+                b'_' | b'-'
+            ))
 }
 
 fn parse_archive_counter(value: &str) -> Result<
@@ -3700,7 +3718,10 @@ fn validate_staging_quota(binding: &StagingQuotaBinding) -> Result<
         || binding.max_bytes == 0
         || binding.max_bytes > i64::MAX as u64
         || (binding.object_kind == "gateway_scratch" && binding.max_bytes != 8 * 1024 * 1024)
-        || (matches!(binding.object_kind.as_str(), "archive_stage" | "native_run")
+        || (matches!(
+            binding.object_kind.as_str(),
+            "archive_stage" | "native_run"
+        )
             && !valid_archive_id(&binding.object_id))
     {
         return Err(StateError::InvalidInput);

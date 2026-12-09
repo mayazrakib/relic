@@ -124,7 +124,10 @@ fn has_timestamp_shape(
         && bytes[19] == b'.'
         && (!is_utc || bytes[29] == b'Z')
         && bytes.iter().enumerate().all(|(index, byte)| {
-            matches!(index, 4 | 7 | 10 | 13 | 16 | 19 | 29) || byte.is_ascii_digit()
+            matches!(
+                index,
+                4 | 7 | 10 | 13 | 16 | 19 | 29
+            ) || byte.is_ascii_digit()
         })
 }
 

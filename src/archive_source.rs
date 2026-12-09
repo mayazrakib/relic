@@ -116,7 +116,10 @@ fn is_portable(value: &str) -> bool {
         || value.ends_with('.')
         || !value
             .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.'))
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(
+                byte,
+                b'_' | b'-' | b'.'
+            ))
     {
         return false;
     }
@@ -195,7 +198,10 @@ pub(crate) fn validate_entry(
 
     if entry.path.len() > MAX_DEPTH
         || !entry.metadata.is_empty()
-        || !matches!(entry.kind.as_str(), "file" | "directory")
+        || !matches!(
+            entry.kind.as_str(),
+            "file" | "directory"
+        )
     {
         return Err(ArchiveSourceError::INVALID);
     }

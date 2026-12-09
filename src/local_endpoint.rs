@@ -352,7 +352,10 @@ mod unix {
             .iter()
             .find(|mount| mount.id == id)
             .ok_or(EndpointError::AMBIGUOUS_SCOPE)?;
-        if !matches!(selected.fs_type.as_str(), "ext4" | "btrfs" | "xfs")
+        if !matches!(
+            selected.fs_type.as_str(),
+            "ext4" | "btrfs" | "xfs"
+        )
             || libc::major(device) != selected.major
             || libc::minor(device) != selected.minor
         {
@@ -602,7 +605,10 @@ mod unix {
         if value.mount_id == 0
             || value.inode == 0
             || value.mount_namespace_inode == 0
-            || !matches!(value.fs_type.as_str(), "ext4" | "btrfs" | "xfs")
+            || !matches!(
+                value.fs_type.as_str(),
+                "ext4" | "btrfs" | "xfs"
+            )
             || value.ancestor_identities.is_empty()
             || value.ancestor_identities.len() > MAX_DEPTH + 1
             || value.origin_components_base64url.len() > MAX_DEPTH * 2

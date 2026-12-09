@@ -205,7 +205,10 @@ mod linux {
             || path.as_os_str().len() > 4096
             || path
                 .components()
-                .any(|part| !matches!(part, Component::RootDir | Component::Normal(_)))
+                .any(|part| !matches!(
+                    part,
+                    Component::RootDir | Component::Normal(_)
+                ))
         {
             return Err(Error::INVALID);
         }
@@ -1445,7 +1448,10 @@ mod linux {
                     layout.containment.as_ref().ok_or(Error::STATE)?
                 )
                 .map_err(|_| Error::ENVELOPE)?;
-            } else if !matches!(layout.effect_state.as_str(), "initializing" | "unknown") {
+            } else if !matches!(
+                layout.effect_state.as_str(),
+                "initializing" | "unknown"
+            ) {
                 return Err(Error::STATE);
             }
         } else if layout.effect_state != "initialized" {
@@ -1453,7 +1459,10 @@ mod linux {
         }
         match request.operation {
             Operation::INITIALIZE | Operation::INSPECT_INITIALIZATION => {
-                if !matches!(resource.effect_state.as_str(), "prepared" | "blocked")
+                if !matches!(
+                    resource.effect_state.as_str(),
+                    "prepared" | "blocked"
+                )
                     || resource.repository_id.is_some()
                     || request.admission_id.is_some()
                     || request.execution_ordinal.is_some()
@@ -1462,7 +1471,10 @@ mod linux {
                 }
             }
             Operation::COPY | Operation::VERIFY => {
-                if !matches!(resource.effect_state.as_str(), "ready" | "blocked") {
+                if !matches!(
+                    resource.effect_state.as_str(),
+                    "ready" | "blocked"
+                ) {
                     return Err(Error::STATE);
                 }
                 let id = request.admission_id.as_deref().ok_or(Error::INVALID)?;
@@ -1518,7 +1530,10 @@ mod linux {
                 }
             }
         }
-        if matches!(request.operation, Operation::COPY | Operation::VERIFY) {
+        if matches!(
+            request.operation,
+            Operation::COPY | Operation::VERIFY
+        ) {
             return execute_transfer(
                 request,
                 &state,

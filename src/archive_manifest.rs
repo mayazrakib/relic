@@ -197,7 +197,10 @@ fn validate_request(
 
     for (source_id, encoding) in projection.source_encodings {
         if !valid_identifier_text(source_id)
-            || !matches!(encoding.as_str(), "unix_bytes" | "windows_utf16le")
+            || !matches!(
+                encoding.as_str(),
+                "unix_bytes" | "windows_utf16le"
+            )
         {
             return Err(ArchiveManifestError::INVALID);
         }

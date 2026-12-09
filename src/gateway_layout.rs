@@ -553,7 +553,10 @@ impl StateStore {
             || record.containment.is_some()
             || record.initialization_epoch != Some(epoch)
             || record.initialization_fence != Some(fence)
-            || !matches!(record.effect_state.as_str(), "initializing" | "unknown")
+            || !matches!(
+                record.effect_state.as_str(),
+                "initializing" | "unknown"
+            )
         {
             return Err(StateError::EffectConflict);
         }
@@ -594,7 +597,10 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
-        if !matches!(resource.state.as_str(), "prepared" | "blocked")
+        if !matches!(
+            resource.state.as_str(),
+            "prepared" | "blocked"
+        )
             || record.initialization_epoch != Some(epoch)
             || record.initialization_fence != Some(fence)
         {
@@ -707,7 +713,10 @@ impl StateStore {
             return Err(StateError::EffectConflict);
         }
         if record.effect_state == "initialized" {
-            if !matches!(resource.state.as_str(), "ready" | "blocked")
+            if !matches!(
+                resource.state.as_str(),
+                "ready" | "blocked"
+            )
                 || resource.repository_id.as_deref() != Some(repository_id)
             {
                 return Err(StateError::IdempotencyConflict);
@@ -722,9 +731,15 @@ impl StateStore {
 
             return Ok(record);
         }
-        if !matches!(resource.state.as_str(), "prepared" | "blocked")
+        if !matches!(
+            resource.state.as_str(),
+            "prepared" | "blocked"
+        )
             || resource.repository_id.is_some()
-            || !matches!(record.effect_state.as_str(), "initializing" | "unknown")
+            || !matches!(
+                record.effect_state.as_str(),
+                "initializing" | "unknown"
+            )
         {
             return Err(StateError::EffectConflict);
         }

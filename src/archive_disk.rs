@@ -166,7 +166,10 @@ fn is_id(value: &str) -> bool {
         && value.len() <= 64
         && value
             .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(
+                byte,
+                b'_' | b'-'
+            ))
 }
 
 fn get_file_name(

@@ -138,7 +138,10 @@ impl DestinationRun {
         DomainError
     > {
         use DestinationState::*;
-        if !matches!(target, WAITING | PAUSED | RECOVERING)
+        if !matches!(
+            target,
+            WAITING | PAUSED | RECOVERING
+        )
             || !matches!(
                 self.state,
                 PENDING | PREPARING | TRANSFERRING | VERIFYING | COMMITTING | POST_VERIFYING

@@ -170,7 +170,10 @@ mod linux {
         if !path.is_absolute()
             || path
                 .components()
-                .any(|part| !matches!(part, Component::RootDir | Component::Normal(_)))
+                .any(|part| !matches!(
+                    part,
+                    Component::RootDir | Component::Normal(_)
+                ))
         {
             return Err(WorkerError::UNSUPPORTED);
         }
@@ -265,7 +268,10 @@ mod linux {
         let path = Path::new("/").join(relative);
         if path
             .components()
-            .any(|part| !matches!(part, Component::RootDir | Component::Normal(_)))
+            .any(|part| !matches!(
+                part,
+                Component::RootDir | Component::Normal(_)
+            ))
         {
             return Err(WorkerError::UNSUPPORTED);
         }
@@ -294,7 +300,10 @@ mod linux {
             if !path.is_absolute()
                 || path
                     .components()
-                    .any(|part| !matches!(part, Component::RootDir | Component::Normal(_)))
+                    .any(|part| !matches!(
+                        part,
+                        Component::RootDir | Component::Normal(_)
+                    ))
                 || path.to_str().is_none_or(|text| text.len() > 4096)
             {
                 return Err(WorkerError::UNSUPPORTED);
@@ -972,10 +981,16 @@ mod linux {
 
     impl Drop for WorkerGroup {
         fn drop(&mut self) {
-            if !matches!(self.is_populated(), Ok(false)) {
+            if !matches!(
+                self.is_populated(),
+                Ok(false)
+            ) {
                 self.kill();
             }
-            if matches!(self.is_populated(), Ok(false)) {
+            if matches!(
+                self.is_populated(),
+                Ok(false)
+            ) {
                 let pinned = self.directory.metadata();
                 let slot = fs::symlink_metadata(&self.path);
                 if let (Ok(pinned), Ok(slot)) = (pinned, slot)
@@ -1176,7 +1191,10 @@ mod linux {
     impl PendingWorker {
         pub fn has_ended(&mut self) -> bool {
             self.child.try_wait().ok().flatten().is_some()
-                && matches!(self.group.is_populated(), Ok(false))
+                && matches!(
+                    self.group.is_populated(),
+                    Ok(false)
+                )
         }
 
         pub fn try_reap(&mut self) -> bool {
@@ -1208,7 +1226,10 @@ mod linux {
         let deadline = Instant::now() + REAP_TIMEOUT;
         while Instant::now() < deadline {
             let is_reaped = child.try_wait().ok().flatten().is_some();
-            if is_reaped && matches!(group.is_populated(), Ok(false)) {
+            if is_reaped && matches!(
+                group.is_populated(),
+                Ok(false)
+            ) {
                 let mut error = group.get_stop(reason);
                 if let WorkerError::OUTCOME_UNKNOWN(stop) = &mut error {
                     stop.exit_code = child
@@ -1502,7 +1523,10 @@ mod linux {
                             WorkerStopReason::PROCESS_FAILURE
                         ));
                     }
-                    if !matches!(group.is_populated(), Ok(false)) {
+                    if !matches!(
+                        group.is_populated(),
+                        Ok(false)
+                    ) {
                         return Err(stop_worker(
                             child,
                             group,

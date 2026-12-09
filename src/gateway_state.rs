@@ -411,7 +411,10 @@ impl StateStore {
         )?;
         if new_epoch < epoch
             || new_fence <= fence
-            || !matches!(old.effect_state.as_str(), "ready" | "blocked")
+            || !matches!(
+                old.effect_state.as_str(),
+                "ready" | "blocked"
+            )
             || old.repository_id.is_none()
         {
             return Err(StateError::EffectConflict);
@@ -871,7 +874,10 @@ impl StateStore {
         )?;
         if execution.receiver_epoch != epoch
             || execution.fence_generation != fence
-            || !matches!(resource.effect_state.as_str(), "ready" | "blocked")
+            || !matches!(
+                resource.effect_state.as_str(),
+                "ready" | "blocked"
+            )
             || !matches!(
                 execution.effect_state.as_str(),
                 "unknown" | "published_unverified"
@@ -933,7 +939,10 @@ impl StateStore {
         )?;
         if execution.receiver_epoch != epoch
             || execution.fence_generation != fence
-            || !matches!(resource.effect_state.as_str(), "ready" | "blocked")
+            || !matches!(
+                resource.effect_state.as_str(),
+                "ready" | "blocked"
+            )
             || !matches!(
                 execution.effect_state.as_str(),
                 "unknown" | "published_unverified"

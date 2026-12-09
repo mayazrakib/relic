@@ -598,7 +598,10 @@ impl NativeRunStore {
         let mut count = 0;
         for item in &mut names {
             let name = item.map_err(|_| NativeRunError::STORAGE)?.file_name();
-            if !matches!(name.to_str(), Some("owner.lock" | "repository" | "scratch")) {
+            if !matches!(
+                name.to_str(),
+                Some("owner.lock" | "repository" | "scratch")
+            ) {
                 return Err(NativeRunError::STORAGE);
             }
             count += 1;
@@ -931,7 +934,10 @@ impl NativeRunStore {
         ) {
             return Err(NativeRunError::RECONCILIATION_REQUIRED);
         }
-        if matches!(record.effect_state.as_str(), "running" | "unknown")
+        if matches!(
+            record.effect_state.as_str(),
+            "running" | "unknown"
+        )
             && (record.scope_protocol != 1 || record.operation_token.is_none())
         {
             return Err(NativeRunError::RECONCILIATION_REQUIRED);

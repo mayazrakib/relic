@@ -412,7 +412,10 @@ impl LocalGatewayStore {
         }
         // SAFETY: successful fstatfs initialized the output.
         let filesystem = unsafe { filesystem.assume_init() };
-        if !matches!(filesystem.f_type, 0xef53 | 0x9123683e | 0x58465342) {
+        if !matches!(
+            filesystem.f_type,
+            0xef53 | 0x9123683e | 0x58465342
+        ) {
             // Recorded local process quiescence does not establish exclusion of remote filesystem requests.
             return Err(GatewayStoreError::STORAGE);
         }
@@ -950,7 +953,10 @@ impl LocalGatewayStore {
         }
         if layout.effect_state != "unknown"
             || layout.initialization_attempts != 1
-            || !matches!(resource.effect_state.as_str(), "prepared" | "blocked")
+            || !matches!(
+                resource.effect_state.as_str(),
+                "prepared" | "blocked"
+            )
         {
             return Err(GatewayStoreError::RECONCILIATION_REQUIRED);
         }

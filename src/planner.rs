@@ -136,7 +136,10 @@ fn is_id(value: &str) -> bool {
             .next()
             .is_some_and(|byte| byte.is_ascii_alphanumeric())
         && bytes
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-'))
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(
+                byte,
+                b'.' | b'_' | b':' | b'-'
+            ))
 }
 
 fn is_scope_valid(scope: &ScopeEvidence) -> bool {

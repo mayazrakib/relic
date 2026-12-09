@@ -194,7 +194,10 @@ mod linux {
             || path.as_os_str().len() > 4096
             || path
                 .components()
-                .any(|part| !matches!(part, Component::RootDir | Component::Normal(_)))
+                .any(|part| !matches!(
+                    part,
+                    Component::RootDir | Component::Normal(_)
+                ))
         {
             return Err(WorkerProtocolError::INVALID);
         }

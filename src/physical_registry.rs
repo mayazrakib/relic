@@ -59,7 +59,10 @@ impl PhysicalRootKind {
         }
     }
     fn is_read_only(self) -> bool {
-        matches!(self, Self::EXECUTABLE | Self::SOURCE)
+        matches!(
+            self,
+            Self::EXECUTABLE | Self::SOURCE
+        )
     }
 }
 pub struct PhysicalRootClaim<'a> {

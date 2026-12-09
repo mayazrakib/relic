@@ -120,7 +120,10 @@ fn is_identifier(value: &str) -> bool {
             .next()
             .is_some_and(|byte| byte.is_ascii_alphanumeric())
         && bytes
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-'))
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(
+                byte,
+                b'.' | b'_' | b':' | b'-'
+            ))
 }
 
 fn parse_count(value: &str) -> Result<
@@ -196,7 +199,10 @@ fn get_path_key(entry: &ManifestEntry) -> Result<
                         .iter()
                         .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
                         .collect();
-                    !units.iter().any(|unit| matches!(*unit, 0 | 47 | 92))
+                    !units.iter().any(|unit| matches!(
+                        *unit,
+                        0 | 47 | 92
+                    ))
                         && units != [46]
                         && units != [46, 46]
                 }

@@ -136,7 +136,10 @@ mod unix {
             && value.as_bytes()[0].is_ascii_alphanumeric()
             && value
                 .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(
+                    byte,
+                    b'.' | b'_' | b'-'
+                ))
     }
 
     fn get_identity(file: &File) -> Result<
@@ -349,7 +352,10 @@ mod unix {
             || source_id.len() > 128
             || !source_id.as_bytes()[0].is_ascii_alphanumeric()
             || !source_id.bytes().all(|byte| {
-                byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-')
+                byte.is_ascii_alphanumeric() || matches!(
+                    byte,
+                    b'.' | b'_' | b':' | b'-'
+                )
             })
             || path.len() > limits.max_depth
         {
@@ -1214,7 +1220,10 @@ mod unix {
                 )?;
 
                 if get_identity(&final_tree)? != identity
-                    || !matches!(record.effect_state.as_str(), "verified" | "published")
+                    || !matches!(
+                        record.effect_state.as_str(),
+                        "verified" | "published"
+                    )
                 {
                     return Err(RestoreStoreError::CONFLICT);
                 }

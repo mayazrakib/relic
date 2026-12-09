@@ -212,7 +212,10 @@ fn check_entry(
     if entry.path.len() > max_depth
         || entry.path_encoding != "unix_bytes"
         || !entry.metadata.is_empty()
-        || !matches!(entry.kind.as_str(), "file" | "directory")
+        || !matches!(
+            entry.kind.as_str(),
+            "file" | "directory"
+        )
     {
         return Err(PayloadError::INVALID);
     }
