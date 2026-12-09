@@ -241,7 +241,17 @@ fn check_journal(
 
     let is_match: bool = if binding.operation_kind == "initialization" {
         tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM gateway_resources r JOIN gateway_layouts l USING(resource_id) WHERE r.resource_id=?1 AND r.storage_identity=?2 AND r.receiver_epoch=?3 AND r.fence_generation=?4 AND l.initialization_epoch=?3 AND l.initialization_fence=?4 AND l.initialization_attempts=1 AND ((?5=0 AND l.effect_state='initializing') OR (?5=1 AND l.effect_state='initialized') OR (?5=2 AND l.effect_state IN ('initializing','unknown'))))",
+            "SELECT EXISTS(SELECT 1
+                FROM gateway_resources r
+                JOIN gateway_layouts l USING(resource_id)
+                WHERE r.resource_id=?1
+                AND r.storage_identity=?2
+                AND r.receiver_epoch=?3
+                AND r.fence_generation=?4
+                AND l.initialization_epoch=?3
+                AND l.initialization_fence=?4
+                AND l.initialization_attempts=1
+                AND ((?5=0 AND l.effect_state='initializing') OR (?5=1 AND l.effect_state='initialized') OR (?5=2 AND l.effect_state IN ('initializing','unknown'))))",
             params![
                 binding.resource_id,
                 binding.storage_identity,
@@ -253,7 +263,20 @@ fn check_journal(
         )?
     } else {
         tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM gateway_resources r JOIN gateway_executions e USING(resource_id) JOIN gateway_admissions a USING(admission_id) WHERE r.resource_id=?1 AND r.storage_identity=?2 AND r.receiver_epoch=?3 AND r.fence_generation=?4 AND e.receiver_epoch=?3 AND e.fence_generation=?4 AND e.admission_id=?5 AND e.ordinal=?6 AND a.resource_id=r.resource_id AND ((?7=0 AND e.effect_state='active') OR (?7=1 AND e.effect_state IN ('verified','proven_unpublished')) OR (?7=2 AND e.effect_state IN ('active','unknown','published_unverified'))))",
+            "SELECT EXISTS(SELECT 1
+                FROM gateway_resources r
+                JOIN gateway_executions e USING(resource_id)
+                JOIN gateway_admissions a USING(admission_id)
+                WHERE r.resource_id=?1
+                AND r.storage_identity=?2
+                AND r.receiver_epoch=?3
+                AND r.fence_generation=?4
+                AND e.receiver_epoch=?3
+                AND e.fence_generation=?4
+                AND e.admission_id=?5
+                AND e.ordinal=?6
+                AND a.resource_id=r.resource_id
+                AND ((?7=0 AND e.effect_state='active') OR (?7=1 AND e.effect_state IN ('verified','proven_unpublished')) OR (?7=2 AND e.effect_state IN ('active','unknown','published_unverified'))))",
             params![
                 binding.resource_id,
                 binding.storage_identity,
@@ -452,13 +475,41 @@ impl StateStore {
         }
 
         let is_init_missing: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM gateway_layouts l JOIN gateway_resources r USING(resource_id) WHERE l.effect_state IN ('initializing','unknown') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='initialization' AND g.operation_id=l.resource_id AND g.ordinal=0 AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=l.initialization_epoch AND g.fence_generation=l.initialization_fence AND g.effect_state='held'))",
+            "SELECT EXISTS(SELECT 1
+                FROM gateway_layouts l
+                JOIN gateway_resources r USING(resource_id)
+                WHERE l.effect_state IN ('initializing','unknown')
+                AND NOT EXISTS(
+                    SELECT 1 FROM destination_growth g
+                    WHERE g.operation_kind='initialization'
+                      AND g.operation_id=l.resource_id
+                      AND g.ordinal=0
+                      AND g.resource_id=r.resource_id
+                      AND g.storage_identity=r.storage_identity
+                      AND g.receiver_epoch=l.initialization_epoch
+                      AND g.fence_generation=l.initialization_fence
+                      AND g.effect_state='held'
+                ))",
             [],
             |row| row.get(0)
         )?;
 
         let is_copy_missing: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM gateway_executions e JOIN gateway_resources r USING(resource_id) WHERE e.effect_state IN ('active','unknown','published_unverified') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='copy' AND g.operation_id=e.admission_id AND g.ordinal=e.ordinal AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=e.receiver_epoch AND g.fence_generation=e.fence_generation AND g.effect_state='held'))",
+            "SELECT EXISTS(SELECT 1
+                FROM gateway_executions e
+                JOIN gateway_resources r USING(resource_id)
+                WHERE e.effect_state IN ('active','unknown','published_unverified')
+                AND NOT EXISTS(
+                    SELECT 1 FROM destination_growth g
+                    WHERE g.operation_kind='copy'
+                      AND g.operation_id=e.admission_id
+                      AND g.ordinal=e.ordinal
+                      AND g.resource_id=r.resource_id
+                      AND g.storage_identity=r.storage_identity
+                      AND g.receiver_epoch=e.receiver_epoch
+                      AND g.fence_generation=e.fence_generation
+                      AND g.effect_state='held'
+                ))",
             [],
             |row| row.get(0)
         )?;
