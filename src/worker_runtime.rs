@@ -1410,7 +1410,10 @@ mod linux {
         let mut error = group.get_stop(WorkerStopReason::UNREAPED);
 
         if let WorkerError::OUTCOME_UNKNOWN(stop) = &mut error {
-            stop.recovery = Some(Box::new(PendingWorker { child, group }));
+            stop.recovery = Some(Box::new(PendingWorker {
+                child,
+                group
+            }));
         }
 
         error

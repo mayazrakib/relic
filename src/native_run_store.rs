@@ -161,7 +161,10 @@ fn get_worker_identity(text: &str) -> Result<
         return Err(NativeRunError::STORAGE);
     }
 
-    Ok(WorkerDirectoryIdentity { device, inode })
+    Ok(WorkerDirectoryIdentity {
+        device,
+        inode
+    })
 }
 
 fn get_name(text: &str) -> Result<

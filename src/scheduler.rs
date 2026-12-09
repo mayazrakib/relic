@@ -490,7 +490,10 @@ pub fn select_catch_up(
         }
     }
 
-    Ok(CatchUpResult { selected, dropped })
+    Ok(CatchUpResult {
+        selected,
+        dropped
+    })
 }
 
 #[allow(non_camel_case_types)]

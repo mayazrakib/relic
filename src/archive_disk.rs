@@ -1723,7 +1723,10 @@ fn build_source(
             None
         };
 
-        items.push(DiskItem { path, file });
+        items.push(DiskItem {
+            path,
+            file
+        });
     }
 
     lease.check()?;

@@ -950,7 +950,10 @@ pub(crate) fn verify_payload_with_visitor<
         key,
         limits,
         guard,
-        &mut ManifestVisitor { sorter, visitor }
+        &mut ManifestVisitor {
+            sorter,
+            visitor
+        }
     )?;
 
     if summary.entry_count != expected.entry_count {

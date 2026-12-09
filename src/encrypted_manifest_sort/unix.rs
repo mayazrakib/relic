@@ -261,7 +261,10 @@ impl EncryptedManifestSort {
             self.flush_run()?;
         }
 
-        self.rows.push(Row { key, frame });
+        self.rows.push(Row {
+            key,
+            frame
+        });
         self.row_bytes += row_bytes;
         self.entry_count += 1;
 
@@ -866,7 +869,10 @@ fn read_row<R: Read>(
 
     let key = Zeroizing::new(get_sort_key(&entry)?);
 
-    Ok(Some(Row { key, frame }))
+    Ok(Some(Row {
+        key,
+        frame
+    }))
 }
 
 fn get_sort_key(entry: &ManifestEntry) -> Result<

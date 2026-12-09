@@ -143,7 +143,10 @@ fn get_worker_identity(text: &str) -> Result<
         return Err(GatewayStoreError::STORAGE);
     }
 
-    Ok(WorkerDirectoryIdentity { device, inode })
+    Ok(WorkerDirectoryIdentity {
+        device,
+        inode
+    })
 }
 
 fn open_directory(
