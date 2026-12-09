@@ -90,7 +90,10 @@ fn make_request(
 
 async fn execute(arguments: Arguments) -> Result<
     Value,
-    (&'static str, i32)
+    (
+        &'static str,
+        i32
+    )
 > {
     if let Operation::Job {
         command: JobOperation::Validate { path }

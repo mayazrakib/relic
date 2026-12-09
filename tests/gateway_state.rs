@@ -537,7 +537,10 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
             "admission_id",
             json!("other_admission")
         ),
-        ("policy_digest", json!(get_digest('f')))
+        (
+            "policy_digest",
+            json!(get_digest('f'))
+        )
     ] {
         let mut changed = receipt.clone();
         changed[field] = value;
