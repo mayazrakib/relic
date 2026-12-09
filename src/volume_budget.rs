@@ -333,7 +333,7 @@ impl StateStore {
             "
                 SELECT inventory_complete
                 FROM destination_growth_metadata
-                WHERE singleton=1
+                WHERE singleton = 1
             ",
             [],
             |row| row.get(0)
@@ -384,7 +384,7 @@ impl StateStore {
             "
                 SELECT inventory_complete
                 FROM destination_growth_metadata
-                WHERE singleton=1
+                WHERE singleton = 1
             ",
             [],
             |row| row.get(0)
@@ -486,7 +486,7 @@ impl StateStore {
             "
                 SELECT inventory_complete
                 FROM staging_quota_metadata
-                WHERE singleton=1
+                WHERE singleton = 1
             ",
             [],
             |row| row.get(0)
@@ -515,7 +515,7 @@ impl StateStore {
                         operation_id,
                         ordinal
                     FROM destination_growth
-                    ORDER BY operation_kind,operation_id,ordinal
+                    ORDER BY operation_kind, operation_id, ordinal
                 "
             )?;
             let mut rows = statement.query([])?;
@@ -612,7 +612,7 @@ pub(crate) fn reserve_growth_in_transaction(
         "
             SELECT inventory_complete
             FROM destination_growth_metadata
-            WHERE singleton=1
+            WHERE singleton = 1
         ",
         [],
         |row| row.get(0)
@@ -622,7 +622,7 @@ pub(crate) fn reserve_growth_in_transaction(
         "
             SELECT inventory_complete
             FROM staging_quota_metadata
-            WHERE singleton=1
+            WHERE singleton = 1
         ",
         [],
         |row| row.get(0)

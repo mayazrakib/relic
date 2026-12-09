@@ -4424,7 +4424,7 @@ impl StateStore {
                 "
                     SELECT inventory_complete
                     FROM destination_growth_metadata
-                    WHERE singleton=1
+                    WHERE singleton = 1
                 ",
                 [],
                 |row| row.get(0)

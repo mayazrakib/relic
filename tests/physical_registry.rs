@@ -202,7 +202,7 @@ fn read_only_checks_require_registration_and_preserve_registry() {
     ) = db
         .query_row(
             "
-                SELECT generation,(SELECT count(*) FROM physical_roots)
+                SELECT generation, (SELECT count(*) FROM physical_roots)
                 FROM physical_registry_meta
             ",
             [],
@@ -234,7 +234,7 @@ fn read_only_checks_require_registration_and_preserve_registry() {
     ) = db
         .query_row(
             "
-                SELECT generation,(SELECT count(*) FROM physical_roots)
+                SELECT generation, (SELECT count(*) FROM physical_roots)
                 FROM physical_registry_meta
             ",
             [],

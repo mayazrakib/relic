@@ -522,7 +522,7 @@ fn get_stored_coordinator(connection: &Connection) -> Result<
             "
                 SELECT coordinator_identity
                 FROM physical_registry_meta
-                WHERE singleton=1
+                WHERE singleton = 1
             ",
             [],
             |row| row.get(0)
@@ -579,7 +579,7 @@ fn read_meta(connection: &Connection) -> Result<
                 inventory_complete,
                 coordinator_identity
             FROM physical_registry_meta
-            WHERE singleton=1
+            WHERE singleton = 1
         ",
         [],
         |row| Ok((

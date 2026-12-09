@@ -147,7 +147,7 @@ fn read_resource(
                 effect_state,
                 repository_id
             FROM gateway_resources
-            WHERE resource_id=?1
+            WHERE resource_id = ?1
         ",
         [id],
         |row| Ok((
@@ -192,7 +192,7 @@ fn read_admission(
                 request_type,
                 admission_decision
             FROM gateway_admissions
-            WHERE admission_id=?1
+            WHERE admission_id = ?1
         ",
         [id],
         |row| Ok((
@@ -555,7 +555,7 @@ impl StateStore {
                 SELECT EXISTS(
                     SELECT 1
                     FROM gateway_executions
-                    WHERE resource_id=?1 AND effect_state IN ('active', 'unknown', 'published_unverified')
+                    WHERE resource_id = ?1 AND effect_state IN ('active', 'unknown', 'published_unverified')
                 )
             ",
             [id],
@@ -698,7 +698,7 @@ impl StateStore {
                     admission_id,
                     binding
                 FROM gateway_admissions
-                WHERE admission_id=?1 OR commit_key=?2
+                WHERE admission_id = ?1 OR commit_key = ?2
             ",
             params![
                 binding.admission_id,
@@ -730,7 +730,7 @@ impl StateStore {
                 SELECT EXISTS(
                     SELECT 1
                     FROM gateway_executions
-                    WHERE resource_id=?1 AND effect_state IN ('active', 'unknown', 'published_unverified')
+                    WHERE resource_id = ?1 AND effect_state IN ('active', 'unknown', 'published_unverified')
                 )
             ",
             [&binding.resource_id],
@@ -752,7 +752,7 @@ impl StateStore {
                     binding,
                     effect_state
                 FROM publication_intents
-                WHERE commit_key=?1
+                WHERE commit_key = ?1
             ",
             [&key],
             |row| Ok((
@@ -797,7 +797,7 @@ impl StateStore {
                     manifest_digest,
                     native_snapshot_id
                 FROM native_runs
-                WHERE run_id=?1
+                WHERE run_id = ?1
             ",
             [&binding.native_run_id],
             |row| Ok((
@@ -954,7 +954,7 @@ impl StateStore {
                 SELECT EXISTS(
                     SELECT 1
                     FROM gateway_executions
-                    WHERE resource_id=?1 AND effect_state IN ('active', 'unknown', 'published_unverified')
+                    WHERE resource_id = ?1 AND effect_state IN ('active', 'unknown', 'published_unverified')
                 )
             ",
             [&item.binding.resource_id],
@@ -974,7 +974,7 @@ impl StateStore {
                     ordinal,
                     effect_state
                 FROM gateway_executions
-                WHERE admission_id=?1
+                WHERE admission_id = ?1
                 ORDER BY ordinal DESC
                 LIMIT 1
             ",
@@ -1454,7 +1454,7 @@ impl StateStore {
                     SET
                         effect_state = 'published',
                         native_result_id = ?1
-                    WHERE commit_key = ?2 AND effect_state IN ('admitted','unknown')
+                    WHERE commit_key = ?2 AND effect_state IN ('admitted', 'unknown')
                 ",
                 params![
                     native,
@@ -1580,7 +1580,7 @@ impl StateStore {
                 "
                     SELECT receipt
                     FROM publication_intents
-                    WHERE commit_key=?1 AND effect_state='verified'
+                    WHERE commit_key = ?1 AND effect_state = 'verified'
                 ",
                 [encode_canonical(&item.binding.commit_key)?],
                 |row| row.get(0)
@@ -1641,7 +1641,7 @@ impl StateStore {
                     effect_state,
                     native_result_id
                 FROM publication_intents
-                WHERE commit_key=?1
+                WHERE commit_key = ?1
             ",
             [&key],
             |row| Ok((
@@ -1746,7 +1746,7 @@ impl StateStore {
         let mut statement = self.connection.prepare(
             "SELECT a.admission_id
             FROM gateway_admissions a JOIN publication_intents p ON p.commit_key = a.commit_key
-            WHERE a.resource_id = ?1 AND a.admission_id>?2 AND p.effect_state!='verified'
+            WHERE a.resource_id = ?1 AND a.admission_id>?2 AND p.effect_state!= 'verified'
             ORDER BY a.admission_id
             LIMIT ?3"
         )?;

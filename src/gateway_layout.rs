@@ -174,7 +174,7 @@ fn read_resource(
                 effect_state,
                 repository_id
             FROM gateway_resources
-            WHERE resource_id=?1
+            WHERE resource_id = ?1
         ",
         [id],
         |row| Ok((
@@ -922,7 +922,7 @@ impl StateStore {
                 SET
                     effect_state = CASE WHEN effect_state = 'blocked' THEN 'blocked' ELSE 'ready' END,
                     repository_id = ?1
-                WHERE resource_id = ?2 AND effect_state IN ('prepared','blocked') AND repository_id IS NULL
+                WHERE resource_id = ?2 AND effect_state IN ('prepared', 'blocked') AND repository_id IS NULL
             ",
             params![
                 repository_id,
