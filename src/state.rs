@@ -982,7 +982,16 @@ impl StateStore {
         }
 
         transaction.execute(
-            "INSERT INTO jobs (job_id, revision, definition) VALUES (?1, ?2, ?3) ON CONFLICT(job_id) DO UPDATE SET revision = excluded.revision, definition = excluded.definition, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
+            "INSERT INTO jobs (
+                    job_id,
+                    revision,
+                    definition
+                )
+                VALUES (
+                    ?1,
+                    ?2,
+                    ?3
+                ) ON CONFLICT(job_id) DO UPDATE SET revision = excluded.revision, definition = excluded.definition, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
             params![
                 job_id,
                 revision as i64,
@@ -2044,7 +2053,34 @@ impl StateStore {
                 snapshot.ok_or(StateError::EffectConflict)?;
 
             transaction.execute(
-                "INSERT INTO restore_intents (restore_id, capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state, manifest_digest, payload_ciphertext_digest, manifest_entry_count, file_count, payload_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared', ?7, ?8, ?9, ?10, ?11)",
+                "INSERT INTO restore_intents (
+                        restore_id,
+                        capture_id,
+                        payload_artifact_id,
+                        target_endpoint_id,
+                        target_identity,
+                        relative_name,
+                        effect_state,
+                        manifest_digest,
+                        payload_ciphertext_digest,
+                        manifest_entry_count,
+                        file_count,
+                        payload_bytes
+                    )
+                    VALUES (
+                        ?1,
+                        ?2,
+                        ?3,
+                        ?4,
+                        ?5,
+                        ?6,
+                        'prepared',
+                        ?7,
+                        ?8,
+                        ?9,
+                        ?10,
+                        ?11
+                    )",
                 params![
                     binding.restore_id,
                     binding.capture_id,
@@ -2391,7 +2427,34 @@ impl StateStore {
 
             parse_archive_counter(&bytes)?;
             transaction.execute(
-                "INSERT INTO archive_stages (stage_id, capture_id, payload_artifact_id, storage_endpoint_id, storage_identity, key_ref, effect_state, manifest_digest, manifest_entry_count, payload_ciphertext_digest, file_count, payload_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared', ?7, ?8, ?9, ?10, ?11)",
+                "INSERT INTO archive_stages (
+                        stage_id,
+                        capture_id,
+                        payload_artifact_id,
+                        storage_endpoint_id,
+                        storage_identity,
+                        key_ref,
+                        effect_state,
+                        manifest_digest,
+                        manifest_entry_count,
+                        payload_ciphertext_digest,
+                        file_count,
+                        payload_bytes
+                    )
+                    VALUES (
+                        ?1,
+                        ?2,
+                        ?3,
+                        ?4,
+                        ?5,
+                        ?6,
+                        'prepared',
+                        ?7,
+                        ?8,
+                        ?9,
+                        ?10,
+                        ?11
+                    )",
                 params![
                     binding.stage_id,
                     binding.capture_id,
@@ -2970,7 +3033,38 @@ impl StateStore {
 
             parse_archive_counter(&bytes)?;
             transaction.execute(
-                "INSERT INTO native_runs (run_id, stage_id, storage_endpoint_id, storage_identity, relative_name, repository_key_ref, capture_id, manifest_digest, manifest_entry_count, file_count, payload_bytes, source_catalog_digest, source_key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'prepared')",
+                "INSERT INTO native_runs (
+                        run_id,
+                        stage_id,
+                        storage_endpoint_id,
+                        storage_identity,
+                        relative_name,
+                        repository_key_ref,
+                        capture_id,
+                        manifest_digest,
+                        manifest_entry_count,
+                        file_count,
+                        payload_bytes,
+                        source_catalog_digest,
+                        source_key_ref,
+                        effect_state
+                    )
+                    VALUES (
+                        ?1,
+                        ?2,
+                        ?3,
+                        ?4,
+                        ?5,
+                        ?6,
+                        ?7,
+                        ?8,
+                        ?9,
+                        ?10,
+                        ?11,
+                        ?12,
+                        ?13,
+                        'prepared'
+                    )",
                 params![
                     binding.run_id,
                     binding.stage_id,
