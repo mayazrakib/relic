@@ -316,10 +316,16 @@ impl WorkerSandbox {
             READ_ACCESS
         )?;
 
-        for (path, access) in read_paths.iter().map(|path| (path, READ_ACCESS)).chain(
+        for (path, access) in read_paths.iter().map(|path| (
+            path,
+            READ_ACCESS
+        )).chain(
             write_paths
                 .iter()
-                .map(|path| (path, READ_ACCESS | WRITE_ACCESS))
+                .map(|path| (
+                    path,
+                    READ_ACCESS | WRITE_ACCESS
+                ))
         ) {
             let canonical = fs::canonicalize(path)?;
 

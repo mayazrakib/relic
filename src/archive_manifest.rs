@@ -386,7 +386,11 @@ pub fn verify_snapshot<S: IndexedFull>(
                 return Err(ArchiveManifestError::INVALID);
             }
 
-            ("directory", None, None)
+            (
+                "directory",
+                None,
+                None
+            )
         } else if node.is_file() {
             if node.subtree.is_some()
                 || node.content.is_none()
@@ -460,7 +464,11 @@ pub fn verify_snapshot<S: IndexedFull>(
                     .collect::<String>()
             );
 
-            ("file", Some(node.meta.size.to_string()), Some(digest))
+            (
+                "file",
+                Some(node.meta.size.to_string()),
+                Some(digest)
+            )
         } else {
             return Err(ArchiveManifestError::UNSUPPORTED);
         };

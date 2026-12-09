@@ -564,7 +564,11 @@ fn read_meta(
     connection.query_row(
         "SELECT generation,inventory_complete,coordinator_identity FROM physical_registry_meta WHERE singleton=1",
         [],
-        |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?))
+        |row| Ok((
+            row.get(0)?,
+            row.get(1)?,
+            row.get(2)?
+        ))
     ).map_err(|_| PhysicalRegistryError::STATE)
 }
 
@@ -789,7 +793,11 @@ fn register_internal(
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|_| PhysicalRegistryError::STATE)?;
 
-    if read_meta(&tx)? != (generation, ready, saved_coordinator.clone()) {
+    if read_meta(&tx)? != (
+        generation,
+        ready,
+        saved_coordinator.clone()
+    ) {
         return Err(PhysicalRegistryError::DRIFT);
     }
 
@@ -1356,7 +1364,11 @@ pub fn complete_inventory(
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|_| PhysicalRegistryError::STATE)?;
 
-    if read_meta(&tx)? != (generation, ready, saved_coordinator) {
+    if read_meta(&tx)? != (
+        generation,
+        ready,
+        saved_coordinator
+    ) {
         return Err(PhysicalRegistryError::DRIFT);
     }
 

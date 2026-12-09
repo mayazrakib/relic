@@ -659,7 +659,10 @@ mod unix {
 
         endpoint.revalidate().map_err(|_| ScanError::ENDPOINT)?;
         guard.check()?;
-        Ok((sink, count))
+        Ok((
+            sink,
+            count
+        ))
     }
 
     pub fn scan_source(

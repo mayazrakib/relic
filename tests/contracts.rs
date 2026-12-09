@@ -238,9 +238,18 @@ fn authoring_example_and_rejections() {
     assert!(relic::contracts::validate_request(&request).is_err());
 
     for (field, value) in [
-        ("unknown", json!(true)),
-        ("schema_version", json!(2)),
-        ("revision", json!(2147483648_u64))
+        (
+            "unknown",
+            json!(true)
+        ),
+        (
+            "schema_version",
+            json!(2)
+        ),
+        (
+            "revision",
+            json!(2147483648_u64)
+        )
     ] {
         let mut invalid = job.clone();
         invalid[field] = value;

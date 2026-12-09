@@ -507,7 +507,10 @@ impl EncryptedManifestSort {
             let next = heads
                 .iter()
                 .enumerate()
-                .filter_map(|(index, row)| row.as_ref().map(|row| (index, &row.key)))
+                .filter_map(|(index, row)| row.as_ref().map(|row| (
+                    index,
+                    &row.key
+                )))
                 .min_by(|left, right| left.1.cmp(right.1))
                 .map(|value| value.0);
 
@@ -670,7 +673,10 @@ impl EncryptedManifestSort {
         while self.runs.len() > self.limits.max_fan_in {
             self.guard.check().map_err(SortError::RESOURCE)?;
             let mut indices: Vec<usize> = (0..self.runs.len()).collect();
-            indices.sort_unstable_by_key(|index| (self.runs[*index].plain_bytes, *index));
+            indices.sort_unstable_by_key(|index| (
+                self.runs[*index].plain_bytes,
+                *index
+            ));
             indices.truncate(self.limits.max_fan_in);
             self.merge_runs(&indices)?;
         }

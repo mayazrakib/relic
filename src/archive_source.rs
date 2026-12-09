@@ -257,7 +257,10 @@ pub(crate) fn validate_entry(
     validator
         .finish()
         .map_err(|_| ArchiveSourceError::INVALID)?;
-    Ok((path, size))
+    Ok((
+        path,
+        size
+    ))
 }
 
 fn get_context(
@@ -267,7 +270,10 @@ fn get_context(
     [u8; 32],
     ArchiveSourceError
 > {
-    let bytes = serde_jcs::to_vec(&(binding, entry)).map_err(|_| ArchiveSourceError::INVALID)?;
+    let bytes = serde_jcs::to_vec(&(
+        binding,
+        entry
+    )).map_err(|_| ArchiveSourceError::INVALID)?;
     let mut digest = Sha256::new();
     digest.update(CONTEXT_DOMAIN);
     digest.update(bytes);
@@ -323,7 +329,10 @@ pub(crate) fn get_file_details(
             .map_err(|_| ArchiveSourceError::INVALID)?;
     }
 
-    Ok((size, digest))
+    Ok((
+        size,
+        digest
+    ))
 }
 
 struct CountingReader<

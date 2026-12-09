@@ -216,7 +216,12 @@ fn get_file_context(
     [u8; 32],
     ArchiveDiskError
 > {
-    let bytes = serde_jcs::to_vec(&(binding, capture, file_id, header))
+    let bytes = serde_jcs::to_vec(&(
+        binding,
+        capture,
+        file_id,
+        header
+    ))
         .map_err(|_| ArchiveDiskError::INVALID)?;
 
     let mut hasher = Sha256::new();
@@ -232,7 +237,10 @@ fn get_catalog_context(
     [u8; 32],
     ArchiveDiskError
 > {
-    let bytes = serde_jcs::to_vec(&(binding, capture)).map_err(|_| ArchiveDiskError::INVALID)?;
+    let bytes = serde_jcs::to_vec(&(
+        binding,
+        capture
+    )).map_err(|_| ArchiveDiskError::INVALID)?;
     let mut hasher = Sha256::new();
     hasher.update(b"relic/disk-archive-catalog/v1\0");
     hasher.update(bytes);
@@ -1519,7 +1527,10 @@ fn validate_catalog(
             return Err(ArchiveDiskError::CONTENT);
         }
 
-        match (&item.file_id, item.entry.kind.as_str()) {
+        match (
+            &item.file_id,
+            item.entry.kind.as_str()
+        ) {
             (Some(id), "file") if is_id(id) && file_ids.insert(id) => {
                 if get_file_details(&item.entry)
                     .map_err(|_| ArchiveDiskError::CONTENT)?

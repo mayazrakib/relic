@@ -285,7 +285,10 @@ fn expand_object(
 ) {
     let value = object.entry(key.to_owned()).or_insert_with(|| json!({}));
 
-    if let (Some(target), Some(source)) = (value.as_object_mut(), defaults.as_object()) {
+    if let (Some(target), Some(source)) = (
+        value.as_object_mut(),
+        defaults.as_object()
+    ) {
         for (name, default) in source {
             insert_default(
                 target,
@@ -422,7 +425,22 @@ fn validate_cron(expression: &str) -> bool {
         return false;
     }
 
-    let bounds = [(0, 59), (0, 23), (1, 31), (1, 12), (0, 6)];
+    let bounds = [(
+        0,
+        59
+    ), (
+        0,
+        23
+    ), (
+        1,
+        31
+    ), (
+        1,
+        12
+    ), (
+        0,
+        6
+    )];
     fields
         .iter()
         .zip(bounds)
@@ -455,7 +473,10 @@ fn validate_cron(expression: &str) -> bool {
                     return false;
                 }
 
-                match (first, last) {
+                match (
+                    first,
+                    last
+                ) {
                     (Ok(first), None) => first >= minimum && first <= maximum,
                     (Ok(first), Some(Ok(last))) => {
                         first >= minimum && last <= maximum && first <= last
@@ -476,7 +497,13 @@ pub fn validate_job(document: &Value) -> Result<
     )?;
     crate::contracts::validate_job(document).map_err(|error| ConfigError(error.to_string()))?;
 
-    for (collection, id) in [("sources", "source_id"), ("destinations", "destination_id")] {
+    for (collection, id) in [(
+        "sources",
+        "source_id"
+    ), (
+        "destinations",
+        "destination_id"
+    )] {
         let mut seen = HashSet::new();
 
         for item in document[collection].as_array().unwrap() {

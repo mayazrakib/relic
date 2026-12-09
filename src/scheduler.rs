@@ -68,7 +68,10 @@ impl Field {
             }
 
             let (start, end) = if range == "*" {
-                (minimum, maximum)
+                (
+                    minimum,
+                    maximum
+                )
             } else if let Some((first, last)) = range.split_once('-') {
                 (
                     first
@@ -334,9 +337,15 @@ impl CalendarProjection {
                 let second = second.with_timezone(&Utc);
 
                 let (first, second) = if first <= second {
-                    (first, second)
+                    (
+                        first,
+                        second
+                    )
                 } else {
-                    (second, first)
+                    (
+                        second,
+                        first
+                    )
                 };
 
                 Ok(match self.fold_policy {
@@ -450,7 +459,10 @@ pub fn select_catch_up(
         .into_iter()
         .filter(|projection| {
             if projection.intended_utc_instant < earliest {
-                dropped.push((projection.clone(), DropReason::EXPIRED));
+                dropped.push((
+                    projection.clone(),
+                    DropReason::EXPIRED
+                ));
                 false
             } else {
                 true
@@ -469,7 +481,10 @@ pub fn select_catch_up(
         };
 
         if let Some(reason) = reason {
-            dropped.push((projection, reason));
+            dropped.push((
+                projection,
+                reason
+            ));
         } else {
             selected.push(projection);
         }

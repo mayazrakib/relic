@@ -1048,7 +1048,10 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
             &guard
         ).unwrap();
 
-    let sources = BTreeMap::from([("documents".to_owned(), "unix_bytes".to_owned())]);
+    let sources = BTreeMap::from([(
+        "documents".to_owned(),
+        "unix_bytes".to_owned()
+    )]);
 
     let report = verify_snapshot(
         &repository,

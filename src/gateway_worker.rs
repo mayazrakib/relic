@@ -1383,7 +1383,11 @@ mod linux {
         }
 
         if let (Some(lock), Some(parent), Some(source)) =
-            (&source_owner, &source_parent, &source_endpoint)
+            (
+                &source_owner,
+                &source_parent,
+                &source_endpoint
+            )
         {
             parent.revalidate().map_err(|_| Error::STATE)?;
             source.revalidate().map_err(|_| Error::STATE)?;
@@ -1523,7 +1527,11 @@ mod linux {
 
         let (growth_kind, growth_id, growth_ordinal) = match request.operation {
             Operation::INITIALIZE | Operation::INSPECT_INITIALIZATION => {
-                ("initialization", request.resource_id.as_str(), 0)
+                (
+                    "initialization",
+                    request.resource_id.as_str(),
+                    0
+                )
             }
             Operation::COPY | Operation::VERIFY => (
                 "copy",

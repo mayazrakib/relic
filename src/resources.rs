@@ -336,7 +336,10 @@ impl ResourcePool {
             .lock()
             .map_err(|_| ResourceError::STATE_UNAVAILABLE)?;
 
-        Ok((state.global, state.control_bytes))
+        Ok((
+            state.global,
+            state.control_bytes
+        ))
     }
 
     pub fn reserve(
@@ -412,7 +415,10 @@ impl ResourcePool {
             job
         );
 
-        if let (Some(id), Some(value)) = (endpoint_id, endpoint) {
+        if let (Some(id), Some(value)) = (
+            endpoint_id,
+            endpoint
+        ) {
             state.endpoints.insert(
                 id.to_owned(),
                 value

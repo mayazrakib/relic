@@ -979,11 +979,26 @@ mod linux {
             };
 
             for (name, value) in [
-                ("memory.max", limits.memory_max_bytes),
-                ("memory.high", limits.memory_high_bytes),
-                ("memory.swap.max", 0),
-                ("memory.oom.group", 1),
-                ("pids.max", limits.max_tasks)
+                (
+                    "memory.max",
+                    limits.memory_max_bytes
+                ),
+                (
+                    "memory.high",
+                    limits.memory_high_bytes
+                ),
+                (
+                    "memory.swap.max",
+                    0
+                ),
+                (
+                    "memory.oom.group",
+                    1
+                ),
+                (
+                    "pids.max",
+                    limits.max_tasks
+                )
             ] {
                 fs::write(
                     group.path.join(name),
@@ -1114,7 +1129,10 @@ mod linux {
                 let pinned = self.directory.metadata();
                 let slot = fs::symlink_metadata(&self.path);
 
-                if let (Ok(pinned), Ok(slot)) = (pinned, slot)
+                if let (Ok(pinned), Ok(slot)) = (
+                    pinned,
+                    slot
+                )
                     && slot.is_dir()
                     && !slot.file_type().is_symlink()
                     && pinned.dev() == slot.dev()
@@ -1704,7 +1722,10 @@ mod linux {
 
                     if is_stdout_closed && is_stderr_closed && stdin.is_none() {
                         let (Ok(peak), Ok(events)) =
-                            (group.get_peak_bytes(), group.get_memory_events())
+                            (
+                                group.get_peak_bytes(),
+                                group.get_memory_events()
+                            )
                         else {
                             return Err(group.get_stop(WorkerStopReason::EVIDENCE_FAILURE));
                         };

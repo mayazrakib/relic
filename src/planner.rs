@@ -517,7 +517,10 @@ pub fn plan_job(
                 return Err(PlanError::REVISION_CONFLICT);
             }
 
-            snapshots.push((SourceId(id.to_owned()), snapshot.clone()));
+            snapshots.push((
+                SourceId(id.to_owned()),
+                snapshot.clone()
+            ));
         }
 
         source_bindings.push(json!({

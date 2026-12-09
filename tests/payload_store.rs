@@ -486,8 +486,14 @@ fn refuses_wrong_key_reference_key_and_storage_identity_without_mutation() {
     let bytes = fs::read(&path).unwrap();
 
     for (key_ref, key) in [
-        ("wrong", Zeroizing::new([7; 32])),
-        ("key_1", Zeroizing::new([8; 32]))
+        (
+            "wrong",
+            Zeroizing::new([7; 32])
+        ),
+        (
+            "key_1",
+            Zeroizing::new([8; 32])
+        )
     ] {
         assert!(
             fixture

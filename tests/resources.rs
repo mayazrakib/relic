@@ -119,7 +119,11 @@ fn endpoint_limits_preserve_other_endpoint_and_control_capacity() {
         pool.reserve_control(1, &guard()),
         Err(ResourceError::EXHAUSTED)
     ));
-    drop((slow, fast, control));
+    drop((
+        slow,
+        fast,
+        control
+    ));
     assert_eq!(
         pool.usage().unwrap(),
         (Demand::default(), 0)

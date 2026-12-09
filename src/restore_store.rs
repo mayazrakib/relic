@@ -719,7 +719,11 @@ mod unix {
             )
             .map_err(|_| RestoreStoreError::RECONCILIATION_REQUIRED)?;
             #[cfg(not(target_os = "linux"))]
-            let _ = (state, binding, guard);
+            let _ = (
+                state,
+                binding,
+                guard
+            );
             Ok(())
         }
 

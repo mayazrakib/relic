@@ -592,7 +592,10 @@ impl LocalGatewayStore {
             &get_identity(&scratch)?,
             true
         )?;
-        Ok((owner, scratch))
+        Ok((
+            owner,
+            scratch
+        ))
     }
     pub fn prepare(
         &self,
@@ -839,7 +842,11 @@ impl LocalGatewayStore {
                     "gateway_worker_binary",
                     &executable_endpoint
                 ),
-                (PhysicalRootKind::STATE, "node", &state_endpoint),
+                (
+                    PhysicalRootKind::STATE,
+                    "node",
+                    &state_endpoint
+                ),
                 (
                     PhysicalRootKind::GATEWAY,
                     resource.binding.resource_id.as_str(),

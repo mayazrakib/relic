@@ -524,7 +524,10 @@ impl StateStore {
             }
         }
         #[cfg(not(unix))]
-        let _ = (database, current);
+        let _ = (
+            database,
+            current
+        );
         Ok(Self { connection })
     }
 
@@ -943,7 +946,10 @@ impl StateStore {
                 .query_row(
                     "SELECT binding, result FROM job_requests WHERE request_key = ?1",
                     [key],
-                    |row| Ok((row.get(0)?, row.get(1)?))
+                    |row| Ok((
+                        row.get(0)?,
+                        row.get(1)?
+                    ))
                 )
                 .optional()?;
 
@@ -1021,7 +1027,10 @@ impl StateStore {
             .query_row(
                 "SELECT revision, definition FROM jobs WHERE job_id = ?1",
                 [job_id],
-                |row| Ok((row.get(0)?, row.get(1)?))
+                |row| Ok((
+                    row.get(0)?,
+                    row.get(1)?
+                ))
             )
             .optional()?;
 
@@ -1116,7 +1125,15 @@ impl StateStore {
                 binding.job_id,
                 binding.occurrence_id
             ],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?,
+                row.get(6)?
+            ))
         ).optional()?;
 
         if let Some(previous) = previous {
@@ -1193,7 +1210,10 @@ impl StateStore {
             .query_row(
                 "SELECT manifest_digest, manifest_entry_count FROM captures WHERE capture_id = ?1",
                 [capture_id],
-                |row| Ok((row.get(0)?, row.get(1)?))
+                |row| Ok((
+                    row.get(0)?,
+                    row.get(1)?
+                ))
             )
             .optional()?;
 
@@ -1287,7 +1307,15 @@ impl StateStore {
                 binding.artifact_id,
                 binding.capture_id
             ],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?,
+                row.get(6)?
+            ))
         ).optional()?;
 
         if let Some((artifact_id, capture_id, endpoint, identity, name, key_ref, state)) = existing
@@ -1449,7 +1477,14 @@ impl StateStore {
         let prior: Option<ArtifactSealRow> = transaction.query_row(
             "SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count FROM manifest_artifacts WHERE artifact_id = ?1",
             [artifact_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?
+            ))
         ).optional()?;
 
         let (capture_id, state, prior_cipher, prior_size, prior_manifest, prior_count) =
@@ -1475,7 +1510,11 @@ impl StateStore {
             ) = transaction.query_row(
                 "SELECT manifest_digest, manifest_entry_count, manifest_artifact_id FROM captures WHERE capture_id = ?1",
                 [&capture_id],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+                |row| Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?
+                ))
             )?;
 
             if capture
@@ -1573,7 +1612,15 @@ impl StateStore {
                 binding.artifact_id,
                 binding.capture_id
             ],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?,
+                row.get(6)?
+            ))
         ).optional()?;
 
         if let Some((artifact_id, capture_id, endpoint, identity, name, key_ref, state)) = existing
@@ -1738,7 +1785,16 @@ impl StateStore {
         let prior: Option<PayloadSealRow> = transaction.query_row(
             "SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, file_count, payload_bytes FROM payload_artifacts WHERE artifact_id = ?1",
             [artifact_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?, row.get(7)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?,
+                row.get(6)?,
+                row.get(7)?
+            ))
         ).optional()?;
 
         let (
@@ -1770,7 +1826,15 @@ impl StateStore {
             let capture: Option<PayloadCaptureRow> = transaction.query_row(
                 "SELECT c.manifest_digest, c.manifest_entry_count, c.manifest_artifact_id, c.payload_artifact_id, m.effect_state, m.manifest_digest, m.manifest_entry_count FROM captures c LEFT JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE c.capture_id = ?1",
                 [&capture_id],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
+                |row| Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                    row.get(6)?
+                ))
             ).optional()?;
 
             let (
@@ -1864,7 +1928,14 @@ impl StateStore {
         let prior: Option<RestorePrior> = transaction.query_row(
             "SELECT capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state FROM restore_intents WHERE restore_id = ?1",
             [&binding.restore_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?
+            ))
         ).optional()?;
 
         if let Some((capture, payload, endpoint, identity, name, state)) = prior {
@@ -1901,7 +1972,13 @@ impl StateStore {
                     binding.capture_id,
                     binding.payload_artifact_id
                 ],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+                |row| Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?
+                ))
             ).optional()?;
 
             let (digest, cipher, count, files, bytes) =
@@ -2007,7 +2084,10 @@ impl StateStore {
             .query_row(
                 "SELECT effect_state, staging_identity FROM restore_intents WHERE restore_id = ?1",
                 [restore_id],
-                |row| Ok((row.get(0)?, row.get(1)?))
+                |row| Ok((
+                    row.get(0)?,
+                    row.get(1)?
+                ))
             )
             .optional()?;
 
@@ -2095,7 +2175,10 @@ impl StateStore {
             .query_row(
                 "SELECT effect_state, staging_identity FROM restore_intents WHERE restore_id = ?1",
                 [restore_id],
-                |row| Ok((row.get(0)?, row.get(1)?))
+                |row| Ok((
+                    row.get(0)?,
+                    row.get(1)?
+                ))
             )
             .optional()?;
 
@@ -2179,7 +2262,14 @@ impl StateStore {
         )> = transaction.query_row(
             "SELECT capture_id, payload_artifact_id, storage_endpoint_id, storage_identity, key_ref, effect_state FROM archive_stages WHERE stage_id = ?1",
             [&binding.stage_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?
+            ))
         ).optional()?;
 
         if let Some((capture, payload, endpoint, identity, key_ref, state)) = existing {
@@ -2202,7 +2292,13 @@ impl StateStore {
                     binding.capture_id,
                     binding.payload_artifact_id
                 ],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+                |row| Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?
+                ))
             ).optional()?;
 
             let (digest, cipher, entries, files, bytes) =
@@ -2360,7 +2456,13 @@ impl StateStore {
         )> = transaction.query_row(
             "SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes FROM archive_stages WHERE stage_id = ?1",
             [stage_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?
+            ))
         ).optional()?;
 
         let (state, file_count, payload_bytes, count, bytes) =
@@ -2379,7 +2481,10 @@ impl StateStore {
                 stage_id,
                 file_id
             ],
-            |row| Ok((row.get(0)?, row.get(1)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?
+            ))
         ).optional()?;
 
         if let Some((digest, size)) = existing {
@@ -2462,7 +2567,11 @@ impl StateStore {
         )> = transaction.query_row(
             "SELECT effect_state, sealed_count, sealed_bytes FROM archive_stages WHERE stage_id = ?1",
             [stage_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?
+            ))
         ).optional()?;
 
         let (parent_state, count, bytes) = parent.ok_or(StateError::EffectConflict)?;
@@ -2473,7 +2582,13 @@ impl StateStore {
                 stage_id,
                 file_id
             ],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?
+            ))
         ).optional()?;
 
         let (state, plaintext, previous_digest, previous_bytes, previous_identity) =
@@ -2550,7 +2665,18 @@ impl StateStore {
         let prior: Option<ArchiveStageSealRow> = transaction.query_row(
             "SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes, sealed_count, sealed_bytes, catalog_ciphertext_digest, catalog_ciphertext_bytes, catalog_identity FROM archive_stages WHERE stage_id = ?1",
             [stage_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?, row.get(7)?, row.get(8)?, row.get(9)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?,
+                row.get(6)?,
+                row.get(7)?,
+                row.get(8)?,
+                row.get(9)?
+            ))
         ).optional()?;
 
         let (
@@ -2714,7 +2840,15 @@ impl StateStore {
             )> = transaction.query_row(
                 "SELECT s.capture_id, s.manifest_digest, s.manifest_entry_count, s.file_count, s.payload_bytes, s.catalog_ciphertext_digest, s.key_ref FROM archive_stages s JOIN captures c ON c.capture_id = s.capture_id JOIN payload_artifacts p ON p.artifact_id = s.payload_artifact_id AND p.capture_id = s.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE s.stage_id = ?1 AND s.effect_state = 'sealed' AND s.catalog_ciphertext_digest IS NOT NULL AND s.catalog_ciphertext_bytes IS NOT NULL AND s.catalog_identity IS NOT NULL AND c.payload_artifact_id = p.artifact_id AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = s.manifest_digest AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = s.manifest_entry_count AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count AND s.payload_ciphertext_digest = p.ciphertext_digest AND s.file_count = p.file_count AND s.payload_bytes = p.payload_bytes",
                 [&binding.stage_id],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
+                |row| Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                    row.get(6)?
+                ))
             ).optional()?;
 
             let (capture, digest, entries, files, bytes, catalog, key_ref) =
@@ -2999,7 +3133,10 @@ impl StateStore {
 
         check_native_operation(
             &prior,
-            Some((operation, token))
+            Some((
+                operation,
+                token
+            ))
         )?;
 
         if prior.effect_state != "running" {
@@ -3052,7 +3189,10 @@ impl StateStore {
     > {
         self.mark_native_unknown_checked(
             run_id,
-            Some((operation, token))
+            Some((
+                operation,
+                token
+            ))
         )
     }
     fn mark_native_unknown_checked(
@@ -3155,7 +3295,10 @@ impl StateStore {
     > {
         self.seal_native_run_checked(
             run_id,
-            Some((operation, token)),
+            Some((
+                operation,
+                token
+            )),
             snapshot_id,
             digest,
             entries,
@@ -3648,7 +3791,14 @@ impl StateStore {
         )> = transaction.query_row(
             "SELECT authority_id, job_id, occurrence_id, source_view_id, consistency, manifest_digest FROM captures WHERE capture_id = ?1",
             [binding["capture_id"].as_str().ok_or(StateError::InvalidInput)?],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?
+            ))
         ).optional()?;
 
         let (authority, job, occurrence, view, consistency, manifest) =
@@ -3701,7 +3851,13 @@ impl StateStore {
         let row: Option<PublicationRow> = self.connection.query_row(
             "SELECT payload_hash, binding, effect_state, native_result_id, receipt FROM publication_intents WHERE commit_key = ?1",
             [&key_text],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?
+            ))
         ).optional()?;
 
         row.map(
@@ -3840,7 +3996,13 @@ impl StateStore {
         let previous: Option<PublicationRow> = transaction.query_row(
             "SELECT payload_hash, binding, effect_state, native_result_id, receipt FROM publication_intents WHERE commit_key = ?1",
             [&key],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?
+            ))
         ).optional()?;
 
         let (payload_hash, binding_text, effect_state, native_result, prior_receipt) =
@@ -4296,7 +4458,10 @@ fn get_staging_owner(
         .query_row(
             query,
             [id],
-            |row| Ok((row.get(0)?, row.get(1)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?
+            ))
         )
         .optional()
         .map_err(StateError::from)
@@ -4427,5 +4592,8 @@ fn get_staging_totals(
         total = total.checked_add(bytes).ok_or(StateError::QuotaExceeded)?;
     }
 
-    Ok((total, count))
+    Ok((
+        total,
+        count
+    ))
 }

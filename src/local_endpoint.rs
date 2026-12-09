@@ -772,7 +772,10 @@ mod unix {
             return Err(EndpointError::LIMIT_EXCEEDED);
         }
 
-        Ok((path, origins))
+        Ok((
+            path,
+            origins
+        ))
     }
 
     /// Validates the encoding and internal structure of one observation.
@@ -1129,7 +1132,11 @@ mod unix {
                 }
             }
 
-            (snapshot, origins, paths)
+            (
+                snapshot,
+                origins,
+                paths
+            )
         };
 
         for (index, left) in endpoints.iter().enumerate() {

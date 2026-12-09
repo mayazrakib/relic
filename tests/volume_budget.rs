@@ -355,7 +355,10 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
                 Err(_) => "unexpected"
             };
 
-            result.send((binding.resource_id, status)).unwrap();
+            result.send((
+                binding.resource_id,
+                status
+            )).unwrap();
         }));
     }
 

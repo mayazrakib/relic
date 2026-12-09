@@ -189,9 +189,18 @@ fn gateway_preparation_respects_registered_physical_roots() {
     let state_path = fixture.directory.path().join("state");
 
     for (id, path) in [
-        ("nested_gateway", &nested),
-        ("state_gateway", &state_path),
-        ("staging_gateway", &staging_nested)
+        (
+            "nested_gateway",
+            &nested
+        ),
+        (
+            "state_gateway",
+            &state_path
+        ),
+        (
+            "staging_gateway",
+            &staging_nested
+        )
     ] {
         let store = LocalGatewayStore::new(
             get_endpoint(path),

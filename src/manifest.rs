@@ -327,7 +327,10 @@ impl ManifestValidator {
         }
 
         let path = get_path_key(entry)?;
-        let key = (entry.source_id.clone(), path);
+        let key = (
+            entry.source_id.clone(),
+            path
+        );
 
         if self.prior.as_ref().is_some_and(|prior| prior >= &key) {
             return Err(ManifestError::INVALID("entries are not strictly ordered"));
@@ -351,7 +354,10 @@ impl ManifestValidator {
         )> = None;
 
         for value in &entry.metadata {
-            let key = (value.namespace.as_str(), value.name.as_str());
+            let key = (
+                value.namespace.as_str(),
+                value.name.as_str()
+            );
 
             if !is_identifier(key.0)
                 || !is_identifier(key.1)

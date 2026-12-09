@@ -42,7 +42,11 @@ fn create_fixture() -> (
     ).unwrap();
     let path = root.path().join("state");
     let state = StateStore::open(&path).unwrap();
-    (root, path, state)
+    (
+        root,
+        path,
+        state
+    )
 }
 
 #[test]
@@ -199,7 +203,10 @@ fn read_only_checks_require_registration_and_preserve_registry() {
         .query_row(
             "SELECT generation,(SELECT count(*) FROM physical_roots) FROM physical_registry_meta",
             [],
-            |row| Ok((row.get(0)?, row.get(1)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?
+            ))
         )
         .unwrap();
 
@@ -225,7 +232,10 @@ fn read_only_checks_require_registration_and_preserve_registry() {
         .query_row(
             "SELECT generation,(SELECT count(*) FROM physical_roots) FROM physical_registry_meta",
             [],
-            |row| Ok((row.get(0)?, row.get(1)?))
+            |row| Ok((
+                row.get(0)?,
+                row.get(1)?
+            ))
         )
         .unwrap();
 
@@ -395,7 +405,13 @@ fn simultaneous_controllers_cannot_register_nested_writers() {
     let barrier = Arc::new(Barrier::new(3));
     let mut workers = Vec::new();
 
-    for (index, target) in [(0, parent), (1, child)] {
+    for (index, target) in [(
+        0,
+        parent
+    ), (
+        1,
+        child
+    )] {
         let path = path.clone();
         let barrier = barrier.clone();
         workers.push(std::thread::spawn(move || {

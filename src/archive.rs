@@ -63,7 +63,10 @@ fn read_output(mut input: impl Read) -> io::Result<(
         is_truncated |= count > available;
     }
 
-    Ok((result, is_truncated))
+    Ok((
+        result,
+        is_truncated
+    ))
 }
 
 fn validate_token(value: &str) -> Result<

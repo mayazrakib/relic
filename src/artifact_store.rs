@@ -690,7 +690,11 @@ mod unix {
                 return Err(ArtifactStoreError::RECONCILIATION_REQUIRED);
             }
 
-            Ok((digest, length, manifest))
+            Ok((
+                digest,
+                length,
+                manifest
+            ))
         }
 
         fn inspect_file<T>(
@@ -730,7 +734,11 @@ mod unix {
 
                 let manifest = inspect(&mut reader)?;
 
-                (manifest, reader.read_bytes, reader.hasher)
+                (
+                    manifest,
+                    reader.read_bytes,
+                    reader.hasher
+                )
             };
 
             if read_bytes != length || get_stamp(file)? != before {
@@ -745,7 +753,11 @@ mod unix {
                     .collect::<String>()
             );
 
-            Ok((digest, length, manifest))
+            Ok((
+                digest,
+                length,
+                manifest
+            ))
         }
 
         fn publish_file(

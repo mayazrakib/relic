@@ -75,7 +75,10 @@ fn scans_unsorted_names_and_hashes_file_bytes() {
     spool
         .visit_sorted(|entry| {
             if entry.kind == "file" {
-                files.push((entry.path.clone(), entry.content_digest.clone()));
+                files.push((
+                    entry.path.clone(),
+                    entry.content_digest.clone()
+                ));
             }
 
             Ok(())

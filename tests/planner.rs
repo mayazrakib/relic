@@ -84,7 +84,10 @@ fn fixture() -> (
         spool_capacity_bytes: 1_073_741_824
     };
 
-    (policy["job"].clone(), evidence)
+    (
+        policy["job"].clone(),
+        evidence
+    )
 }
 
 #[test]

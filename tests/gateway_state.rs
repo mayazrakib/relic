@@ -525,9 +525,18 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
     );
 
     for (field, value) in [
-        ("native_result_id", json!("wrong_snapshot")),
-        ("fence_generation", json!("2")),
-        ("admission_id", json!("other_admission")),
+        (
+            "native_result_id",
+            json!("wrong_snapshot")
+        ),
+        (
+            "fence_generation",
+            json!("2")
+        ),
+        (
+            "admission_id",
+            json!("other_admission")
+        ),
         ("policy_digest", json!(get_digest('f')))
     ] {
         let mut changed = receipt.clone();
@@ -695,7 +704,10 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
                 1
             ).is_ok();
 
-            (accepted, started)
+            (
+                accepted,
+                started
+            )
         }));
     }
 

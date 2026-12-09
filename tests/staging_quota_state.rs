@@ -220,7 +220,15 @@ fn separate_connections_cannot_admit_more_than_global_cap() {
     let barrier = Arc::new(Barrier::new(3));
     let mut workers = Vec::new();
 
-    for (suffix, alias, inode) in [("a", "alias_a", 11), ("b", "alias_b", 22)] {
+    for (suffix, alias, inode) in [(
+        "a",
+        "alias_a",
+        11
+    ), (
+        "b",
+        "alias_b",
+        22
+    )] {
         let path = path.clone();
         let barrier = barrier.clone();
         workers.push(std::thread::spawn(move || {

@@ -779,7 +779,11 @@ impl StateStore {
             id,
             epoch,
             fence,
-            Some((binding, capacity, available))
+            Some((
+                binding,
+                capacity,
+                available
+            ))
         )
     }
     fn start_gateway_execution_inner(

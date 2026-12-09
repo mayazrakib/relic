@@ -277,15 +277,31 @@ fn rejects_wrong_binding_key_corruption_truncation_and_trailing_bytes() {
     trailing.push(0);
 
     for (bytes, binding, key) in [
-        (&ciphertext[..], wrong_binding, Zeroizing::new([7; 32])),
-        (&ciphertext[..], binding(), Zeroizing::new([8; 32])),
-        (&corrupted[..], binding(), Zeroizing::new([7; 32])),
+        (
+            &ciphertext[..],
+            wrong_binding,
+            Zeroizing::new([7; 32])
+        ),
+        (
+            &ciphertext[..],
+            binding(),
+            Zeroizing::new([8; 32])
+        ),
+        (
+            &corrupted[..],
+            binding(),
+            Zeroizing::new([7; 32])
+        ),
         (
             &ciphertext[..ciphertext.len() - 1],
             binding(),
             Zeroizing::new([7; 32])
         ),
-        (&trailing[..], binding(), Zeroizing::new([7; 32]))
+        (
+            &trailing[..],
+            binding(),
+            Zeroizing::new([7; 32])
+        )
     ] {
         assert!(
             visit_payload(
@@ -377,9 +393,18 @@ fn rejects_unbounded_lengths_and_traversal_before_consumer_effects() {
     let mut malicious = Vec::new();
 
     for (path, size_bytes) in [
-        (vec!["Li4"], "0"),
-        (vec!["YQ"], "18446744073709551615"),
-        (vec!["YQ"], "00")
+        (
+            vec!["Li4"],
+            "0"
+        ),
+        (
+            vec!["YQ"],
+            "18446744073709551615"
+        ),
+        (
+            vec!["YQ"],
+            "00"
+        )
     ] {
         let mut bytes = b"relic/source-payload/v1\0".to_vec();
         frame(

@@ -275,7 +275,10 @@ fn create_snapshot(
         .to_indexed()
         .unwrap();
 
-    (repository, snapshot)
+    (
+        repository,
+        snapshot
+    )
 }
 
 fn verify_capture(
@@ -288,7 +291,10 @@ fn verify_capture(
     ArchiveManifestError
 > {
     let binding = get_binding();
-    let sources = BTreeMap::from([("documents".to_owned(), "unix_bytes".to_owned())]);
+    let sources = BTreeMap::from([(
+        "documents".to_owned(),
+        "unix_bytes".to_owned()
+    )]);
     let guard = StageGuard::default();
     verify_snapshot(
         repository,
@@ -431,10 +437,19 @@ fn rejects_wrong_mapping_metadata_expectation_limits_and_cancellation() {
     let guard = StageGuard::default();
 
     for wrong_sources in [
-        BTreeMap::from([("other_source".to_owned(), "unix_bytes".to_owned())]),
+        BTreeMap::from([(
+            "other_source".to_owned(),
+            "unix_bytes".to_owned()
+        )]),
         BTreeMap::from([
-            ("documents".to_owned(), "unix_bytes".to_owned()),
-            ("missing".to_owned(), "unix_bytes".to_owned())
+            (
+                "documents".to_owned(),
+                "unix_bytes".to_owned()
+            ),
+            (
+                "missing".to_owned(),
+                "unix_bytes".to_owned()
+            )
         ])
     ] {
         assert!(
@@ -470,7 +485,10 @@ fn rejects_wrong_mapping_metadata_expectation_limits_and_cancellation() {
         )
         .is_err()
     );
-    let sources = BTreeMap::from([("documents".to_owned(), "unix_bytes".to_owned())]);
+    let sources = BTreeMap::from([(
+        "documents".to_owned(),
+        "unix_bytes".to_owned()
+    )]);
     assert!(
         verify_snapshot(
             &repository,
@@ -591,8 +609,20 @@ impl rustic_core::ReadSource for MalformedNativeSource {
         let mut entries = Vec::new();
 
         for (path, name, kind, size, content) in [
-            ("sources", "sources", "dir", 0, None),
-            ("sources/documents", "documents", "dir", 0, None),
+            (
+                "sources",
+                "sources",
+                "dir",
+                0,
+                None
+            ),
+            (
+                "sources/documents",
+                "documents",
+                "dir",
+                0,
+                None
+            ),
             (
                 "sources/documents/data.txt",
                 "data.txt",
@@ -681,7 +711,10 @@ fn create_malformed_snapshot(
         .to_indexed()
         .unwrap();
 
-    (repository, snapshot)
+    (
+        repository,
+        snapshot
+    )
 }
 
 #[test]

@@ -68,7 +68,10 @@ fn parse_identity(value: &str) -> Result<
         return Err(StateError::InvalidInput);
     }
 
-    Ok((device, inode))
+    Ok((
+        device,
+        inode
+    ))
 }
 fn read_layout(
     connection: &Connection,
@@ -445,7 +448,11 @@ impl StateStore {
             id,
             epoch,
             fence,
-            Some((binding, capacity, available))
+            Some((
+                binding,
+                capacity,
+                available
+            ))
         )
     }
     fn start_gateway_initialization_inner(
