@@ -3019,7 +3019,7 @@ impl StateStore {
             let is_growth_ready: bool = transaction.query_row(
                 "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
                 [],
-                |r| r.get(0)
+                |row| row.get(0)
             )?;
             if !is_inventory_complete || !is_growth_ready {
                 return Err(StateError::InventoryRequired);

@@ -214,7 +214,7 @@ fn check_journal(
                 binding.fence_generation.to_string(),
                 mode
             ],
-            |r|r.get(0)
+            |row| row.get(0)
         )?
     } else {
         tx.query_row(
@@ -228,7 +228,7 @@ fn check_journal(
                 binding.ordinal,
                 mode
             ],
-            |r|r.get(0)
+            |row| row.get(0)
         )?
     };
     if !is_match {
@@ -261,7 +261,7 @@ impl StateStore {
         Ok(self.connection.query_row(
             "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
             [],
-            |r| r.get(0)
+            |row| row.get(0)
         )?)
     }
     /// Informational only; per-device totals are not independent capacity domains.
@@ -304,7 +304,7 @@ impl StateStore {
         let is_ready: bool = tx.query_row(
             "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
             [],
-            |r| r.get(0)
+            |row| row.get(0)
         )?;
         if is_ready {
             return Err(StateError::EffectConflict);
@@ -331,7 +331,7 @@ impl StateStore {
             tx.query_row(
                 "SELECT count(*) FROM destination_growth",
                 [],
-                |r| r.get(0)
+                |row| row.get(0)
             )?;
         if count < 0 || count as u64 >= MAX_GROWTH_RECORDS {
             return Err(StateError::QuotaExceeded);
@@ -369,7 +369,7 @@ impl StateStore {
         let is_staging_ready: bool = tx.query_row(
             "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton=1",
             [],
-            |r| r.get(0)
+            |row| row.get(0)
         )?;
         if !is_staging_ready {
             return Err(StateError::InventoryRequired);
@@ -378,7 +378,7 @@ impl StateStore {
             tx.query_row(
                 "SELECT count(*) FROM destination_growth",
                 [],
-                |r| r.get(0)
+                |row| row.get(0)
             )?;
         if count < 0 || count as u64 > MAX_GROWTH_RECORDS {
             return Err(StateError::QuotaExceeded);
@@ -401,12 +401,12 @@ impl StateStore {
         let is_init_missing: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_layouts l JOIN gateway_resources r USING(resource_id) WHERE l.effect_state IN ('initializing','unknown') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='initialization' AND g.operation_id=l.resource_id AND g.ordinal=0 AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=l.initialization_epoch AND g.fence_generation=l.initialization_fence AND g.effect_state='held'))",
             [],
-            |r| r.get(0)
+            |row| row.get(0)
         )?;
         let is_copy_missing: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_executions e JOIN gateway_resources r USING(resource_id) WHERE e.effect_state IN ('active','unknown','published_unverified') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='copy' AND g.operation_id=e.admission_id AND g.ordinal=e.ordinal AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=e.receiver_epoch AND g.fence_generation=e.fence_generation AND g.effect_state='held'))",
             [],
-            |r| r.get(0)
+            |row| row.get(0)
         )?;
         if is_init_missing || is_copy_missing {
             return Err(StateError::InventoryRequired);
@@ -438,12 +438,12 @@ pub(crate) fn reserve_growth_in_transaction(
     let is_ready: bool = tx.query_row(
         "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
         [],
-        |r| r.get(0)
+        |row| row.get(0)
     )?;
     let is_staging_ready: bool = tx.query_row(
         "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton=1",
         [],
-        |r| r.get(0)
+        |row| row.get(0)
     )?;
     if !is_ready || !is_staging_ready {
         return Err(StateError::InventoryRequired);
@@ -468,7 +468,7 @@ pub(crate) fn reserve_growth_in_transaction(
     let count: i64 = tx.query_row(
         "SELECT count(*) FROM destination_growth",
         [],
-        |r| r.get(0)
+        |row| row.get(0)
     )?;
     if previous.is_none() && (count < 0 || count as u64 >= MAX_GROWTH_RECORDS) {
         return Err(StateError::QuotaExceeded);
