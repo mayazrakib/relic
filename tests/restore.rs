@@ -143,7 +143,10 @@ fn verifies_content_and_publishes_without_replacing() {
     );
 
     assert!(
-        matches!(result, Err(RestoreError::IO(error)) if error.kind() == std::io::ErrorKind::AlreadyExists)
+        matches!(
+            result,
+            Err(RestoreError::IO(error)) if error.kind() == std::io::ErrorKind::AlreadyExists
+        )
     );
     assert_eq!(
         fs::read(&target).unwrap(),
@@ -183,7 +186,10 @@ fn rejects_links_and_parent_traversal() {
     );
 
     assert!(
-        matches!(result, Err(RestoreError::IO(error)) if error.kind() == std::io::ErrorKind::AlreadyExists)
+        matches!(
+            result,
+            Err(RestoreError::IO(error)) if error.kind() == std::io::ErrorKind::AlreadyExists
+        )
     );
     assert!(RestoreName::new(b"parent/escape").is_err());
     assert_eq!(
