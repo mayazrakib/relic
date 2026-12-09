@@ -497,7 +497,10 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
-        let prior:Option<(String,String)>=tx.query_row(
+        let prior: Option<(
+            String,
+            String
+        )> = tx.query_row(
             "SELECT admission_id,binding FROM gateway_admissions WHERE admission_id=?1 OR commit_key=?2",
             params![binding.admission_id,key],
             |r|Ok((r.get(0)?,r.get(1)?))
@@ -525,7 +528,11 @@ impl StateStore {
             return Err(StateError::EffectConflict);
         }
 
-        let pubrow:Option<(String,String,String)>=tx.query_row(
+        let pubrow: Option<(
+            String,
+            String,
+            String
+        )> = tx.query_row(
             "SELECT payload_hash,binding,effect_state FROM publication_intents WHERE commit_key=?1",
             [&key],
             |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))
@@ -548,7 +555,12 @@ impl StateStore {
         if state != "prepared" {
             return Err(StateError::EffectConflict);
         }
-        let run:Option<(String,String,String,Option<String>)>=tx.query_row(
+        let run: Option<(
+            String,
+            String,
+            String,
+            Option<String>
+        )> = tx.query_row(
             "SELECT effect_state,capture_id,manifest_digest,native_snapshot_id FROM native_runs WHERE run_id=?1",
             [&binding.native_run_id],
             |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))
@@ -656,7 +668,10 @@ impl StateStore {
             return Err(StateError::EffectConflict);
         }
 
-        let last:Option<(u32,String)>=tx.query_row(
+        let last: Option<(
+            u32,
+            String
+        )> = tx.query_row(
             "SELECT ordinal,effect_state FROM gateway_executions WHERE admission_id=?1 ORDER BY ordinal DESC LIMIT 1",
             [id],
             |r|Ok((r.get(0)?,r.get(1)?))

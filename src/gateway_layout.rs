@@ -118,7 +118,13 @@ fn read_resource(
     Resource,
     StateError
 > {
-    let row:Option<(String,String,String,String,Option<String>)> = connection.query_row(
+    let row: Option<(
+        String,
+        String,
+        String,
+        String,
+        Option<String>
+    )> = connection.query_row(
         "SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id FROM gateway_resources WHERE resource_id=?1",
         [id],
         |row|Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?,row.get(4)?))
