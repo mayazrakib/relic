@@ -784,7 +784,14 @@ fn legacy_unrecorded_running_and_unknown_runs_require_reconciliation() {
 
         let db = rusqlite::Connection::open(state_path.join("state.sqlite3")).unwrap();
         db.execute(
-            "UPDATE native_runs SET scope_protocol=0,operation_token=NULL,worker_identity=NULL WHERE run_id='run_1'",
+            "
+                UPDATE native_runs
+                SET
+                    scope_protocol = 0,
+                    operation_token = NULL,
+                    worker_identity = NULL
+                WHERE run_id = 'run_1'
+            ",
             []
         ).unwrap();
         drop(db);

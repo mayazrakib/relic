@@ -250,7 +250,11 @@ fn read_only_checks_require_registration_and_preserve_registry() {
         after
     );
     db.execute(
-        "UPDATE physical_registry_meta SET inventory_complete=0",
+        "
+            UPDATE physical_registry_meta
+            SET
+                inventory_complete = 0
+        ",
         []
     )
         .unwrap();
@@ -264,7 +268,11 @@ fn read_only_checks_require_registration_and_preserve_registry() {
     ).unwrap();
     create_directory(&directory);
     db.execute(
-        "UPDATE physical_registry_meta SET inventory_complete=1",
+        "
+            UPDATE physical_registry_meta
+            SET
+                inventory_complete = 1
+        ",
         []
     )
         .unwrap();
@@ -489,7 +497,11 @@ fn detects_replaced_root_and_generation_overflow() {
     drop(state);
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     db.execute(
-        "UPDATE physical_registry_meta SET generation=9223372036854775807",
+        "
+            UPDATE physical_registry_meta
+            SET
+                generation = 9223372036854775807
+        ",
         []
     )
     .unwrap();
@@ -555,7 +567,12 @@ fn stale_boot_or_namespace_evidence_fails_closed() {
         let mut observation: serde_json::Value = serde_json::from_str(&text).unwrap();
         observation[field] = value;
         db.execute(
-            "UPDATE physical_roots SET observation=?1 WHERE kind='gateway'",
+            "
+                UPDATE physical_roots
+                SET
+                    observation = ?1
+                WHERE kind = 'gateway'
+            ",
             [observation.to_string()]
         )
         .unwrap();

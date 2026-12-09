@@ -363,7 +363,12 @@ impl StateStore {
             }
 
             tx.execute(
-                "UPDATE gateway_layouts SET scratch_identity=?1 WHERE resource_id=?2",
+                "
+                    UPDATE gateway_layouts
+                    SET
+                        scratch_identity = ?1
+                    WHERE resource_id = ?2
+                ",
                 params![
                     identity,
                     id
@@ -371,7 +376,12 @@ impl StateStore {
             )?;
         } else {
             tx.execute(
-                "UPDATE gateway_layouts SET owner_identity=?1 WHERE resource_id=?2",
+                "
+                    UPDATE gateway_layouts
+                    SET
+                        owner_identity = ?1
+                    WHERE resource_id = ?2
+                ",
                 params![
                     identity,
                     id
@@ -422,7 +432,12 @@ impl StateStore {
         }
 
         tx.execute(
-            "UPDATE gateway_layouts SET effect_state='ready' WHERE resource_id=?1",
+            "
+                UPDATE gateway_layouts
+                SET
+                    effect_state = 'ready'
+                WHERE resource_id = ?1
+            ",
             [id]
         )?;
 
@@ -529,7 +544,16 @@ impl StateStore {
         }
 
         tx.execute(
-            "UPDATE gateway_layouts SET effect_state='initializing',initialization_attempts=1,launch_protocol=1,initialization_epoch=?1,initialization_fence=?2 WHERE resource_id=?3",
+            "
+                UPDATE gateway_layouts
+                SET
+                    effect_state = 'initializing',
+                    initialization_attempts = 1,
+                    launch_protocol = 1,
+                    initialization_epoch = ?1,
+                    initialization_fence = ?2
+                WHERE resource_id = ?3
+            ",
             params![
                 epoch.to_string(),
                 fence.to_string(),
@@ -605,7 +629,12 @@ impl StateStore {
             }
         } else {
             tx.execute(
-                "UPDATE gateway_layouts SET containment=?1 WHERE resource_id=?2",
+                "
+                    UPDATE gateway_layouts
+                    SET
+                        containment = ?1
+                    WHERE resource_id = ?2
+                ",
                 params![
                     encoded,
                     id
@@ -665,7 +694,12 @@ impl StateStore {
         }
 
         tx.execute(
-            "UPDATE gateway_layouts SET effect_state='unknown' WHERE resource_id=?1",
+            "
+                UPDATE gateway_layouts
+                SET
+                    effect_state = 'unknown'
+                WHERE resource_id = ?1
+            ",
             [id]
         )?;
 
@@ -728,7 +762,12 @@ impl StateStore {
         }
 
         tx.execute(
-            "UPDATE gateway_layouts SET effect_state='unknown' WHERE resource_id=?1",
+            "
+                UPDATE gateway_layouts
+                SET
+                    effect_state = 'unknown'
+                WHERE resource_id = ?1
+            ",
             [id]
         )?;
 
@@ -870,7 +909,13 @@ impl StateStore {
         }
 
         let changed=tx.execute(
-            "UPDATE gateway_resources SET effect_state=CASE WHEN effect_state='blocked' THEN 'blocked' ELSE 'ready' END,repository_id=?1 WHERE resource_id=?2 AND effect_state IN ('prepared','blocked') AND repository_id IS NULL",
+            "
+                UPDATE gateway_resources
+                SET
+                    effect_state = CASE WHEN effect_state = 'blocked' THEN 'blocked' ELSE 'ready' END,
+                    repository_id = ?1
+                WHERE resource_id = ?2 AND effect_state IN ('prepared','blocked') AND repository_id IS NULL
+            ",
             params![
                 repository_id,
                 id
@@ -882,7 +927,12 @@ impl StateStore {
         }
 
         tx.execute(
-            "UPDATE gateway_layouts SET effect_state='initialized' WHERE resource_id=?1",
+            "
+                UPDATE gateway_layouts
+                SET
+                    effect_state = 'initialized'
+                WHERE resource_id = ?1
+            ",
             [id]
         )?;
 

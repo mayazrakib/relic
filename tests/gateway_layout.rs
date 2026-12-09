@@ -171,7 +171,13 @@ fn never_adopts_legacy_ready_resource() {
         rusqlite::Connection::open(directory.path().join("state/state.sqlite3")).unwrap();
 
     connection.execute(
-        "UPDATE gateway_resources SET effect_state='ready', repository_id='legacy_repo' WHERE resource_id='legacy'",
+        "
+            UPDATE gateway_resources
+            SET
+                effect_state = 'ready',
+                repository_id = 'legacy_repo'
+            WHERE resource_id = 'legacy'
+        ",
         []
     ).unwrap();
     drop(connection);

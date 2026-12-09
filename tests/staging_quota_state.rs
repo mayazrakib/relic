@@ -100,7 +100,11 @@ fn reserves_once_and_preserves_abandoned_charge_after_restart() {
     );
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     db.execute(
-        "UPDATE destination_growth_metadata SET inventory_complete=0",
+        "
+            UPDATE destination_growth_metadata
+            SET
+                inventory_complete = 0
+        ",
         []
     )
     .unwrap();
@@ -113,7 +117,11 @@ fn reserves_once_and_preserves_abandoned_charge_after_restart() {
         100
     );
     db.execute(
-        "UPDATE destination_growth_metadata SET inventory_complete=1",
+        "
+            UPDATE destination_growth_metadata
+            SET
+                inventory_complete = 1
+        ",
         []
     )
     .unwrap();

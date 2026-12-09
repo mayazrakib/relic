@@ -1308,7 +1308,14 @@ impl StateStore {
 
         if digest.is_none() {
             transaction.execute(
-                "UPDATE captures SET manifest_digest = ?1, manifest_entry_count = ?2, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?3",
+                "
+                    UPDATE captures
+                    SET
+                        manifest_digest = ?1,
+                        manifest_entry_count = ?2,
+                        system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                    WHERE capture_id = ?3
+                ",
                 params![
                     manifest_digest,
                     entry_count,
@@ -1697,7 +1704,15 @@ impl StateStore {
             }
 
             transaction.execute(
-                "UPDATE captures SET manifest_digest = ?1, manifest_entry_count = ?2, manifest_artifact_id = ?3, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?4",
+                "
+                    UPDATE captures
+                    SET
+                        manifest_digest = ?1,
+                        manifest_entry_count = ?2,
+                        manifest_artifact_id = ?3,
+                        system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                    WHERE capture_id = ?4
+                ",
                 params![
                     manifest_digest,
                     manifest_entry_count,
@@ -1739,7 +1754,13 @@ impl StateStore {
         }
 
         let changed = self.connection.execute(
-            "UPDATE manifest_artifacts SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?1 AND effect_state = 'prepared'",
+            "
+                UPDATE manifest_artifacts
+                SET
+                    effect_state = 'abandoned',
+                    system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                WHERE artifact_id = ?1 AND effect_state = 'prepared'
+            ",
             [artifact_id]
         )?;
 
@@ -2094,7 +2115,13 @@ impl StateStore {
             }
 
             transaction.execute(
-                "UPDATE captures SET payload_artifact_id = ?1, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?2",
+                "
+                    UPDATE captures
+                    SET
+                        payload_artifact_id = ?1,
+                        system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                    WHERE capture_id = ?2
+                ",
                 params![
                     artifact_id,
                     capture_id
@@ -2136,7 +2163,13 @@ impl StateStore {
         }
 
         let changed = self.connection.execute(
-            "UPDATE payload_artifacts SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?1 AND effect_state = 'prepared'",
+            "
+                UPDATE payload_artifacts
+                SET
+                    effect_state = 'abandoned',
+                    system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                WHERE artifact_id = ?1 AND effect_state = 'prepared'
+            ",
             [artifact_id]
         )?;
 
@@ -2409,7 +2442,14 @@ impl StateStore {
         match state.as_str() {
             "prepared" => {
                 transaction.execute(
-                    "UPDATE restore_intents SET effect_state = 'staging', staging_identity = ?1, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?2",
+                    "
+                        UPDATE restore_intents
+                        SET
+                            effect_state = 'staging',
+                            staging_identity = ?1,
+                            system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                        WHERE restore_id = ?2
+                    ",
                     params![
                         identity,
                         restore_id
@@ -2452,7 +2492,13 @@ impl StateStore {
         match state.as_deref() {
             Some("staging") => {
                 transaction.execute(
-                    "UPDATE restore_intents SET effect_state = 'verified', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?1",
+                    "
+                        UPDATE restore_intents
+                        SET
+                            effect_state = 'verified',
+                            system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                        WHERE restore_id = ?1
+                    ",
                     [restore_id]
                 )?;
             }
@@ -2516,7 +2562,13 @@ impl StateStore {
 
         if state == "verified" {
             transaction.execute(
-                "UPDATE restore_intents SET effect_state = 'published', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?1",
+                "
+                    UPDATE restore_intents
+                    SET
+                        effect_state = 'published',
+                        system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                    WHERE restore_id = ?1
+                ",
                 [restore_id]
             )?;
         }
@@ -2538,7 +2590,13 @@ impl StateStore {
         }
 
         let changed = self.connection.execute(
-            "UPDATE restore_intents SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?1 AND effect_state IN ('prepared', 'staging')",
+            "
+                UPDATE restore_intents
+                SET
+                    effect_state = 'abandoned',
+                    system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                WHERE restore_id = ?1 AND effect_state IN ('prepared', 'staging')
+            ",
             [restore_id]
         )?;
 
@@ -2951,7 +3009,13 @@ impl StateStore {
                 ]
             )?;
             transaction.execute(
-                "UPDATE archive_stages SET prepared_count = ?1, prepared_bytes = ?2 WHERE stage_id = ?3",
+                "
+                    UPDATE archive_stages
+                    SET
+                        prepared_count = ?1,
+                        prepared_bytes = ?2
+                    WHERE stage_id = ?3
+                ",
                 params![
                     count.to_string(),
                     bytes.to_string(),
@@ -3061,7 +3125,15 @@ impl StateStore {
                 .ok_or(StateError::InvalidInput)?;
 
             transaction.execute(
-                "UPDATE archive_files SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, identity = ?3 WHERE stage_id = ?4 AND file_id = ?5",
+                "
+                    UPDATE archive_files
+                    SET
+                        effect_state = 'sealed',
+                        ciphertext_digest = ?1,
+                        ciphertext_bytes = ?2,
+                        identity = ?3
+                    WHERE stage_id = ?4 AND file_id = ?5
+                ",
                 params![
                     ciphertext_digest,
                     ciphertext_bytes.to_string(),
@@ -3071,7 +3143,13 @@ impl StateStore {
                 ]
             )?;
             transaction.execute(
-                "UPDATE archive_stages SET sealed_count = ?1, sealed_bytes = ?2 WHERE stage_id = ?3",
+                "
+                    UPDATE archive_stages
+                    SET
+                        sealed_count = ?1,
+                        sealed_bytes = ?2
+                    WHERE stage_id = ?3
+                ",
                 params![
                     count.to_string(),
                     bytes.to_string(),
@@ -3196,7 +3274,16 @@ impl StateStore {
                 }
             }
             transaction.execute(
-                "UPDATE archive_stages SET effect_state = 'sealed', catalog_ciphertext_digest = ?1, catalog_ciphertext_bytes = ?2, catalog_identity = ?3, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE stage_id = ?4",
+                "
+                    UPDATE archive_stages
+                    SET
+                        effect_state = 'sealed',
+                        catalog_ciphertext_digest = ?1,
+                        catalog_ciphertext_bytes = ?2,
+                        catalog_identity = ?3,
+                        system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                    WHERE stage_id = ?4
+                ",
                 params![
                     catalog_digest,
                     catalog_bytes.to_string(),
@@ -3225,7 +3312,13 @@ impl StateStore {
         }
 
         let changed = self.connection.execute(
-            "UPDATE archive_stages SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE stage_id = ?1 AND effect_state = 'prepared'",
+            "
+                UPDATE archive_stages
+                SET
+                    effect_state = 'abandoned',
+                    system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                WHERE stage_id = ?1 AND effect_state = 'prepared'
+            ",
             [stage_id]
         )?;
 
@@ -3470,7 +3563,13 @@ impl StateStore {
         match prior.effect_state.as_str() {
             "prepared" => {
                 transaction.execute(
-                    "UPDATE native_runs SET effect_state = 'staging', container_identity = ?1 WHERE run_id = ?2",
+                    "
+                        UPDATE native_runs
+                        SET
+                            effect_state = 'staging',
+                            container_identity = ?1
+                        WHERE run_id = ?2
+                    ",
                     params![
                         identity,
                         run_id
@@ -3516,7 +3615,15 @@ impl StateStore {
 
         if prior.effect_state == "staging" {
             transaction.execute(
-                "UPDATE native_runs SET effect_state = 'ready', repository_identity = ?1, owner_lock_identity = ?2, scratch_identity = ?3 WHERE run_id = ?4",
+                "
+                    UPDATE native_runs
+                    SET
+                        effect_state = 'ready',
+                        repository_identity = ?1,
+                        owner_lock_identity = ?2,
+                        scratch_identity = ?3
+                    WHERE run_id = ?4
+                ",
                 params![
                     repository_identity,
                     owner_lock_identity,
@@ -3573,7 +3680,17 @@ impl StateStore {
             }
 
             transaction.execute(
-                "UPDATE native_runs SET effect_state = 'running', active_operation = 'create', creation_attempts = 1, scope_protocol = 1, operation_token = 'create:1', worker_identity = NULL WHERE run_id = ?1",
+                "
+                    UPDATE native_runs
+                    SET
+                        effect_state = 'running',
+                        active_operation = 'create',
+                        creation_attempts = 1,
+                        scope_protocol = 1,
+                        operation_token = 'create:1',
+                        worker_identity = NULL
+                    WHERE run_id = ?1
+                ",
                 [run_id]
             )?;
         } else {
@@ -3592,7 +3709,17 @@ impl StateStore {
                 .ok_or(StateError::InvalidInput)?;
 
             transaction.execute(
-                "UPDATE native_runs SET effect_state = 'running', active_operation = 'verify', verification_attempts = ?1, scope_protocol = 1, operation_token = ?2, worker_identity = NULL WHERE run_id = ?3",
+                "
+                    UPDATE native_runs
+                    SET
+                        effect_state = 'running',
+                        active_operation = 'verify',
+                        verification_attempts = ?1,
+                        scope_protocol = 1,
+                        operation_token = ?2,
+                        worker_identity = NULL
+                    WHERE run_id = ?3
+                ",
                 params![
                     attempts.to_string(),
                     format!("verify:{attempts}"),
@@ -3654,7 +3781,12 @@ impl StateStore {
             }
         } else {
             tx.execute(
-                "UPDATE native_runs SET worker_identity=?1 WHERE run_id=?2",
+                "
+                    UPDATE native_runs
+                    SET
+                        worker_identity = ?1
+                    WHERE run_id = ?2
+                ",
                 params![
                     encoded,
                     run_id
@@ -3745,7 +3877,14 @@ impl StateStore {
                 }
 
                 transaction.execute(
-                    "UPDATE native_runs SET effect_state = 'unknown', active_operation = NULL, verification_failures = ?1 WHERE run_id = ?2",
+                    "
+                        UPDATE native_runs
+                        SET
+                            effect_state = 'unknown',
+                            active_operation = NULL,
+                            verification_failures = ?1
+                        WHERE run_id = ?2
+                    ",
                     params![
                         failures,
                         run_id
@@ -3866,7 +4005,15 @@ impl StateStore {
 
         if prior.effect_state == "running" {
             transaction.execute(
-                "UPDATE native_runs SET effect_state = 'verified', native_snapshot_id = ?1, active_operation = NULL, verification_failures = 0 WHERE run_id = ?2",
+                "
+                    UPDATE native_runs
+                    SET
+                        effect_state = 'verified',
+                        native_snapshot_id = ?1,
+                        active_operation = NULL,
+                        verification_failures = 0
+                    WHERE run_id = ?2
+                ",
                 params![
                     snapshot_id,
                     run_id
@@ -3895,7 +4042,13 @@ impl StateStore {
         }
 
         let changed = self.connection.execute(
-            "UPDATE native_runs SET effect_state = 'abandoned', active_operation = NULL WHERE run_id = ?1 AND effect_state IN ('prepared', 'staging', 'ready', 'unknown')",
+            "
+                UPDATE native_runs
+                SET
+                    effect_state = 'abandoned',
+                    active_operation = NULL
+                WHERE run_id = ?1 AND effect_state IN ('prepared', 'staging', 'ready', 'unknown')
+            ",
             [run_id]
         )?;
 
@@ -3912,7 +4065,12 @@ impl StateStore {
         StateError
     > {
         self.connection.execute(
-            "UPDATE staging_quota_metadata SET inventory_complete = 0 WHERE singleton = 1",
+            "
+                UPDATE staging_quota_metadata
+                SET
+                    inventory_complete = 0
+                WHERE singleton = 1
+            ",
             []
         )?;
         Ok(())
@@ -4308,7 +4466,12 @@ impl StateStore {
             }
         }
         transaction.execute(
-            "UPDATE staging_quota_metadata SET inventory_complete = 1 WHERE singleton = 1",
+            "
+                UPDATE staging_quota_metadata
+                SET
+                    inventory_complete = 1
+                WHERE singleton = 1
+            ",
             []
         )?;
         transaction.commit()?;
@@ -4652,7 +4815,14 @@ impl StateStore {
         }
 
         transaction.execute(
-            "UPDATE publication_intents SET effect_state = 'verified', receipt = ?1, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE commit_key = ?2 AND effect_state = 'published'",
+            "
+                UPDATE publication_intents
+                SET
+                    effect_state = 'verified',
+                    receipt = ?1,
+                    system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                WHERE commit_key = ?2 AND effect_state = 'published'
+            ",
             params![
                 serde_json::to_string(receipt)?,
                 key

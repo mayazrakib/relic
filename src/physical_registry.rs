@@ -870,7 +870,13 @@ fn register_internal(
             .ok_or(PhysicalRegistryError::LIMIT)?;
 
         let changed = tx.execute(
-            "UPDATE physical_registry_meta SET generation=?1,coordinator_identity=?2 WHERE singleton=1 AND generation=?3",
+            "
+                UPDATE physical_registry_meta
+                SET
+                    generation = ?1,
+                    coordinator_identity = ?2
+                WHERE singleton = 1 AND generation = ?3
+            ",
             params![
                 next,
                 coordinator_id,
@@ -1408,7 +1414,13 @@ pub fn complete_inventory(
             .ok_or(PhysicalRegistryError::LIMIT)?;
 
         let changed = tx.execute(
-            "UPDATE physical_registry_meta SET inventory_complete=1,generation=?1 WHERE singleton=1 AND generation=?2 AND inventory_complete=0",
+            "
+                UPDATE physical_registry_meta
+                SET
+                    inventory_complete = 1,
+                    generation = ?1
+                WHERE singleton = 1 AND generation = ?2 AND inventory_complete = 0
+            ",
             params![
                 next,
                 generation

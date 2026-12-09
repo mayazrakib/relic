@@ -437,7 +437,13 @@ impl StateStore {
             }
         } else if old.effect_state == "prepared" {
             tx.execute(
-                "UPDATE gateway_resources SET effect_state='ready',repository_id=?1 WHERE resource_id=?2",
+                "
+                    UPDATE gateway_resources
+                    SET
+                        effect_state = 'ready',
+                        repository_id = ?1
+                    WHERE resource_id = ?2
+                ",
                 params![
                     repository_id,
                     id
@@ -479,7 +485,12 @@ impl StateStore {
             fence
         )?;
         tx.execute(
-            "UPDATE gateway_resources SET effect_state='blocked' WHERE resource_id=?1",
+            "
+                UPDATE gateway_resources
+                SET
+                    effect_state = 'blocked'
+                WHERE resource_id = ?1
+            ",
             [id]
         )?;
 
@@ -546,7 +557,14 @@ impl StateStore {
         }
 
         tx.execute(
-            "UPDATE gateway_resources SET receiver_epoch=?1,fence_generation=?2,effect_state='ready' WHERE resource_id=?3",
+            "
+                UPDATE gateway_resources
+                SET
+                    receiver_epoch = ?1,
+                    fence_generation = ?2,
+                    effect_state = 'ready'
+                WHERE resource_id = ?3
+            ",
             params![
                 new_epoch.to_string(),
                 new_fence.to_string(),
@@ -824,7 +842,12 @@ impl StateStore {
             ]
         )?;
         tx.execute(
-            "UPDATE publication_intents SET effect_state='admitted' WHERE commit_key=?1 AND effect_state='prepared'",
+            "
+                UPDATE publication_intents
+                SET
+                    effect_state = 'admitted'
+                WHERE commit_key = ?1 AND effect_state = 'prepared'
+            ",
             [key]
         )?;
 
@@ -1067,7 +1090,12 @@ impl StateStore {
             }
         } else {
             tx.execute(
-                "UPDATE gateway_executions SET worker_identity=?1 WHERE admission_id=?2 AND ordinal=?3",
+                "
+                    UPDATE gateway_executions
+                    SET
+                        worker_identity = ?1
+                    WHERE admission_id = ?2 AND ordinal = ?3
+                ",
                 params![
                     encoded,
                     id,
@@ -1136,7 +1164,13 @@ impl StateStore {
         }
 
         tx.execute(
-            "UPDATE gateway_executions SET verify_attempts=verify_attempts+1,verification_worker_identity=NULL WHERE admission_id=?1 AND ordinal=?2",
+            "
+                UPDATE gateway_executions
+                SET
+                    verify_attempts = verify_attempts+1,
+                    verification_worker_identity = NULL
+                WHERE admission_id = ?1 AND ordinal = ?2
+            ",
             params![
                 id,
                 ordinal
@@ -1215,7 +1249,12 @@ impl StateStore {
             }
         } else {
             tx.execute(
-                "UPDATE gateway_executions SET verification_worker_identity=?1 WHERE admission_id=?2 AND ordinal=?3",
+                "
+                    UPDATE gateway_executions
+                    SET
+                        verification_worker_identity = ?1
+                    WHERE admission_id = ?2 AND ordinal = ?3
+                ",
                 params![
                     encoded,
                     id,
@@ -1361,7 +1400,13 @@ impl StateStore {
         }
 
         tx.execute(
-            "UPDATE gateway_executions SET effect_state=?1,native_result_id=?2 WHERE admission_id=?3 AND ordinal=?4",
+            "
+                UPDATE gateway_executions
+                SET
+                    effect_state = ?1,
+                    native_result_id = ?2
+                WHERE admission_id = ?3 AND ordinal = ?4
+            ",
             params![
                 next,
                 native,
@@ -1382,14 +1427,25 @@ impl StateStore {
 
         if next == "unknown" {
             tx.execute(
-                "UPDATE publication_intents SET effect_state='unknown' WHERE commit_key=?1 AND effect_state='admitted'",
+                "
+                    UPDATE publication_intents
+                    SET
+                        effect_state = 'unknown'
+                    WHERE commit_key = ?1 AND effect_state = 'admitted'
+                ",
                 [&key]
             )?;
         }
 
         if next == "published_unverified" {
             tx.execute(
-                "UPDATE publication_intents SET effect_state='published',native_result_id=?1 WHERE commit_key=?2 AND effect_state IN ('admitted','unknown')",
+                "
+                    UPDATE publication_intents
+                    SET
+                        effect_state = 'published',
+                        native_result_id = ?1
+                    WHERE commit_key = ?2 AND effect_state IN ('admitted','unknown')
+                ",
                 params![
                     native,
                     key
@@ -1605,14 +1661,25 @@ impl StateStore {
         }
 
         tx.execute(
-            "UPDATE publication_intents SET effect_state='verified',receipt=?1 WHERE commit_key=?2",
+            "
+                UPDATE publication_intents
+                SET
+                    effect_state = 'verified',
+                    receipt = ?1
+                WHERE commit_key = ?2
+            ",
             params![
                 serde_json::to_string(receipt)?,
                 key
             ]
         )?;
         tx.execute(
-            "UPDATE gateway_executions SET effect_state='verified' WHERE admission_id=?1 AND ordinal=?2",
+            "
+                UPDATE gateway_executions
+                SET
+                    effect_state = 'verified'
+                WHERE admission_id = ?1 AND ordinal = ?2
+            ",
             params![
                 id,
                 ordinal

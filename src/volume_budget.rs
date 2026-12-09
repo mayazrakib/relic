@@ -568,7 +568,12 @@ impl StateStore {
 
         get_total_held_growth(&tx)?;
         tx.execute(
-            "UPDATE destination_growth_metadata SET inventory_complete=1 WHERE singleton=1",
+            "
+                UPDATE destination_growth_metadata
+                SET
+                    inventory_complete = 1
+                WHERE singleton = 1
+            ",
             []
         )?;
         tx.commit()?;
@@ -751,7 +756,12 @@ pub(crate) fn release_growth_in_transaction(
     }
 
     let changed = tx.execute(
-        "UPDATE destination_growth SET effect_state='released' WHERE operation_kind=?1 AND operation_id=?2 AND ordinal=?3 AND effect_state='held'",
+        "
+            UPDATE destination_growth
+            SET
+                effect_state = 'released'
+            WHERE operation_kind = ?1 AND operation_id = ?2 AND ordinal = ?3 AND effect_state = 'held'
+        ",
         params![
             binding.operation_kind,
             binding.operation_id,
