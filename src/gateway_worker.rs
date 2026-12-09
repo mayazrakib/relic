@@ -190,9 +190,7 @@ pub fn write_report(
 }
 
 /// Execute one journal-bound operation inside the verified worker envelope.
-pub fn execute_gateway(
-    request: &GatewayWorkerRequest
-) -> Result<
+pub fn execute_gateway(request: &GatewayWorkerRequest) -> Result<
     GatewayWorkerReport,
     GatewayWorkerError
 > {
@@ -1453,9 +1451,7 @@ mod linux {
         })
     }
 
-    pub(super) fn execute_gateway(
-        request: &GatewayWorkerRequest
-    ) -> Result<
+    pub(super) fn execute_gateway(request: &GatewayWorkerRequest) -> Result<
         GatewayWorkerReport,
         Error
     > {

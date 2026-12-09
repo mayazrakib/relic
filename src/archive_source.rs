@@ -281,9 +281,7 @@ fn get_context(
     Ok(digest.finalize().into())
 }
 
-pub(crate) fn get_file_details(
-    entry: &ManifestEntry
-) -> Result<
+pub(crate) fn get_file_details(entry: &ManifestEntry) -> Result<
     (
         u64,
         [u8; 32]

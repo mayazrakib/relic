@@ -121,9 +121,7 @@ pub fn reserve_owned_staging_quota(
 }
 
 #[cfg(unix)]
-fn is_empty(
-    endpoint: &crate::local_endpoint::LocalEndpoint
-) -> Result<
+fn is_empty(endpoint: &crate::local_endpoint::LocalEndpoint) -> Result<
     bool,
     crate::state::StateError
 > {

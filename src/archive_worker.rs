@@ -679,9 +679,7 @@ mod linux {
         Ok(total_bytes)
     }
 
-    pub fn execute_archive(
-        request: &ArchiveWorkerRequest
-    ) -> Result<
+    pub fn execute_archive(request: &ArchiveWorkerRequest) -> Result<
         ArchiveWorkerReport,
         WorkerProtocolError
     > {
@@ -1196,9 +1194,7 @@ mod linux {
 pub use linux::execute_archive;
 
 #[cfg(not(target_os = "linux"))]
-pub fn execute_archive(
-    _request: &ArchiveWorkerRequest
-) -> Result<
+pub fn execute_archive(_request: &ArchiveWorkerRequest) -> Result<
     ArchiveWorkerReport,
     WorkerProtocolError
 > {

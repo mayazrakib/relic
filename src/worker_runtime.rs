@@ -1894,9 +1894,7 @@ pub fn get_current_worker_identity() -> Result<
 }
 
 #[cfg(not(target_os = "linux"))]
-pub fn verify_current_worker_identity(
-    _identity: &crate::worker_identity::WorkerIdentity
-) -> Result<
+pub fn verify_current_worker_identity(_identity: &crate::worker_identity::WorkerIdentity) -> Result<
     (),
     WorkerError
 > {

@@ -339,9 +339,7 @@ fn write_frame<
 fn read_frame<
     R: Read,
     T: for<'a> Deserialize<'a> + Serialize
->(
-    reader: &mut R
-) -> Result<
+>(reader: &mut R) -> Result<
     T,
     PayloadError
 > {

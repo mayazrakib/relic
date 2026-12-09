@@ -118,9 +118,7 @@ pub struct ManifestEntry {
 fn deserialize_present_string<
     'de,
     D: Deserializer<'de>
->(
-    deserializer: D
-) -> Result<
+>(deserializer: D) -> Result<
     Option<String>,
     D::Error
 > {

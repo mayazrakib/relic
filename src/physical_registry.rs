@@ -508,9 +508,7 @@ fn get_lock(
     )?;
     Ok(file)
 }
-fn get_stored_coordinator(
-    connection: &Connection
-) -> Result<
+fn get_stored_coordinator(connection: &Connection) -> Result<
     Option<String>,
     PhysicalRegistryError
 > {
@@ -557,9 +555,7 @@ fn validate_claim(claim: &PhysicalRootClaim<'_>) -> Result<
 
     Ok(())
 }
-fn read_meta(
-    connection: &Connection
-) -> Result<
+fn read_meta(connection: &Connection) -> Result<
     (
         i64,
         bool,

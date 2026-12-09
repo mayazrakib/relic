@@ -592,9 +592,7 @@ mod unix {
 
     /// Reads bounded mount evidence around a pinned, revalidated directory.
     #[cfg(target_os = "linux")]
-    pub fn get_physical_scope_observation(
-        endpoint: &LocalEndpoint
-    ) -> Result<
+    pub fn get_physical_scope_observation(endpoint: &LocalEndpoint) -> Result<
         PhysicalScopeObservation,
         EndpointError
     > {
@@ -688,9 +686,7 @@ mod unix {
     );
 
     #[cfg(target_os = "linux")]
-    fn validate_observation(
-        value: &PhysicalScopeObservation
-    ) -> Result<
+    fn validate_observation(value: &PhysicalScopeObservation) -> Result<
         ObservationPaths,
         EndpointError
     > {
@@ -780,9 +776,7 @@ mod unix {
 
     /// Validates the encoding and internal structure of one observation.
     #[cfg(target_os = "linux")]
-    pub fn validate_physical_scope_observation(
-        value: &PhysicalScopeObservation
-    ) -> Result<
+    pub fn validate_physical_scope_observation(value: &PhysicalScopeObservation) -> Result<
         (),
         EndpointError
     > {
@@ -1070,9 +1064,7 @@ mod unix {
         }
     }
 
-    pub fn get_disjoint_scope_evidence(
-        endpoints: &[&LocalEndpoint]
-    ) -> Result<
+    pub fn get_disjoint_scope_evidence(endpoints: &[&LocalEndpoint]) -> Result<
         Vec<ScopeEvidence>,
         EndpointError
     > {
@@ -1330,9 +1322,7 @@ impl LocalEndpoint {
 }
 
 #[cfg(not(unix))]
-pub fn get_disjoint_scope_evidence(
-    _endpoints: &[&LocalEndpoint]
-) -> Result<
+pub fn get_disjoint_scope_evidence(_endpoints: &[&LocalEndpoint]) -> Result<
     Vec<crate::planner::ScopeEvidence>,
     EndpointError
 > {
