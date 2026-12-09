@@ -238,9 +238,7 @@ impl ManifestSpool {
             return Err(SpoolError::INVALID_LIMITS);
         }
 
-        connection.execute_batch(
-            "CREATE TABLE entries (sort_key BLOB PRIMARY KEY, frame BLOB NOT NULL) WITHOUT ROWID;"
-        )?;
+        connection.execute_batch("CREATE TABLE entries (sort_key BLOB PRIMARY KEY, frame BLOB NOT NULL) WITHOUT ROWID;")?;
 
         Ok(Self {
             connection,

@@ -2889,9 +2889,7 @@ impl StateStore {
             }
 
             {
-                let mut statement = transaction.prepare(
-                    "SELECT effect_state, plaintext_bytes FROM archive_files WHERE stage_id = ?1"
-                )?;
+                let mut statement = transaction.prepare("SELECT effect_state, plaintext_bytes FROM archive_files WHERE stage_id = ?1")?;
 
                 let mut rows = statement.query([stage_id])?;
                 let mut actual_count = 0u64;
