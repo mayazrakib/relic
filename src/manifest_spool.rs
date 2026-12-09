@@ -269,7 +269,10 @@ impl ManifestSpool {
         let key = encode_sort_key(entry)?;
         let result = self.connection.execute(
             "INSERT INTO entries (sort_key, frame) VALUES (?1, ?2)",
-            params![key, frame]
+            params![
+                key,
+                frame
+            ]
         );
 
         match result {

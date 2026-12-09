@@ -817,7 +817,11 @@ impl StateStore {
 
         transaction.execute(
             "INSERT INTO jobs (job_id, revision, definition) VALUES (?1, ?2, ?3) ON CONFLICT(job_id) DO UPDATE SET revision = excluded.revision, definition = excluded.definition, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
-            params![job_id, revision as i64, serde_json::to_string(definition)?]
+            params![
+                job_id,
+                revision as i64,
+                serde_json::to_string(definition)?
+            ]
         )?;
         transaction.execute(
             "INSERT INTO events (event_type, subject_id) VALUES ('job_changed', ?1)",
@@ -832,7 +836,11 @@ impl StateStore {
         if let Some(key) = request_key {
             transaction.execute(
                 "INSERT INTO job_requests (request_key, binding, result) VALUES (?1, ?2, ?3)",
-                params![key, request_binding, serde_json::to_string(&result)?]
+                params![
+                    key,
+                    request_binding,
+                    serde_json::to_string(&result)?
+                ]
             )?;
         }
 
@@ -882,7 +890,10 @@ impl StateStore {
 
         let mut statement = self.connection.prepare("SELECT job_id, revision, definition FROM jobs WHERE job_id > ?1 ORDER BY job_id LIMIT ?2")?;
         let rows = statement.query_map(
-            params![after, limit],
+            params![
+                after,
+                limit
+            ],
             |row| {
             Ok((
                 row.get::<
@@ -927,7 +938,12 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let previous: Option<(String, String, String, String, String, String, String)> = transaction.query_row(
             "SELECT capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest FROM captures WHERE capture_id = ?1 OR (authority_id = ?2 AND job_id = ?3 AND occurrence_id = ?4)",
-            params![binding.capture_id, binding.authority_id, binding.job_id, binding.occurrence_id],
+            params![
+                binding.capture_id,
+                binding.authority_id,
+                binding.job_id,
+                binding.occurrence_id
+            ],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
         ).optional()?;
         if let Some(previous) = previous {
@@ -946,7 +962,15 @@ impl StateStore {
         } else {
             transaction.execute(
                 "INSERT INTO captures (capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![binding.capture_id, binding.authority_id, binding.job_id, binding.occurrence_id, binding.source_view_id, binding.consistency, binding.source_selection_digest]
+                params![
+                    binding.capture_id,
+                    binding.authority_id,
+                    binding.job_id,
+                    binding.occurrence_id,
+                    binding.source_view_id,
+                    binding.consistency,
+                    binding.source_selection_digest
+                ]
             )?;
         }
         transaction.commit()?;
@@ -1004,7 +1028,11 @@ impl StateStore {
         if digest.is_none() {
             transaction.execute(
                 "UPDATE captures SET manifest_digest = ?1, manifest_entry_count = ?2, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?3",
-                params![manifest_digest, entry_count, capture_id]
+                params![
+                    manifest_digest,
+                    entry_count,
+                    capture_id
+                ]
             )?;
         }
         transaction.commit()?;
@@ -1025,7 +1053,10 @@ impl StateStore {
         }
         let mut statement = self.connection.prepare("SELECT capture_id FROM captures WHERE manifest_digest IS NULL AND capture_id > ?1 ORDER BY capture_id LIMIT ?2")?;
         let rows = statement.query_map(
-            params![after_capture_id, limit],
+            params![
+                after_capture_id,
+                limit
+            ],
             |row| {
             row.get::<
                 _,
@@ -1053,7 +1084,10 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let existing: Option<(String, String, String, String, String, String, String)> = transaction.query_row(
             "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state FROM manifest_artifacts WHERE artifact_id = ?1 OR capture_id = ?2",
-            params![binding.artifact_id, binding.capture_id],
+            params![
+                binding.artifact_id,
+                binding.capture_id
+            ],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
         ).optional()?;
         if let Some((artifact_id, capture_id, endpoint, identity, name, key_ref, state)) = existing
@@ -1081,7 +1115,14 @@ impl StateStore {
             }
             transaction.execute(
                 "INSERT INTO manifest_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')",
-                params![binding.artifact_id, binding.capture_id, binding.storage_endpoint_id, binding.storage_identity, binding.relative_name, binding.key_ref]
+                params![
+                    binding.artifact_id,
+                    binding.capture_id,
+                    binding.storage_endpoint_id,
+                    binding.storage_identity,
+                    binding.relative_name,
+                    binding.key_ref
+                ]
             )?;
         }
         transaction.commit()?;
@@ -1147,7 +1188,10 @@ impl StateStore {
         }
         let mut statement = self.connection.prepare("SELECT artifact_id FROM manifest_artifacts WHERE effect_state = 'prepared' AND artifact_id > ?1 ORDER BY artifact_id LIMIT ?2")?;
         let rows = statement.query_map(
-            params![after_artifact_id, limit],
+            params![
+                after_artifact_id,
+                limit
+            ],
             |row| {
             row.get::<
                 _,
@@ -1228,11 +1272,22 @@ impl StateStore {
             }
             transaction.execute(
                 "UPDATE captures SET manifest_digest = ?1, manifest_entry_count = ?2, manifest_artifact_id = ?3, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?4",
-                params![manifest_digest, manifest_entry_count, artifact_id, capture_id]
+                params![
+                    manifest_digest,
+                    manifest_entry_count,
+                    artifact_id,
+                    capture_id
+                ]
             )?;
             transaction.execute(
                 "UPDATE manifest_artifacts SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, manifest_digest = ?3, manifest_entry_count = ?4, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?5 AND effect_state = 'prepared'",
-                params![ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, artifact_id]
+                params![
+                    ciphertext_digest,
+                    ciphertext_bytes,
+                    manifest_digest,
+                    manifest_entry_count,
+                    artifact_id
+                ]
             )?;
         } else {
             return Err(StateError::EffectConflict);
@@ -1276,7 +1331,10 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let existing: Option<(String, String, String, String, String, String, String)> = transaction.query_row(
             "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state FROM payload_artifacts WHERE artifact_id = ?1 OR capture_id = ?2",
-            params![binding.artifact_id, binding.capture_id],
+            params![
+                binding.artifact_id,
+                binding.capture_id
+            ],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
         ).optional()?;
         if let Some((artifact_id, capture_id, endpoint, identity, name, key_ref, state)) = existing
@@ -1304,7 +1362,14 @@ impl StateStore {
             }
             transaction.execute(
                 "INSERT INTO payload_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')",
-                params![binding.artifact_id, binding.capture_id, binding.storage_endpoint_id, binding.storage_identity, binding.relative_name, binding.key_ref]
+                params![
+                    binding.artifact_id,
+                    binding.capture_id,
+                    binding.storage_endpoint_id,
+                    binding.storage_identity,
+                    binding.relative_name,
+                    binding.key_ref
+                ]
             )?;
         }
         transaction.commit()?;
@@ -1370,7 +1435,10 @@ impl StateStore {
         }
         let mut statement = self.connection.prepare("SELECT artifact_id FROM payload_artifacts WHERE effect_state = 'prepared' AND artifact_id > ?1 ORDER BY artifact_id LIMIT ?2")?;
         let rows = statement.query_map(
-            params![after_artifact_id, limit],
+            params![
+                after_artifact_id,
+                limit
+            ],
             |row| {
             row.get::<
                 _,
@@ -1469,11 +1537,22 @@ impl StateStore {
             }
             transaction.execute(
                 "UPDATE captures SET payload_artifact_id = ?1, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?2",
-                params![artifact_id, capture_id]
+                params![
+                    artifact_id,
+                    capture_id
+                ]
             )?;
             transaction.execute(
                 "UPDATE payload_artifacts SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, manifest_digest = ?3, manifest_entry_count = ?4, file_count = ?5, payload_bytes = ?6, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?7 AND effect_state = 'prepared'",
-                params![seal.ciphertext_digest, cipher_bytes, seal.manifest_digest, manifest_count, file_count, payload_bytes, artifact_id]
+                params![
+                    seal.ciphertext_digest,
+                    cipher_bytes,
+                    seal.manifest_digest,
+                    manifest_count,
+                    file_count,
+                    payload_bytes,
+                    artifact_id
+                ]
             )?;
         } else {
             return Err(StateError::EffectConflict);
@@ -1535,7 +1614,11 @@ impl StateStore {
         } else {
             let is_reserved: bool = transaction.query_row(
                 "SELECT EXISTS(SELECT 1 FROM restore_intents WHERE (target_endpoint_id = ?1 OR target_identity = ?2) AND relative_name = ?3 AND effect_state IN ('prepared', 'staging', 'verified', 'published'))",
-                params![binding.target_endpoint_id, binding.target_identity, binding.relative_name],
+                params![
+                    binding.target_endpoint_id,
+                    binding.target_identity,
+                    binding.relative_name
+                ],
                 |row| row.get(0)
             )?;
             if is_reserved {
@@ -1543,14 +1626,29 @@ impl StateStore {
             }
             let snapshot: Option<RestoreSnapshot> = transaction.query_row(
                 "SELECT p.manifest_digest, p.ciphertext_digest, p.manifest_entry_count, p.file_count, p.payload_bytes FROM captures c JOIN payload_artifacts p ON p.artifact_id = c.payload_artifact_id AND p.capture_id = c.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE c.capture_id = ?1 AND p.artifact_id = ?2 AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count",
-                params![binding.capture_id, binding.payload_artifact_id],
+                params![
+                    binding.capture_id,
+                    binding.payload_artifact_id
+                ],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
             ).optional()?;
             let (digest, cipher, count, files, bytes) =
                 snapshot.ok_or(StateError::EffectConflict)?;
             transaction.execute(
                 "INSERT INTO restore_intents (restore_id, capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state, manifest_digest, payload_ciphertext_digest, manifest_entry_count, file_count, payload_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared', ?7, ?8, ?9, ?10, ?11)",
-                params![binding.restore_id, binding.capture_id, binding.payload_artifact_id, binding.target_endpoint_id, binding.target_identity, binding.relative_name, digest, cipher, count, files, bytes]
+                params![
+                    binding.restore_id,
+                    binding.capture_id,
+                    binding.payload_artifact_id,
+                    binding.target_endpoint_id,
+                    binding.target_identity,
+                    binding.relative_name,
+                    digest,
+                    cipher,
+                    count,
+                    files,
+                    bytes
+                ]
             )?;
         }
         transaction.commit()?;
@@ -1588,7 +1686,10 @@ impl StateStore {
         }
         let mut statement = self.connection.prepare("SELECT restore_id FROM restore_intents WHERE effect_state IN ('prepared', 'staging', 'verified') AND restore_id > ?1 ORDER BY restore_id LIMIT ?2")?;
         let rows = statement.query_map(
-            params![after_restore_id, limit],
+            params![
+                after_restore_id,
+                limit
+            ],
             |row| {
             row.get::<
                 _,
@@ -1629,7 +1730,10 @@ impl StateStore {
             "prepared" => {
                 transaction.execute(
                     "UPDATE restore_intents SET effect_state = 'staging', staging_identity = ?1, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?2",
-                    params![identity, restore_id]
+                    params![
+                        identity,
+                        restore_id
+                    ]
                 )?;
             }
             "staging" if existing.as_deref() == Some(identity) => {}
@@ -1777,7 +1881,10 @@ impl StateStore {
         } else {
             let snapshot: Option<RestoreSnapshot> = transaction.query_row(
                 "SELECT p.manifest_digest, p.ciphertext_digest, p.manifest_entry_count, p.file_count, p.payload_bytes FROM captures c JOIN payload_artifacts p ON p.artifact_id = c.payload_artifact_id AND p.capture_id = c.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE c.capture_id = ?1 AND p.artifact_id = ?2 AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count",
-                params![binding.capture_id, binding.payload_artifact_id],
+                params![
+                    binding.capture_id,
+                    binding.payload_artifact_id
+                ],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
             ).optional()?;
             let (digest, cipher, entries, files, bytes) =
@@ -1790,7 +1897,19 @@ impl StateStore {
             parse_archive_counter(&bytes)?;
             transaction.execute(
                 "INSERT INTO archive_stages (stage_id, capture_id, payload_artifact_id, storage_endpoint_id, storage_identity, key_ref, effect_state, manifest_digest, manifest_entry_count, payload_ciphertext_digest, file_count, payload_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared', ?7, ?8, ?9, ?10, ?11)",
-                params![binding.stage_id, binding.capture_id, binding.payload_artifact_id, binding.storage_endpoint_id, binding.storage_identity, binding.key_ref, digest, entries, cipher, files, bytes]
+                params![
+                    binding.stage_id,
+                    binding.capture_id,
+                    binding.payload_artifact_id,
+                    binding.storage_endpoint_id,
+                    binding.storage_identity,
+                    binding.key_ref,
+                    digest,
+                    entries,
+                    cipher,
+                    files,
+                    bytes
+                ]
             )?;
         }
         transaction.commit()?;
@@ -1831,7 +1950,10 @@ impl StateStore {
         }
         self.connection.query_row(
             "SELECT stage_id, file_id, header_digest, plaintext_bytes, effect_state, ciphertext_digest, ciphertext_bytes, identity FROM archive_files WHERE stage_id = ?1 AND file_id = ?2",
-            params![stage_id, file_id],
+            params![
+                stage_id,
+                file_id
+            ],
             |row| Ok(ArchiveFileRecord {stage_id: row.get(0)?, file_id: row.get(1)?, header_digest: row.get(2)?, plaintext_bytes: row.get(3)?, effect_state: row.get(4)?, ciphertext_digest: row.get(5)?, ciphertext_bytes: row.get(6)?, identity: row.get(7)?})
         ).optional().map_err(StateError::from)
     }
@@ -1853,7 +1975,11 @@ impl StateStore {
         }
         let mut statement = self.connection.prepare("SELECT file_id FROM archive_files WHERE stage_id = ?1 AND file_id > ?2 ORDER BY file_id LIMIT ?3")?;
         let rows = statement.query_map(
-            params![stage_id, after, limit],
+            params![
+                stage_id,
+                after,
+                limit
+            ],
             |row| {
             row.get::<
                 _,
@@ -1907,7 +2033,10 @@ impl StateStore {
         }
         let existing: Option<(String, String)> = transaction.query_row(
             "SELECT header_digest, plaintext_bytes FROM archive_files WHERE stage_id = ?1 AND file_id = ?2",
-            params![stage_id, file_id],
+            params![
+                stage_id,
+                file_id
+            ],
             |row| Ok((row.get(0)?, row.get(1)?))
         ).optional()?;
         if let Some((digest, size)) = existing {
@@ -1929,11 +2058,20 @@ impl StateStore {
             }
             transaction.execute(
                 "INSERT INTO archive_files (stage_id, file_id, header_digest, plaintext_bytes, effect_state) VALUES (?1, ?2, ?3, ?4, 'prepared')",
-                params![stage_id, file_id, header_digest, plaintext_bytes.to_string()]
+                params![
+                    stage_id,
+                    file_id,
+                    header_digest,
+                    plaintext_bytes.to_string()
+                ]
             )?;
             transaction.execute(
                 "UPDATE archive_stages SET prepared_count = ?1, prepared_bytes = ?2 WHERE stage_id = ?3",
-                params![count.to_string(), bytes.to_string(), stage_id]
+                params![
+                    count.to_string(),
+                    bytes.to_string(),
+                    stage_id
+                ]
             )?;
         }
         transaction.commit()?;
@@ -1976,7 +2114,10 @@ impl StateStore {
         let (parent_state, count, bytes) = parent.ok_or(StateError::EffectConflict)?;
         let file: Option<ArchiveFileSealRow> = transaction.query_row(
             "SELECT effect_state, plaintext_bytes, ciphertext_digest, ciphertext_bytes, identity FROM archive_files WHERE stage_id = ?1 AND file_id = ?2",
-            params![stage_id, file_id],
+            params![
+                stage_id,
+                file_id
+            ],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
         ).optional()?;
         let (state, plaintext, previous_digest, previous_bytes, previous_identity) =
@@ -1997,11 +2138,21 @@ impl StateStore {
                 .ok_or(StateError::InvalidInput)?;
             transaction.execute(
                 "UPDATE archive_files SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, identity = ?3 WHERE stage_id = ?4 AND file_id = ?5",
-                params![ciphertext_digest, ciphertext_bytes.to_string(), identity, stage_id, file_id]
+                params![
+                    ciphertext_digest,
+                    ciphertext_bytes.to_string(),
+                    identity,
+                    stage_id,
+                    file_id
+                ]
             )?;
             transaction.execute(
                 "UPDATE archive_stages SET sealed_count = ?1, sealed_bytes = ?2 WHERE stage_id = ?3",
-                params![count.to_string(), bytes.to_string(), stage_id]
+                params![
+                    count.to_string(),
+                    bytes.to_string(),
+                    stage_id
+                ]
             )?;
         } else {
             return Err(StateError::EffectConflict);
@@ -2094,7 +2245,12 @@ impl StateStore {
             }
             transaction.execute(
                 "UPDATE archive_stages SET effect_state = 'sealed', catalog_ciphertext_digest = ?1, catalog_ciphertext_bytes = ?2, catalog_identity = ?3, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE stage_id = ?4",
-                params![catalog_digest, catalog_bytes.to_string(), catalog_identity, stage_id]
+                params![
+                    catalog_digest,
+                    catalog_bytes.to_string(),
+                    catalog_identity,
+                    stage_id
+                ]
             )?;
         } else {
             return Err(StateError::EffectConflict);
@@ -2160,7 +2316,11 @@ impl StateStore {
         } else {
             let is_reserved: bool = transaction.query_row(
                 "SELECT EXISTS(SELECT 1 FROM native_runs WHERE (storage_endpoint_id = ?1 OR storage_identity = ?2) AND relative_name = ?3 AND effect_state != 'abandoned')",
-                params![binding.storage_endpoint_id, binding.storage_identity, binding.relative_name],
+                params![
+                    binding.storage_endpoint_id,
+                    binding.storage_identity,
+                    binding.relative_name
+                ],
                 |row| row.get(0)
             )?;
             if is_reserved {
@@ -2182,7 +2342,21 @@ impl StateStore {
             parse_archive_counter(&bytes)?;
             transaction.execute(
                 "INSERT INTO native_runs (run_id, stage_id, storage_endpoint_id, storage_identity, relative_name, repository_key_ref, capture_id, manifest_digest, manifest_entry_count, file_count, payload_bytes, source_catalog_digest, source_key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'prepared')",
-                params![binding.run_id, binding.stage_id, binding.storage_endpoint_id, binding.storage_identity, binding.relative_name, binding.repository_key_ref, capture, digest, entries, files, bytes, catalog, key_ref]
+                params![
+                    binding.run_id,
+                    binding.stage_id,
+                    binding.storage_endpoint_id,
+                    binding.storage_identity,
+                    binding.relative_name,
+                    binding.repository_key_ref,
+                    capture,
+                    digest,
+                    entries,
+                    files,
+                    bytes,
+                    catalog,
+                    key_ref
+                ]
             )?;
         }
         transaction.commit()?;
@@ -2219,7 +2393,10 @@ impl StateStore {
         }
         let mut statement = self.connection.prepare("SELECT run_id FROM native_runs WHERE effect_state NOT IN ('verified', 'abandoned') AND run_id > ?1 ORDER BY run_id LIMIT ?2")?;
         let rows = statement.query_map(
-            params![after, limit],
+            params![
+                after,
+                limit
+            ],
             |row| row.get::<
                 _,
                 String
@@ -2257,7 +2434,10 @@ impl StateStore {
             "prepared" => {
                 transaction.execute(
                     "UPDATE native_runs SET effect_state = 'staging', container_identity = ?1 WHERE run_id = ?2",
-                    params![identity, run_id]
+                    params![
+                        identity,
+                        run_id
+                    ]
                 )?;
             }
             "staging" if prior.container_identity.as_deref() == Some(identity) => {}
@@ -2296,7 +2476,12 @@ impl StateStore {
         if prior.effect_state == "staging" {
             transaction.execute(
                 "UPDATE native_runs SET effect_state = 'ready', repository_identity = ?1, owner_lock_identity = ?2, scratch_identity = ?3 WHERE run_id = ?4",
-                params![repository_identity, owner_lock_identity, scratch_identity, run_id]
+                params![
+                    repository_identity,
+                    owner_lock_identity,
+                    scratch_identity,
+                    run_id
+                ]
             )?;
         } else if matches!(
             prior.effect_state.as_str(),
@@ -2354,7 +2539,11 @@ impl StateStore {
                 .ok_or(StateError::InvalidInput)?;
             transaction.execute(
                 "UPDATE native_runs SET effect_state = 'running', active_operation = 'verify', verification_attempts = ?1, scope_protocol = 1, operation_token = ?2, worker_identity = NULL WHERE run_id = ?3",
-                params![attempts.to_string(), format!("verify:{attempts}"), run_id]
+                params![
+                    attempts.to_string(),
+                    format!("verify:{attempts}"),
+                    run_id
+                ]
             )?;
         }
         transaction.commit()?;
@@ -2401,7 +2590,10 @@ impl StateStore {
         } else {
             tx.execute(
                 "UPDATE native_runs SET worker_identity=?1 WHERE run_id=?2",
-                params![encoded, run_id]
+                params![
+                    encoded,
+                    run_id
+                ]
             )?;
         }
         let result = read_native_run(
@@ -2475,7 +2667,10 @@ impl StateStore {
                 }
                 transaction.execute(
                     "UPDATE native_runs SET effect_state = 'unknown', active_operation = NULL, verification_failures = ?1 WHERE run_id = ?2",
-                    params![failures, run_id]
+                    params![
+                        failures,
+                        run_id
+                    ]
                 )?;
             }
             "unknown" => {}
@@ -2581,7 +2776,10 @@ impl StateStore {
         if prior.effect_state == "running" {
             transaction.execute(
                 "UPDATE native_runs SET effect_state = 'verified', native_snapshot_id = ?1, active_operation = NULL, verification_failures = 0 WHERE run_id = ?2",
-                params![snapshot_id, run_id]
+                params![
+                    snapshot_id,
+                    run_id
+                ]
             )?;
         } else if prior.effect_state != "verified"
             || prior.native_snapshot_id.as_deref() != Some(snapshot_id)
@@ -2701,7 +2899,11 @@ impl StateStore {
         }
         let mut statement = self.connection.prepare("SELECT object_kind, object_id FROM staging_quota WHERE (object_kind, object_id) > (?1, ?2) ORDER BY object_kind, object_id LIMIT ?3")?;
         let rows = statement.query_map(
-            params![after_kind, after_id, limit],
+            params![
+                after_kind,
+                after_id,
+                limit
+            ],
             |row| {
             Ok((row.get::<
                 _,
@@ -2866,7 +3068,14 @@ impl StateStore {
         }
         transaction.execute(
             "INSERT INTO staging_quota (object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![binding.object_kind, binding.object_id, binding.storage_endpoint_id, binding.storage_identity, binding.volume_identity, i64::try_from(binding.max_bytes).map_err(|_| StateError::InvalidInput)?]
+            params![
+                binding.object_kind,
+                binding.object_id,
+                binding.storage_endpoint_id,
+                binding.storage_identity,
+                binding.volume_identity,
+                i64::try_from(binding.max_bytes).map_err(|_| StateError::InvalidInput)?
+            ]
         )?;
         transaction.commit()?;
         Ok(StagingQuotaRecord {
@@ -2974,7 +3183,11 @@ impl StateStore {
 
         transaction.execute(
             "INSERT OR IGNORE INTO publication_intents (commit_key, payload_hash, binding, effect_state) VALUES (?1, ?2, ?3, 'prepared')",
-            params![key_text, payload_hash, binding_text]
+            params![
+                key_text,
+                payload_hash,
+                binding_text
+            ]
         )?;
         transaction.commit()?;
 
@@ -3026,7 +3239,10 @@ impl StateStore {
 
         let mut statement = self.connection.prepare("SELECT commit_key FROM publication_intents WHERE effect_state IN ('admitted', 'unknown', 'published') AND commit_key > ?1 ORDER BY commit_key LIMIT ?2")?;
         let keys = statement.query_map(
-            params![after_key, limit],
+            params![
+                after_key,
+                limit
+            ],
             |row| row.get::<
                 _,
                 String
@@ -3083,7 +3299,12 @@ impl StateStore {
 
         let changed = self.connection.execute(
             "UPDATE publication_intents SET effect_state = ?1, native_result_id = ?2, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE commit_key = ?3 AND effect_state = ?4 AND NOT EXISTS (SELECT 1 FROM gateway_admissions WHERE commit_key = ?3)",
-            params![next, native_result_id, serde_jcs::to_string(key)?, expected]
+            params![
+                next,
+                native_result_id,
+                serde_jcs::to_string(key)?,
+                expected
+            ]
         )?;
 
         if changed != 1 {
@@ -3151,7 +3372,10 @@ impl StateStore {
 
         transaction.execute(
             "UPDATE publication_intents SET effect_state = 'verified', receipt = ?1, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE commit_key = ?2 AND effect_state = 'published'",
-            params![serde_json::to_string(receipt)?, key]
+            params![
+                serde_json::to_string(receipt)?,
+                key
+            ]
         )?;
         transaction.execute(
             "INSERT INTO events (event_type, subject_id) VALUES ('publication_verified', ?1)",
@@ -3588,7 +3812,10 @@ fn read_staging_quota(
 > {
     connection.query_row(
         "SELECT object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes FROM staging_quota WHERE object_kind = ?1 AND object_id = ?2",
-        params![kind, id],
+        params![
+            kind,
+            id
+        ],
         |row| {
             let maximum_bytes: i64 = row.get(5)?;
             let maximum_bytes = u64::try_from(maximum_bytes)

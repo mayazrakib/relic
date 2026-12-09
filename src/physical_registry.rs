@@ -296,7 +296,10 @@ fn read_page(
     let mut statement=tx.prepare("SELECT root_id,kind,owner_id,CASE WHEN length(CAST(observation AS BLOB)) <= 262144 THEN observation ELSE NULL END,physical_identity FROM physical_roots WHERE root_id>?1 ORDER BY root_id LIMIT ?2").map_err(|_|PhysicalRegistryError::STATE)?;
     let rows = statement
         .query_map(
-            params![after, PAGE_SIZE],
+            params![
+                after,
+                PAGE_SIZE
+            ],
             |row| {
             Ok((
                 row.get::<
@@ -707,7 +710,13 @@ fn register_internal(
             }
             tx.execute(
                 "INSERT INTO physical_roots(root_id,kind,owner_id,physical_identity,observation) VALUES(?1,?2,?3,?4,?5)",
-                params![candidate.root_id,candidate.kind.get_name(),candidate.owner_id,get_identity_text(FileIdentity { device:candidate.observation.device, inode:candidate.observation.inode }),text]
+                params![
+                    candidate.root_id,
+                    candidate.kind.get_name(),
+                    candidate.owner_id,
+                    get_identity_text(FileIdentity { device:candidate.observation.device, inode:candidate.observation.inode }),
+                    text
+                ]
             ).map_err(|_|PhysicalRegistryError::STATE)?;
         }
         if index > 0 {
@@ -720,7 +729,11 @@ fn register_internal(
             .ok_or(PhysicalRegistryError::LIMIT)?;
         let changed = tx.execute(
             "UPDATE physical_registry_meta SET generation=?1,coordinator_identity=?2 WHERE singleton=1 AND generation=?3",
-            params![next,coordinator_id,generation]
+            params![
+                next,
+                coordinator_id,
+                generation
+            ]
         ).map_err(|_|PhysicalRegistryError::STATE)?;
         if changed != 1 {
             return Err(PhysicalRegistryError::DRIFT);
@@ -1170,7 +1183,10 @@ pub fn complete_inventory(
             .ok_or(PhysicalRegistryError::LIMIT)?;
         let changed = tx.execute(
             "UPDATE physical_registry_meta SET inventory_complete=1,generation=?1 WHERE singleton=1 AND generation=?2 AND inventory_complete=0",
-            params![next,generation]
+            params![
+                next,
+                generation
+            ]
         ).map_err(|_|PhysicalRegistryError::STATE)?;
         if changed != 1 {
             return Err(PhysicalRegistryError::DRIFT);
