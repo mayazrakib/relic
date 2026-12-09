@@ -247,7 +247,8 @@ fn migrates_version_four_database() {
         .unwrap();
     connection
         .execute(
-            "INSERT INTO jobs(job_id, revision, definition) VALUES ('legacy', 1, '{}')",
+            "INSERT INTO jobs (job_id, revision, definition)
+            VALUES ('legacy', 1, '{}')",
             []
         )
         .unwrap();

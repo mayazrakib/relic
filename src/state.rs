@@ -858,7 +858,8 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         transaction.execute(
-            "INSERT OR IGNORE INTO node_metadata (key, value) VALUES ('node_id', ?1)",
+            "INSERT OR IGNORE INTO node_metadata (key, value)
+            VALUES ('node_id', ?1)",
             [uuid::Uuid::now_v7().to_string()]
         )?;
 
@@ -999,7 +1000,8 @@ impl StateStore {
             ]
         )?;
         transaction.execute(
-            "INSERT INTO events (event_type, subject_id) VALUES ('job_changed', ?1)",
+            "INSERT INTO events (event_type, subject_id)
+            VALUES ('job_changed', ?1)",
             [job_id]
         )?;
 
@@ -1570,7 +1572,9 @@ impl StateStore {
         let artifact_id: Option<String> = self
             .connection
             .query_row(
-                "SELECT artifact_id FROM manifest_artifacts WHERE capture_id = ?1",
+                "SELECT artifact_id
+                FROM manifest_artifacts
+                WHERE capture_id = ?1",
                 [capture_id],
                 |row| row.get(0)
             )
@@ -4674,7 +4678,13 @@ impl StateStore {
         }
 
         transaction.execute(
-            "INSERT OR IGNORE INTO publication_intents (commit_key, payload_hash, binding, effect_state) VALUES (?1, ?2, ?3, 'prepared')",
+            "INSERT OR IGNORE INTO publication_intents (
+                commit_key,
+                payload_hash,
+                binding,
+                effect_state
+            )
+            VALUES (?1, ?2, ?3, 'prepared')",
             params![
                 key_text,
                 payload_hash,

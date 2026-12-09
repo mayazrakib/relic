@@ -128,7 +128,8 @@ fn migrates_version_one_database_without_losing_jobs() {
         .execute_batch(include_str!("../database/migrations/00001_initialize.sql"))
         .unwrap();
     connection.execute(
-        "INSERT INTO jobs(job_id, revision, definition) VALUES ('legacy', 1, '{\"job_id\":\"legacy\",\"revision\":1}')",
+        "INSERT INTO jobs (job_id, revision, definition)
+        VALUES ('legacy', 1, '{\"job_id\":\"legacy\",\"revision\":1}')",
         []
     ).unwrap();
     drop(connection);

@@ -218,7 +218,9 @@ pub(crate) fn get_total_held_growth(connection: &Connection) -> Result<
 > {
     get_sum(
         connection,
-        "SELECT max_bytes FROM destination_growth WHERE effect_state='held'",
+        "SELECT max_bytes
+        FROM destination_growth
+        WHERE effect_state = 'held'",
         None
     )
 }
@@ -347,7 +349,9 @@ impl StateStore {
     > {
         get_sum(
             &self.connection,
-            "SELECT max_bytes FROM destination_growth WHERE volume_identity=?1 AND effect_state='held'",
+            "SELECT max_bytes
+            FROM destination_growth
+            WHERE volume_identity = ?1 AND effect_state = 'held'",
             Some(volume)
         )
     }
