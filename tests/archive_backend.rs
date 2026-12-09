@@ -160,7 +160,11 @@ fn failed_native_write_stays_charged_and_blocks_later_mutations() {
             FileType::Pack,
             &Id::default(),
             false,
-            vec![1, 2, 3].into()
+            vec![
+                1,
+                2,
+                3
+            ].into()
         )
         .unwrap_err();
     assert!(!error.to_string().contains("secret backend detail"));

@@ -105,11 +105,28 @@ fn orders_decoded_native_components_and_rejects_mixed_encodings() {
 fn rejects_unsafe_windows_names_and_oversized_frames() {
     for bytes in [
         vec![0],
-        vec![0, 0],
-        vec![46, 0],
-        vec![46, 0, 46, 0],
-        vec![92, 0],
-        vec![47, 0]
+        vec![
+            0,
+            0
+        ],
+        vec![
+            46,
+            0
+        ],
+        vec![
+            46,
+            0,
+            46,
+            0
+        ],
+        vec![
+            92,
+            0
+        ],
+        vec![
+            47,
+            0
+        ]
     ] {
         let mut value = entry();
         value.path_encoding = "windows_utf16le".into();

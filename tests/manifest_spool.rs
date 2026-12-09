@@ -112,7 +112,10 @@ fn orders_same_source_by_decoded_components_and_prefix() {
             &directory.path().join("manifest.sqlite"),
             limits()
         ).unwrap();
-    for path in [vec!["_w"], vec!["YWE"], vec!["YQ", "Yg"], vec!["YQ"]] {
+    for path in [vec!["_w"], vec!["YWE"], vec![
+        "YQ",
+        "Yg"
+    ], vec!["YQ"]] {
         let mut item = entry();
         item.path = path.into_iter().map(str::to_owned).collect();
         spool.add_entry(&item).unwrap();

@@ -306,7 +306,10 @@ impl CalendarProjection {
                 Ok(match self.fold_policy {
                     FoldPolicy::FIRST => vec![(first, 0)],
                     FoldPolicy::SECOND => vec![(second, 1)],
-                    FoldPolicy::BOTH => vec![(first, 0), (second, 1)]
+                    FoldPolicy::BOTH => vec![
+                        (first, 0),
+                        (second, 1)
+                    ]
                 })
             }
             LocalResult::None if self.gap_policy == GapPolicy::SKIP => Ok(Vec::new()),

@@ -117,7 +117,10 @@ fn rejects_revoked_grants_revision_drift_and_overlap() {
         Err(PlanError::REVISION_CONFLICT)
     ));
     changed = evidence;
-    changed.destinations[0].endpoint.scope.components = vec!["source".into(), "nested".into()];
+    changed.destinations[0].endpoint.scope.components = vec![
+        "source".into(),
+        "nested".into()
+    ];
     assert!(matches!(plan_job(&job, &changed), Err(PlanError::OVERLAP)));
 }
 
