@@ -569,7 +569,10 @@ fn read_meta(connection: &Connection) -> Result<
 > {
     connection.query_row(
         "
-            SELECT generation,inventory_complete,coordinator_identity
+            SELECT
+                generation,
+                inventory_complete,
+                coordinator_identity
             FROM physical_registry_meta
             WHERE singleton=1
         ",

@@ -1012,8 +1012,16 @@ impl StateStore {
         if let Some(key) = request_key {
             transaction.execute(
                 "
-                    INSERT INTO job_requests (request_key, binding, result)
-                    VALUES (?1, ?2, ?3)
+                    INSERT INTO job_requests (
+                        request_key,
+                        binding,
+                        result
+                    )
+                    VALUES (
+                        ?1,
+                        ?2,
+                        ?3
+                    )
                 ",
                 params![
                     key,
@@ -1075,7 +1083,10 @@ impl StateStore {
 
         let mut statement = self.connection.prepare(
             "
-                SELECT job_id, revision, definition
+                SELECT
+                    job_id,
+                    revision,
+                    definition
                 FROM jobs
                 WHERE job_id > ?1
                 ORDER BY job_id
@@ -1179,8 +1190,24 @@ impl StateStore {
         } else {
             transaction.execute(
                 "
-                    INSERT INTO captures (capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest)
-                    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                    INSERT INTO captures (
+                        capture_id,
+                        authority_id,
+                        job_id,
+                        occurrence_id,
+                        source_view_id,
+                        consistency,
+                        source_selection_digest
+                    )
+                    VALUES (
+                        ?1,
+                        ?2,
+                        ?3,
+                        ?4,
+                        ?5,
+                        ?6,
+                        ?7
+                    )
                 ",
                 params![
                     binding.capture_id,
@@ -1254,7 +1281,9 @@ impl StateStore {
         )> = transaction
             .query_row(
                 "
-                    SELECT manifest_digest, manifest_entry_count
+                    SELECT
+                        manifest_digest,
+                        manifest_entry_count
                     FROM captures
                     WHERE capture_id = ?1
                 ",
@@ -1360,7 +1389,14 @@ impl StateStore {
             String
         )> = transaction.query_row(
             "
-                SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state
+                SELECT
+                    artifact_id,
+                    capture_id,
+                    storage_endpoint_id,
+                    storage_identity,
+                    relative_name,
+                    key_ref,
+                    effect_state
                 FROM manifest_artifacts
                 WHERE artifact_id = ?1 OR capture_id = ?2
             ",
@@ -1407,8 +1443,24 @@ impl StateStore {
 
             transaction.execute(
                 "
-                    INSERT INTO manifest_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state)
-                    VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')
+                    INSERT INTO manifest_artifacts (
+                        artifact_id,
+                        capture_id,
+                        storage_endpoint_id,
+                        storage_identity,
+                        relative_name,
+                        key_ref,
+                        effect_state
+                    )
+                    VALUES (
+                        ?1,
+                        ?2,
+                        ?3,
+                        ?4,
+                        ?5,
+                        ?6,
+                        'prepared'
+                    )
                 ",
                 params![
                     binding.artifact_id,
@@ -1564,7 +1616,13 @@ impl StateStore {
 
         let prior: Option<ArtifactSealRow> = transaction.query_row(
             "
-                SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count
+                SELECT
+                    capture_id,
+                    effect_state,
+                    ciphertext_digest,
+                    ciphertext_bytes,
+                    manifest_digest,
+                    manifest_entry_count
                 FROM manifest_artifacts
                 WHERE artifact_id = ?1
             ",
@@ -1601,7 +1659,10 @@ impl StateStore {
                 Option<String>
             ) = transaction.query_row(
                 "
-                    SELECT manifest_digest, manifest_entry_count, manifest_artifact_id
+                    SELECT
+                        manifest_digest,
+                        manifest_entry_count,
+                        manifest_artifact_id
                     FROM captures
                     WHERE capture_id = ?1
                 ",
@@ -1707,7 +1768,14 @@ impl StateStore {
             String
         )> = transaction.query_row(
             "
-                SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state
+                SELECT
+                    artifact_id,
+                    capture_id,
+                    storage_endpoint_id,
+                    storage_identity,
+                    relative_name,
+                    key_ref,
+                    effect_state
                 FROM payload_artifacts
                 WHERE artifact_id = ?1 OR capture_id = ?2
             ",
@@ -1754,8 +1822,24 @@ impl StateStore {
 
             transaction.execute(
                 "
-                    INSERT INTO payload_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state)
-                    VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')
+                    INSERT INTO payload_artifacts (
+                        artifact_id,
+                        capture_id,
+                        storage_endpoint_id,
+                        storage_identity,
+                        relative_name,
+                        key_ref,
+                        effect_state
+                    )
+                    VALUES (
+                        ?1,
+                        ?2,
+                        ?3,
+                        ?4,
+                        ?5,
+                        ?6,
+                        'prepared'
+                    )
                 ",
                 params![
                     binding.artifact_id,
@@ -2067,7 +2151,13 @@ impl StateStore {
 
         let prior: Option<RestorePrior> = transaction.query_row(
             "
-                SELECT capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state
+                SELECT
+                    capture_id,
+                    payload_artifact_id,
+                    target_endpoint_id,
+                    target_identity,
+                    relative_name,
+                    effect_state
                 FROM restore_intents
                 WHERE restore_id = ?1
             ",
@@ -2282,7 +2372,9 @@ impl StateStore {
         )> = transaction
             .query_row(
                 "
-                    SELECT effect_state, staging_identity
+                    SELECT
+                        effect_state,
+                        staging_identity
                     FROM restore_intents
                     WHERE restore_id = ?1
                 ",
@@ -2377,7 +2469,9 @@ impl StateStore {
         )> = transaction
             .query_row(
                 "
-                    SELECT effect_state, staging_identity
+                    SELECT
+                        effect_state,
+                        staging_identity
                     FROM restore_intents
                     WHERE restore_id = ?1
                 ",
@@ -2468,7 +2562,13 @@ impl StateStore {
             String
         )> = transaction.query_row(
             "
-                SELECT capture_id, payload_artifact_id, storage_endpoint_id, storage_identity, key_ref, effect_state
+                SELECT
+                    capture_id,
+                    payload_artifact_id,
+                    storage_endpoint_id,
+                    storage_identity,
+                    key_ref,
+                    effect_state
                 FROM archive_stages
                 WHERE stage_id = ?1
             ",
@@ -2626,7 +2726,15 @@ impl StateStore {
 
         self.connection.query_row(
             "
-                SELECT stage_id, file_id, header_digest, plaintext_bytes, effect_state, ciphertext_digest, ciphertext_bytes, identity
+                SELECT
+                    stage_id,
+                    file_id,
+                    header_digest,
+                    plaintext_bytes,
+                    effect_state,
+                    ciphertext_digest,
+                    ciphertext_bytes,
+                    identity
                 FROM archive_files
                 WHERE stage_id = ?1 AND file_id = ?2
             ",
@@ -2733,7 +2841,12 @@ impl StateStore {
             String
         )> = transaction.query_row(
             "
-                SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes
+                SELECT
+                    effect_state,
+                    file_count,
+                    payload_bytes,
+                    prepared_count,
+                    prepared_bytes
                 FROM archive_stages
                 WHERE stage_id = ?1
             ",
@@ -2759,7 +2872,9 @@ impl StateStore {
             String
         )> = transaction.query_row(
             "
-                SELECT header_digest, plaintext_bytes
+                SELECT
+                    header_digest,
+                    plaintext_bytes
                 FROM archive_files
                 WHERE stage_id = ?1 AND file_id = ?2
             ",
@@ -2795,8 +2910,20 @@ impl StateStore {
 
             transaction.execute(
                 "
-                    INSERT INTO archive_files (stage_id, file_id, header_digest, plaintext_bytes, effect_state)
-                    VALUES (?1, ?2, ?3, ?4, 'prepared')
+                    INSERT INTO archive_files (
+                        stage_id,
+                        file_id,
+                        header_digest,
+                        plaintext_bytes,
+                        effect_state
+                    )
+                    VALUES (
+                        ?1,
+                        ?2,
+                        ?3,
+                        ?4,
+                        'prepared'
+                    )
                 ",
                 params![
                     stage_id,
@@ -2855,7 +2982,10 @@ impl StateStore {
             String
         )> = transaction.query_row(
             "
-                SELECT effect_state, sealed_count, sealed_bytes
+                SELECT
+                    effect_state,
+                    sealed_count,
+                    sealed_bytes
                 FROM archive_stages
                 WHERE stage_id = ?1
             ",
@@ -2871,7 +3001,12 @@ impl StateStore {
 
         let file: Option<ArchiveFileSealRow> = transaction.query_row(
             "
-                SELECT effect_state, plaintext_bytes, ciphertext_digest, ciphertext_bytes, identity
+                SELECT
+                    effect_state,
+                    plaintext_bytes,
+                    ciphertext_digest,
+                    ciphertext_bytes,
+                    identity
                 FROM archive_files
                 WHERE stage_id = ?1 AND file_id = ?2
             ",
@@ -3010,7 +3145,9 @@ impl StateStore {
             {
                 let mut statement = transaction.prepare(
                     "
-                        SELECT effect_state, plaintext_bytes
+                        SELECT
+                            effect_state,
+                            plaintext_bytes
                         FROM archive_files
                         WHERE stage_id = ?1
                     "
@@ -3841,7 +3978,9 @@ impl StateStore {
 
         let mut statement = self.connection.prepare(
             "
-                SELECT object_kind, object_id
+                SELECT
+                    object_kind,
+                    object_id
                 FROM staging_quota
                 WHERE (object_kind, object_id) > (?1, ?2)
                 ORDER BY object_kind, object_id
@@ -4050,8 +4189,22 @@ impl StateStore {
 
         transaction.execute(
             "
-                INSERT INTO staging_quota (object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes)
-                VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+                INSERT INTO staging_quota (
+                    object_kind,
+                    object_id,
+                    storage_endpoint_id,
+                    storage_identity,
+                    volume_identity,
+                    max_bytes
+                )
+                VALUES (
+                    ?1,
+                    ?2,
+                    ?3,
+                    ?4,
+                    ?5,
+                    ?6
+                )
             ",
             params![
                 binding.object_kind,
@@ -4169,7 +4322,13 @@ impl StateStore {
             Option<String>
         )> = transaction.query_row(
             "
-                SELECT authority_id, job_id, occurrence_id, source_view_id, consistency, manifest_digest
+                SELECT
+                    authority_id,
+                    job_id,
+                    occurrence_id,
+                    source_view_id,
+                    consistency,
+                    manifest_digest
                 FROM captures
                 WHERE capture_id = ?1
             ",
@@ -4233,7 +4392,12 @@ impl StateStore {
 
         let row: Option<PublicationRow> = self.connection.query_row(
             "
-                SELECT payload_hash, binding, effect_state, native_result_id, receipt
+                SELECT
+                    payload_hash,
+                    binding,
+                    effect_state,
+                    native_result_id,
+                    receipt
                 FROM publication_intents
                 WHERE commit_key = ?1
             ",
@@ -4394,7 +4558,12 @@ impl StateStore {
 
         let previous: Option<PublicationRow> = transaction.query_row(
             "
-                SELECT payload_hash, binding, effect_state, native_result_id, receipt
+                SELECT
+                    payload_hash,
+                    binding,
+                    effect_state,
+                    native_result_id,
+                    receipt
                 FROM publication_intents
                 WHERE commit_key = ?1
             ",
@@ -4449,8 +4618,14 @@ impl StateStore {
         )?;
         transaction.execute(
             "
-                INSERT INTO events (event_type, subject_id)
-                VALUES ('publication_verified', ?1)
+                INSERT INTO events (
+                    event_type,
+                    subject_id
+                )
+                VALUES (
+                    'publication_verified',
+                    ?1
+                )
             ",
             [receipt["commit_key"]["job_id"]
                 .as_str()
@@ -4975,7 +5150,13 @@ fn read_staging_quota(
 > {
     connection.query_row(
         "
-            SELECT object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes
+            SELECT
+                object_kind,
+                object_id,
+                storage_endpoint_id,
+                storage_identity,
+                volume_identity,
+                max_bytes
             FROM staging_quota
             WHERE object_kind = ?1 AND object_id = ?2
         ",

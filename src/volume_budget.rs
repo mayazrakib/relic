@@ -474,7 +474,10 @@ impl StateStore {
         {
             let mut statement = tx.prepare(
                 "
-                    SELECT operation_kind,operation_id,ordinal
+                    SELECT
+                        operation_kind,
+                        operation_id,
+                        ordinal
                     FROM destination_growth
                     ORDER BY operation_kind,operation_id,ordinal
                 "

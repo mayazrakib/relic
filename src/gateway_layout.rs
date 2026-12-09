@@ -159,7 +159,12 @@ fn read_resource(
         Option<String>
     )> = connection.query_row(
         "
-            SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id
+            SELECT
+                binding,
+                receiver_epoch,
+                fence_generation,
+                effect_state,
+                repository_id
             FROM gateway_resources
             WHERE resource_id=?1
         ",

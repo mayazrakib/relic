@@ -140,7 +140,12 @@ fn read_resource(
         Option<String>
     )> = connection.query_row(
         "
-            SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id
+            SELECT
+                binding,
+                receiver_epoch,
+                fence_generation,
+                effect_state,
+                repository_id
             FROM gateway_resources
             WHERE resource_id=?1
         ",
@@ -180,7 +185,12 @@ fn read_admission(
         String
     )> = connection.query_row(
         "
-            SELECT binding,receiver_epoch,fence_generation,request_type,admission_decision
+            SELECT
+                binding,
+                receiver_epoch,
+                fence_generation,
+                request_type,
+                admission_decision
             FROM gateway_admissions
             WHERE admission_id=?1
         ",
@@ -633,7 +643,9 @@ impl StateStore {
             String
         )> = tx.query_row(
             "
-                SELECT admission_id,binding
+                SELECT
+                    admission_id,
+                    binding
                 FROM gateway_admissions
                 WHERE admission_id=?1 OR commit_key=?2
             ",
@@ -678,7 +690,10 @@ impl StateStore {
             String
         )> = tx.query_row(
             "
-                SELECT payload_hash,binding,effect_state
+                SELECT
+                    payload_hash,
+                    binding,
+                    effect_state
                 FROM publication_intents
                 WHERE commit_key=?1
             ",
@@ -719,7 +734,11 @@ impl StateStore {
             Option<String>
         )> = tx.query_row(
             "
-                SELECT effect_state,capture_id,manifest_digest,native_snapshot_id
+                SELECT
+                    effect_state,
+                    capture_id,
+                    manifest_digest,
+                    native_snapshot_id
                 FROM native_runs
                 WHERE run_id=?1
             ",
@@ -862,7 +881,9 @@ impl StateStore {
             String
         )> = tx.query_row(
             "
-                SELECT ordinal,effect_state
+                SELECT
+                    ordinal,
+                    effect_state
                 FROM gateway_executions
                 WHERE admission_id=?1
                 ORDER BY ordinal DESC
@@ -1476,7 +1497,10 @@ impl StateStore {
             Option<String>
         )=tx.query_row(
             "
-                SELECT binding,effect_state,native_result_id
+                SELECT
+                    binding,
+                    effect_state,
+                    native_result_id
                 FROM publication_intents
                 WHERE commit_key=?1
             ",
