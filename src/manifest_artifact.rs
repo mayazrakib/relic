@@ -165,9 +165,7 @@ impl<W: Write> ManifestArtifactWriter<W> {
         if self.guard.check().is_err() {
             self.is_failed = true;
 
-            return Err(ArtifactError::ENCRYPTED(
-                encrypted_spool::SpoolError::RESOURCE
-            ));
+            return Err(ArtifactError::ENCRYPTED(encrypted_spool::SpoolError::RESOURCE));
         }
 
         let result = self
