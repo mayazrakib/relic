@@ -95,7 +95,9 @@ fn read_growth(
     StateError
 > {
     let row = connection.query_row(
-        "SELECT resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state FROM destination_growth WHERE operation_kind=?1 AND operation_id=?2 AND ordinal=?3",
+        "SELECT resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state
+            FROM destination_growth
+            WHERE operation_kind=?1 AND operation_id=?2 AND ordinal=?3",
         params![
             kind,
             id,

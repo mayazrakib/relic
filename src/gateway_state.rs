@@ -223,7 +223,9 @@ fn read_execution(
     );
 
     let row: Option<ExecutionRow> = connection.query_row(
-        "SELECT resource_id,receiver_epoch,fence_generation,effect_state,native_result_id,worker_identity,verify_attempts,verification_worker_identity FROM gateway_executions WHERE admission_id=?1 AND ordinal=?2",
+        "SELECT resource_id,receiver_epoch,fence_generation,effect_state,native_result_id,worker_identity,verify_attempts,verification_worker_identity
+            FROM gateway_executions
+            WHERE admission_id=?1 AND ordinal=?2",
         params![
             id,
             ordinal
@@ -1533,7 +1535,13 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
 
-        let mut statement=self.connection.prepare("SELECT a.admission_id FROM gateway_admissions a JOIN publication_intents p ON p.commit_key=a.commit_key WHERE a.resource_id=?1 AND a.admission_id>?2 AND p.effect_state!='verified' ORDER BY a.admission_id LIMIT ?3")?;
+        let mut statement = self.connection.prepare(
+            "SELECT a.admission_id
+            FROM gateway_admissions a JOIN publication_intents p ON p.commit_key=a.commit_key
+            WHERE a.resource_id=?1 AND a.admission_id>?2 AND p.effect_state!='verified'
+            ORDER BY a.admission_id
+            LIMIT ?3"
+        )?;
 
         let rows = statement.query_map(
             params![

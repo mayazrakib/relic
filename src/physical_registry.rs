@@ -330,7 +330,13 @@ fn read_page(
     Vec<PhysicalRootRecord>,
     PhysicalRegistryError
 > {
-    let mut statement=tx.prepare("SELECT root_id,kind,owner_id,CASE WHEN length(CAST(observation AS BLOB)) <= 262144 THEN observation ELSE NULL END,physical_identity FROM physical_roots WHERE root_id>?1 ORDER BY root_id LIMIT ?2").map_err(|_|PhysicalRegistryError::STATE)?;
+    let mut statement = tx.prepare(
+        "SELECT root_id,kind,owner_id,CASE WHEN length(CAST(observation AS BLOB)) <= 262144 THEN observation ELSE NULL END,physical_identity
+        FROM physical_roots
+        WHERE root_id>?1
+        ORDER BY root_id
+        LIMIT ?2"
+    ).map_err(|_| PhysicalRegistryError::STATE)?;
 
     let rows = statement
         .query_map(

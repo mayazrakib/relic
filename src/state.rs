@@ -1131,7 +1131,9 @@ impl StateStore {
             String,
             String
         )> = transaction.query_row(
-            "SELECT capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest FROM captures WHERE capture_id = ?1 OR (authority_id = ?2 AND job_id = ?3 AND occurrence_id = ?4)",
+            "SELECT capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest
+                FROM captures
+                WHERE capture_id = ?1 OR (authority_id = ?2 AND job_id = ?3 AND occurrence_id = ?4)",
             params![
                 binding.capture_id,
                 binding.authority_id,
@@ -1849,7 +1851,9 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         let prior: Option<PayloadSealRow> = transaction.query_row(
-            "SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, file_count, payload_bytes FROM payload_artifacts WHERE artifact_id = ?1",
+            "SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, file_count, payload_bytes
+                FROM payload_artifacts
+                WHERE artifact_id = ?1",
             [artifact_id],
             |row| Ok((
                 row.get(0)?,
@@ -2837,7 +2841,9 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         let prior: Option<ArchiveStageSealRow> = transaction.query_row(
-            "SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes, sealed_count, sealed_bytes, catalog_ciphertext_digest, catalog_ciphertext_bytes, catalog_identity FROM archive_stages WHERE stage_id = ?1",
+            "SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes, sealed_count, sealed_bytes, catalog_ciphertext_digest, catalog_ciphertext_bytes, catalog_identity
+                FROM archive_stages
+                WHERE stage_id = ?1",
             [stage_id],
             |row| Ok((
                 row.get(0)?,
@@ -4704,7 +4710,9 @@ fn get_staging_owner(
             "SELECT storage_endpoint_id, storage_identity FROM native_runs WHERE run_id = ?1"
         }
         "gateway_scratch" => {
-            "SELECT json_extract(r.binding, '$.storage_endpoint_id'), l.scratch_identity FROM gateway_resources r JOIN gateway_layouts l ON l.resource_id = r.resource_id WHERE r.resource_id = ?1 AND l.scratch_identity IS NOT NULL"
+            "SELECT json_extract(r.binding, '$.storage_endpoint_id'), l.scratch_identity
+                FROM gateway_resources r JOIN gateway_layouts l ON l.resource_id = r.resource_id
+                WHERE r.resource_id = ?1 AND l.scratch_identity IS NOT NULL"
         }
         _ => return Err(StateError::InvalidInput)
     };
