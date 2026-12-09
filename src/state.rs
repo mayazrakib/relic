@@ -528,6 +528,7 @@ impl StateStore {
             database,
             current
         );
+
         Ok(Self { connection })
     }
 
@@ -935,7 +936,10 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         let request_binding = serde_jcs::to_string(
-            &serde_json::json!({"definition":definition,"expected_revision":expected_revision})
+            &serde_json::json!({
+                "definition": definition,
+                "expected_revision": expected_revision
+            })
         )?;
 
         if let Some(key) = request_key {

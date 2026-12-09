@@ -274,6 +274,7 @@ fn get_context(
         binding,
         entry
     )).map_err(|_| ArchiveSourceError::INVALID)?;
+
     let mut digest = Sha256::new();
     digest.update(CONTEXT_DOMAIN);
     digest.update(bytes);

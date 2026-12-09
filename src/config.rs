@@ -441,6 +441,7 @@ fn validate_cron(expression: &str) -> bool {
         0,
         6
     )];
+
     fields
         .iter()
         .zip(bounds)

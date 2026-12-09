@@ -291,10 +291,12 @@ fn verify_capture(
     ArchiveManifestError
 > {
     let binding = get_binding();
+
     let sources = BTreeMap::from([(
         "documents".to_owned(),
         "unix_bytes".to_owned()
     )]);
+
     let guard = StageGuard::default();
     verify_snapshot(
         repository,
@@ -485,10 +487,12 @@ fn rejects_wrong_mapping_metadata_expectation_limits_and_cancellation() {
         )
         .is_err()
     );
+
     let sources = BTreeMap::from([(
         "documents".to_owned(),
         "unix_bytes".to_owned()
     )]);
+
     assert!(
         verify_snapshot(
             &repository,
@@ -631,7 +635,13 @@ impl rustic_core::ReadSource for MalformedNativeSource {
                 Some(self.content.clone())
             )
         ] {
-            let node = serde_json::from_value(serde_json::json!({"name": name, "type": kind, "size": size, "mode": if kind == "dir" { 0o700 } else { 0o600 }})).unwrap();
+            let node = serde_json::from_value(serde_json::json!({
+                "name": name,
+                "type": kind,
+                "size": size,
+                "mode": if kind == "dir" { 0o700 } else { 0o600 }
+            })).unwrap();
+
             entries.push(Ok(rustic_core::ReadSourceEntry {
                 path: PathBuf::from(path),
                 node,
@@ -641,7 +651,12 @@ impl rustic_core::ReadSource for MalformedNativeSource {
 
         if self.has_extra_source {
             let node = serde_json::from_value(
-                serde_json::json!({"name": "intruder", "type": "dir", "size": 0, "mode": 0o700})
+                serde_json::json!({
+                    "name": "intruder",
+                    "type": "dir",
+                    "size": 0,
+                    "mode": 0o700
+                })
             )
             .unwrap();
 

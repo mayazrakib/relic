@@ -327,6 +327,7 @@ impl ManifestValidator {
         }
 
         let path = get_path_key(entry)?;
+
         let key = (
             entry.source_id.clone(),
             path

@@ -724,6 +724,7 @@ mod unix {
                 binding,
                 guard
             );
+
             Ok(())
         }
 

@@ -241,6 +241,7 @@ fn get_catalog_context(
         binding,
         capture
     )).map_err(|_| ArchiveDiskError::INVALID)?;
+
     let mut hasher = Sha256::new();
     hasher.update(b"relic/disk-archive-catalog/v1\0");
     hasher.update(bytes);
@@ -1816,7 +1817,12 @@ impl Iterator for DiskArchiveIter {
         let name = item.path.file_name()?.to_str()?;
 
         let node = match serde_json::from_value(
-            serde_json::json!({ "name": name, "type": if is_directory { "dir" } else { "file" }, "size": item.file.as_ref().map_or(0, |file| file.expected_bytes), "mode": if is_directory { 0o700 } else { 0o600 } })
+            serde_json::json!({
+                "name": name,
+                "type": if is_directory { "dir" } else { "file" },
+                "size": item.file.as_ref().map_or(0, |file| file.expected_bytes),
+                "mode": if is_directory { 0o700 } else { 0o600 }
+            })
         ) {
             Ok(node) => node,
             Err(_) => return Some(Err(get_engine_error()))
