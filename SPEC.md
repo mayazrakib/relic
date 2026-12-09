@@ -6285,7 +6285,7 @@ endpoint = "documents_source"
 selector = "."
 exclusions = [
     "**/*.tmp",
-    "**/.cache/**",
+    "**/.cache/**"
 ]
 
 [[destinations]]
