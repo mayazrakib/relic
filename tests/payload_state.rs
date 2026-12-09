@@ -244,7 +244,10 @@ fn migrates_version_three_capture() {
         ))
         .unwrap();
     connection.execute(
-        "INSERT INTO captures (capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        "
+            INSERT INTO captures (capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+        ",
         rusqlite::params!["legacy", "local", "job", "occurrence", "view", "best_effort", digest('a')]
     ).unwrap();
     drop(connection);

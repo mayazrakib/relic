@@ -139,7 +139,11 @@ fn read_resource(
         String,
         Option<String>
     )> = connection.query_row(
-        "SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id FROM gateway_resources WHERE resource_id=?1",
+        "
+            SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id
+            FROM gateway_resources
+            WHERE resource_id=?1
+        ",
         [id],
         |row| Ok((
             row.get(0)?,
@@ -175,7 +179,11 @@ fn read_admission(
         String,
         String
     )> = connection.query_row(
-        "SELECT binding,receiver_epoch,fence_generation,request_type,admission_decision FROM gateway_admissions WHERE admission_id=?1",
+        "
+            SELECT binding,receiver_epoch,fence_generation,request_type,admission_decision
+            FROM gateway_admissions
+            WHERE admission_id=?1
+        ",
         [id],
         |row| Ok((
             row.get(0)?,
@@ -624,7 +632,11 @@ impl StateStore {
             String,
             String
         )> = tx.query_row(
-            "SELECT admission_id,binding FROM gateway_admissions WHERE admission_id=?1 OR commit_key=?2",
+            "
+                SELECT admission_id,binding
+                FROM gateway_admissions
+                WHERE admission_id=?1 OR commit_key=?2
+            ",
             params![
                 binding.admission_id,
                 key
@@ -665,7 +677,11 @@ impl StateStore {
             String,
             String
         )> = tx.query_row(
-            "SELECT payload_hash,binding,effect_state FROM publication_intents WHERE commit_key=?1",
+            "
+                SELECT payload_hash,binding,effect_state
+                FROM publication_intents
+                WHERE commit_key=?1
+            ",
             [&key],
             |row| Ok((
                 row.get(0)?,
@@ -702,7 +718,11 @@ impl StateStore {
             String,
             Option<String>
         )> = tx.query_row(
-            "SELECT effect_state,capture_id,manifest_digest,native_snapshot_id FROM native_runs WHERE run_id=?1",
+            "
+                SELECT effect_state,capture_id,manifest_digest,native_snapshot_id
+                FROM native_runs
+                WHERE run_id=?1
+            ",
             [&binding.native_run_id],
             |row| Ok((
                 row.get(0)?,
@@ -841,7 +861,13 @@ impl StateStore {
             u32,
             String
         )> = tx.query_row(
-            "SELECT ordinal,effect_state FROM gateway_executions WHERE admission_id=?1 ORDER BY ordinal DESC LIMIT 1",
+            "
+                SELECT ordinal,effect_state
+                FROM gateway_executions
+                WHERE admission_id=?1
+                ORDER BY ordinal DESC
+                LIMIT 1
+            ",
             [id],
             |row| Ok((
                 row.get(0)?,
@@ -1391,7 +1417,11 @@ impl StateStore {
 
         if old.effect_state == "verified" {
             let existing: Option<String> = tx.query_row(
-                "SELECT receipt FROM publication_intents WHERE commit_key=?1 AND effect_state='verified'",
+                "
+                    SELECT receipt
+                    FROM publication_intents
+                    WHERE commit_key=?1 AND effect_state='verified'
+                ",
                 [encode_canonical(&item.binding.commit_key)?],
                 |row| row.get(0)
             ).optional()?.flatten();
@@ -1445,7 +1475,11 @@ impl StateStore {
             String,
             Option<String>
         )=tx.query_row(
-            "SELECT binding,effect_state,native_result_id FROM publication_intents WHERE commit_key=?1",
+            "
+                SELECT binding,effect_state,native_result_id
+                FROM publication_intents
+                WHERE commit_key=?1
+            ",
             [&key],
             |row| Ok((
                 row.get(0)?,

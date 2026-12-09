@@ -321,7 +321,11 @@ impl StateStore {
         StateError
     > {
         Ok(self.connection.query_row(
-            "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
+            "
+                SELECT inventory_complete
+                FROM destination_growth_metadata
+                WHERE singleton=1
+            ",
             [],
             |row| row.get(0)
         )?)
@@ -366,7 +370,11 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         let is_ready: bool = tx.query_row(
-            "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
+            "
+                SELECT inventory_complete
+                FROM destination_growth_metadata
+                WHERE singleton=1
+            ",
             [],
             |row| row.get(0)
         )?;
@@ -439,7 +447,11 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         let is_staging_ready: bool = tx.query_row(
-            "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton=1",
+            "
+                SELECT inventory_complete
+                FROM staging_quota_metadata
+                WHERE singleton=1
+            ",
             [],
             |row| row.get(0)
         )?;
@@ -460,7 +472,13 @@ impl StateStore {
         }
 
         {
-            let mut statement = tx.prepare("SELECT operation_kind,operation_id,ordinal FROM destination_growth ORDER BY operation_kind,operation_id,ordinal")?;
+            let mut statement = tx.prepare(
+                "
+                    SELECT operation_kind,operation_id,ordinal
+                    FROM destination_growth
+                    ORDER BY operation_kind,operation_id,ordinal
+                "
+            )?;
             let mut rows = statement.query([])?;
 
             while let Some(row) = rows.next()? {
@@ -547,13 +565,21 @@ pub(crate) fn reserve_growth_in_transaction(
     }
 
     let is_ready: bool = tx.query_row(
-        "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
+        "
+            SELECT inventory_complete
+            FROM destination_growth_metadata
+            WHERE singleton=1
+        ",
         [],
         |row| row.get(0)
     )?;
 
     let is_staging_ready: bool = tx.query_row(
-        "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton=1",
+        "
+            SELECT inventory_complete
+            FROM staging_quota_metadata
+            WHERE singleton=1
+        ",
         [],
         |row| row.get(0)
     )?;

@@ -1011,7 +1011,10 @@ impl StateStore {
 
         if let Some(key) = request_key {
             transaction.execute(
-                "INSERT INTO job_requests (request_key, binding, result) VALUES (?1, ?2, ?3)",
+                "
+                    INSERT INTO job_requests (request_key, binding, result)
+                    VALUES (?1, ?2, ?3)
+                ",
                 params![
                     key,
                     request_binding,
@@ -1070,7 +1073,15 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
 
-        let mut statement = self.connection.prepare("SELECT job_id, revision, definition FROM jobs WHERE job_id > ?1 ORDER BY job_id LIMIT ?2")?;
+        let mut statement = self.connection.prepare(
+            "
+                SELECT job_id, revision, definition
+                FROM jobs
+                WHERE job_id > ?1
+                ORDER BY job_id
+                LIMIT ?2
+            "
+        )?;
 
         let rows = statement.query_map(
             params![
@@ -1167,7 +1178,10 @@ impl StateStore {
             }
         } else {
             transaction.execute(
-                "INSERT INTO captures (capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                "
+                    INSERT INTO captures (capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest)
+                    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                ",
                 params![
                     binding.capture_id,
                     binding.authority_id,
@@ -1239,7 +1253,11 @@ impl StateStore {
             Option<String>
         )> = transaction
             .query_row(
-                "SELECT manifest_digest, manifest_entry_count FROM captures WHERE capture_id = ?1",
+                "
+                    SELECT manifest_digest, manifest_entry_count
+                    FROM captures
+                    WHERE capture_id = ?1
+                ",
                 [capture_id],
                 |row| Ok((
                     row.get(0)?,
@@ -1287,7 +1305,15 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
 
-        let mut statement = self.connection.prepare("SELECT capture_id FROM captures WHERE manifest_digest IS NULL AND capture_id > ?1 ORDER BY capture_id LIMIT ?2")?;
+        let mut statement = self.connection.prepare(
+            "
+                SELECT capture_id
+                FROM captures
+                WHERE manifest_digest IS NULL AND capture_id > ?1
+                ORDER BY capture_id
+                LIMIT ?2
+            "
+        )?;
 
         let rows = statement.query_map(
             params![
@@ -1333,7 +1359,11 @@ impl StateStore {
             String,
             String
         )> = transaction.query_row(
-            "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state FROM manifest_artifacts WHERE artifact_id = ?1 OR capture_id = ?2",
+            "
+                SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state
+                FROM manifest_artifacts
+                WHERE artifact_id = ?1 OR capture_id = ?2
+            ",
             params![
                 binding.artifact_id,
                 binding.capture_id
@@ -1376,7 +1406,10 @@ impl StateStore {
             }
 
             transaction.execute(
-                "INSERT INTO manifest_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')",
+                "
+                    INSERT INTO manifest_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state)
+                    VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')
+                ",
                 params![
                     binding.artifact_id,
                     binding.capture_id,
@@ -1469,7 +1502,15 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
 
-        let mut statement = self.connection.prepare("SELECT artifact_id FROM manifest_artifacts WHERE effect_state = 'prepared' AND artifact_id > ?1 ORDER BY artifact_id LIMIT ?2")?;
+        let mut statement = self.connection.prepare(
+            "
+                SELECT artifact_id
+                FROM manifest_artifacts
+                WHERE effect_state = 'prepared' AND artifact_id > ?1
+                ORDER BY artifact_id
+                LIMIT ?2
+            "
+        )?;
 
         let rows = statement.query_map(
             params![
@@ -1522,7 +1563,11 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         let prior: Option<ArtifactSealRow> = transaction.query_row(
-            "SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count FROM manifest_artifacts WHERE artifact_id = ?1",
+            "
+                SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count
+                FROM manifest_artifacts
+                WHERE artifact_id = ?1
+            ",
             [artifact_id],
             |row| Ok((
                 row.get(0)?,
@@ -1555,7 +1600,11 @@ impl StateStore {
                 Option<String>,
                 Option<String>
             ) = transaction.query_row(
-                "SELECT manifest_digest, manifest_entry_count, manifest_artifact_id FROM captures WHERE capture_id = ?1",
+                "
+                    SELECT manifest_digest, manifest_entry_count, manifest_artifact_id
+                    FROM captures
+                    WHERE capture_id = ?1
+                ",
                 [&capture_id],
                 |row| Ok((
                     row.get(0)?,
@@ -1657,7 +1706,11 @@ impl StateStore {
             String,
             String
         )> = transaction.query_row(
-            "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state FROM payload_artifacts WHERE artifact_id = ?1 OR capture_id = ?2",
+            "
+                SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state
+                FROM payload_artifacts
+                WHERE artifact_id = ?1 OR capture_id = ?2
+            ",
             params![
                 binding.artifact_id,
                 binding.capture_id
@@ -1700,7 +1753,10 @@ impl StateStore {
             }
 
             transaction.execute(
-                "INSERT INTO payload_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')",
+                "
+                    INSERT INTO payload_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state)
+                    VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')
+                ",
                 params![
                     binding.artifact_id,
                     binding.capture_id,
@@ -1795,7 +1851,15 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
 
-        let mut statement = self.connection.prepare("SELECT artifact_id FROM payload_artifacts WHERE effect_state = 'prepared' AND artifact_id > ?1 ORDER BY artifact_id LIMIT ?2")?;
+        let mut statement = self.connection.prepare(
+            "
+                SELECT artifact_id
+                FROM payload_artifacts
+                WHERE effect_state = 'prepared' AND artifact_id > ?1
+                ORDER BY artifact_id
+                LIMIT ?2
+            "
+        )?;
 
         let rows = statement.query_map(
             params![
@@ -2002,7 +2066,11 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         let prior: Option<RestorePrior> = transaction.query_row(
-            "SELECT capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state FROM restore_intents WHERE restore_id = ?1",
+            "
+                SELECT capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state
+                FROM restore_intents
+                WHERE restore_id = ?1
+            ",
             [&binding.restore_id],
             |row| Ok((
                 row.get(0)?,
@@ -2160,7 +2228,15 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
 
-        let mut statement = self.connection.prepare("SELECT restore_id FROM restore_intents WHERE effect_state IN ('prepared', 'staging', 'verified') AND restore_id > ?1 ORDER BY restore_id LIMIT ?2")?;
+        let mut statement = self.connection.prepare(
+            "
+                SELECT restore_id
+                FROM restore_intents
+                WHERE effect_state IN ('prepared', 'staging', 'verified') AND restore_id > ?1
+                ORDER BY restore_id
+                LIMIT ?2
+            "
+        )?;
 
         let rows = statement.query_map(
             params![
@@ -2205,7 +2281,11 @@ impl StateStore {
             Option<String>
         )> = transaction
             .query_row(
-                "SELECT effect_state, staging_identity FROM restore_intents WHERE restore_id = ?1",
+                "
+                    SELECT effect_state, staging_identity
+                    FROM restore_intents
+                    WHERE restore_id = ?1
+                ",
                 [restore_id],
                 |row| Ok((
                     row.get(0)?,
@@ -2296,7 +2376,11 @@ impl StateStore {
             Option<String>
         )> = transaction
             .query_row(
-                "SELECT effect_state, staging_identity FROM restore_intents WHERE restore_id = ?1",
+                "
+                    SELECT effect_state, staging_identity
+                    FROM restore_intents
+                    WHERE restore_id = ?1
+                ",
                 [restore_id],
                 |row| Ok((
                     row.get(0)?,
@@ -2383,7 +2467,11 @@ impl StateStore {
             String,
             String
         )> = transaction.query_row(
-            "SELECT capture_id, payload_artifact_id, storage_endpoint_id, storage_identity, key_ref, effect_state FROM archive_stages WHERE stage_id = ?1",
+            "
+                SELECT capture_id, payload_artifact_id, storage_endpoint_id, storage_identity, key_ref, effect_state
+                FROM archive_stages
+                WHERE stage_id = ?1
+            ",
             [&binding.stage_id],
             |row| Ok((
                 row.get(0)?,
@@ -2537,7 +2625,11 @@ impl StateStore {
         }
 
         self.connection.query_row(
-            "SELECT stage_id, file_id, header_digest, plaintext_bytes, effect_state, ciphertext_digest, ciphertext_bytes, identity FROM archive_files WHERE stage_id = ?1 AND file_id = ?2",
+            "
+                SELECT stage_id, file_id, header_digest, plaintext_bytes, effect_state, ciphertext_digest, ciphertext_bytes, identity
+                FROM archive_files
+                WHERE stage_id = ?1 AND file_id = ?2
+            ",
             params![
                 stage_id,
                 file_id
@@ -2571,7 +2663,15 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
 
-        let mut statement = self.connection.prepare("SELECT file_id FROM archive_files WHERE stage_id = ?1 AND file_id > ?2 ORDER BY file_id LIMIT ?3")?;
+        let mut statement = self.connection.prepare(
+            "
+                SELECT file_id
+                FROM archive_files
+                WHERE stage_id = ?1 AND file_id > ?2
+                ORDER BY file_id
+                LIMIT ?3
+            "
+        )?;
 
         let rows = statement.query_map(
             params![
@@ -2632,7 +2732,11 @@ impl StateStore {
             String,
             String
         )> = transaction.query_row(
-            "SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes FROM archive_stages WHERE stage_id = ?1",
+            "
+                SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes
+                FROM archive_stages
+                WHERE stage_id = ?1
+            ",
             [stage_id],
             |row| Ok((
                 row.get(0)?,
@@ -2654,7 +2758,11 @@ impl StateStore {
             String,
             String
         )> = transaction.query_row(
-            "SELECT header_digest, plaintext_bytes FROM archive_files WHERE stage_id = ?1 AND file_id = ?2",
+            "
+                SELECT header_digest, plaintext_bytes
+                FROM archive_files
+                WHERE stage_id = ?1 AND file_id = ?2
+            ",
             params![
                 stage_id,
                 file_id
@@ -2686,7 +2794,10 @@ impl StateStore {
             }
 
             transaction.execute(
-                "INSERT INTO archive_files (stage_id, file_id, header_digest, plaintext_bytes, effect_state) VALUES (?1, ?2, ?3, ?4, 'prepared')",
+                "
+                    INSERT INTO archive_files (stage_id, file_id, header_digest, plaintext_bytes, effect_state)
+                    VALUES (?1, ?2, ?3, ?4, 'prepared')
+                ",
                 params![
                     stage_id,
                     file_id,
@@ -2743,7 +2854,11 @@ impl StateStore {
             String,
             String
         )> = transaction.query_row(
-            "SELECT effect_state, sealed_count, sealed_bytes FROM archive_stages WHERE stage_id = ?1",
+            "
+                SELECT effect_state, sealed_count, sealed_bytes
+                FROM archive_stages
+                WHERE stage_id = ?1
+            ",
             [stage_id],
             |row| Ok((
                 row.get(0)?,
@@ -2755,7 +2870,11 @@ impl StateStore {
         let (parent_state, count, bytes) = parent.ok_or(StateError::EffectConflict)?;
 
         let file: Option<ArchiveFileSealRow> = transaction.query_row(
-            "SELECT effect_state, plaintext_bytes, ciphertext_digest, ciphertext_bytes, identity FROM archive_files WHERE stage_id = ?1 AND file_id = ?2",
+            "
+                SELECT effect_state, plaintext_bytes, ciphertext_digest, ciphertext_bytes, identity
+                FROM archive_files
+                WHERE stage_id = ?1 AND file_id = ?2
+            ",
             params![
                 stage_id,
                 file_id
@@ -2889,7 +3008,13 @@ impl StateStore {
             }
 
             {
-                let mut statement = transaction.prepare("SELECT effect_state, plaintext_bytes FROM archive_files WHERE stage_id = ?1")?;
+                let mut statement = transaction.prepare(
+                    "
+                        SELECT effect_state, plaintext_bytes
+                        FROM archive_files
+                        WHERE stage_id = ?1
+                    "
+                )?;
 
                 let mut rows = statement.query([stage_id])?;
                 let mut actual_count = 0u64;
@@ -3127,7 +3252,15 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
 
-        let mut statement = self.connection.prepare("SELECT run_id FROM native_runs WHERE effect_state NOT IN ('verified', 'abandoned') AND run_id > ?1 ORDER BY run_id LIMIT ?2")?;
+        let mut statement = self.connection.prepare(
+            "
+                SELECT run_id
+                FROM native_runs
+                WHERE effect_state NOT IN ('verified', 'abandoned') AND run_id > ?1
+                ORDER BY run_id
+                LIMIT ?2
+            "
+        )?;
 
         let rows = statement.query_map(
             params![
@@ -3630,7 +3763,11 @@ impl StateStore {
     > {
         self.connection
             .query_row(
-                "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton = 1",
+                "
+                    SELECT inventory_complete
+                    FROM staging_quota_metadata
+                    WHERE singleton = 1
+                ",
                 [],
                 |row| row.get(0)
             )
@@ -3702,7 +3839,15 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
 
-        let mut statement = self.connection.prepare("SELECT object_kind, object_id FROM staging_quota WHERE (object_kind, object_id) > (?1, ?2) ORDER BY object_kind, object_id LIMIT ?3")?;
+        let mut statement = self.connection.prepare(
+            "
+                SELECT object_kind, object_id
+                FROM staging_quota
+                WHERE (object_kind, object_id) > (?1, ?2)
+                ORDER BY object_kind, object_id
+                LIMIT ?3
+            "
+        )?;
 
         let rows = statement.query_map(
             params![
@@ -3803,7 +3948,11 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         let is_inventory_complete: bool = transaction.query_row(
-            "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton = 1",
+            "
+                SELECT inventory_complete
+                FROM staging_quota_metadata
+                WHERE singleton = 1
+            ",
             [],
             |row| row.get(0)
         )?;
@@ -3823,7 +3972,11 @@ impl StateStore {
 
         if !is_inventory {
             let is_growth_ready: bool = transaction.query_row(
-                "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
+                "
+                    SELECT inventory_complete
+                    FROM destination_growth_metadata
+                    WHERE singleton=1
+                ",
                 [],
                 |row| row.get(0)
             )?;
@@ -3896,7 +4049,10 @@ impl StateStore {
         }
 
         transaction.execute(
-            "INSERT INTO staging_quota (object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            "
+                INSERT INTO staging_quota (object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes)
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+            ",
             params![
                 binding.object_kind,
                 binding.object_id,
@@ -4012,7 +4168,11 @@ impl StateStore {
             String,
             Option<String>
         )> = transaction.query_row(
-            "SELECT authority_id, job_id, occurrence_id, source_view_id, consistency, manifest_digest FROM captures WHERE capture_id = ?1",
+            "
+                SELECT authority_id, job_id, occurrence_id, source_view_id, consistency, manifest_digest
+                FROM captures
+                WHERE capture_id = ?1
+            ",
             [binding["capture_id"].as_str().ok_or(StateError::InvalidInput)?],
             |row| Ok((
                 row.get(0)?,
@@ -4072,7 +4232,11 @@ impl StateStore {
         let key_text = serde_jcs::to_string(key)?;
 
         let row: Option<PublicationRow> = self.connection.query_row(
-            "SELECT payload_hash, binding, effect_state, native_result_id, receipt FROM publication_intents WHERE commit_key = ?1",
+            "
+                SELECT payload_hash, binding, effect_state, native_result_id, receipt
+                FROM publication_intents
+                WHERE commit_key = ?1
+            ",
             [&key_text],
             |row| Ok((
                 row.get(0)?,
@@ -4112,7 +4276,15 @@ impl StateStore {
             return Err(StateError::InvalidInput);
         }
 
-        let mut statement = self.connection.prepare("SELECT commit_key FROM publication_intents WHERE effect_state IN ('admitted', 'unknown', 'published') AND commit_key > ?1 ORDER BY commit_key LIMIT ?2")?;
+        let mut statement = self.connection.prepare(
+            "
+                SELECT commit_key
+                FROM publication_intents
+                WHERE effect_state IN ('admitted', 'unknown', 'published') AND commit_key > ?1
+                ORDER BY commit_key
+                LIMIT ?2
+            "
+        )?;
 
         let keys = statement.query_map(
             params![
@@ -4221,7 +4393,11 @@ impl StateStore {
         }
 
         let previous: Option<PublicationRow> = transaction.query_row(
-            "SELECT payload_hash, binding, effect_state, native_result_id, receipt FROM publication_intents WHERE commit_key = ?1",
+            "
+                SELECT payload_hash, binding, effect_state, native_result_id, receipt
+                FROM publication_intents
+                WHERE commit_key = ?1
+            ",
             [&key],
             |row| Ok((
                 row.get(0)?,
@@ -4272,7 +4448,10 @@ impl StateStore {
             ]
         )?;
         transaction.execute(
-            "INSERT INTO events (event_type, subject_id) VALUES ('publication_verified', ?1)",
+            "
+                INSERT INTO events (event_type, subject_id)
+                VALUES ('publication_verified', ?1)
+            ",
             [receipt["commit_key"]["job_id"]
                 .as_str()
                 .ok_or(StateError::InvalidInput)?]
@@ -4760,7 +4939,13 @@ fn get_staging_persisted_bytes(
         .unwrap_or(0);
 
     if kind == "archive_stage" {
-        let mut statement = connection.prepare("SELECT ciphertext_bytes FROM archive_files WHERE stage_id = ?1 AND ciphertext_bytes IS NOT NULL")?;
+        let mut statement = connection.prepare(
+            "
+                SELECT ciphertext_bytes
+                FROM archive_files
+                WHERE stage_id = ?1 AND ciphertext_bytes IS NOT NULL
+            "
+        )?;
 
         let rows = statement.query_map(
             [id],
@@ -4789,7 +4974,11 @@ fn read_staging_quota(
     StateError
 > {
     connection.query_row(
-        "SELECT object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes FROM staging_quota WHERE object_kind = ?1 AND object_id = ?2",
+        "
+            SELECT object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes
+            FROM staging_quota
+            WHERE object_kind = ?1 AND object_id = ?2
+        ",
         params![
             kind,
             id
@@ -4827,7 +5016,13 @@ fn get_staging_totals(
     ),
     StateError
 > {
-    let mut statement = connection.prepare("SELECT max_bytes FROM staging_quota WHERE (?1 IS NULL OR volume_identity = ?1)")?;
+    let mut statement = connection.prepare(
+        "
+            SELECT max_bytes
+            FROM staging_quota
+            WHERE (?1 IS NULL OR volume_identity = ?1)
+        "
+    )?;
 
     let rows = statement.query_map(
         [volume],

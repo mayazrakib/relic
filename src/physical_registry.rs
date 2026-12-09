@@ -514,7 +514,11 @@ fn get_stored_coordinator(connection: &Connection) -> Result<
 > {
     connection
         .query_row(
-            "SELECT coordinator_identity FROM physical_registry_meta WHERE singleton=1",
+            "
+                SELECT coordinator_identity
+                FROM physical_registry_meta
+                WHERE singleton=1
+            ",
             [],
             |row| row.get(0)
         )
@@ -564,7 +568,11 @@ fn read_meta(connection: &Connection) -> Result<
     PhysicalRegistryError
 > {
     connection.query_row(
-        "SELECT generation,inventory_complete,coordinator_identity FROM physical_registry_meta WHERE singleton=1",
+        "
+            SELECT generation,inventory_complete,coordinator_identity
+            FROM physical_registry_meta
+            WHERE singleton=1
+        ",
         [],
         |row| Ok((
             row.get(0)?,
