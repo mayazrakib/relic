@@ -295,6 +295,7 @@ impl StateStore {
         } else {
             &record.owner_identity
         };
+
         if let Some(previous) = previous {
             if previous != identity {
                 return Err(StateError::IdempotencyConflict);

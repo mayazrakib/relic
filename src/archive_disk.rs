@@ -274,6 +274,7 @@ impl Storage {
                     0o600
                 )
             };
+
             if fd >= 0 {
                 // SAFETY: the new descriptor is transferred exactly once to File.
                 let file = unsafe { File::from_raw_fd(fd) };
@@ -300,6 +301,7 @@ impl Storage {
                     libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
                 )
             };
+
             if fd < 0 {
                 return Err(ArchiveDiskError::STORAGE);
             }
@@ -318,6 +320,7 @@ impl Storage {
                     access | libc::O_CLOEXEC | libc::O_NONBLOCK
                 )
             };
+
             if fd < 0 {
                 return Err(ArchiveDiskError::STORAGE);
             }
@@ -360,6 +363,7 @@ impl Storage {
                     access | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK
                 )
             };
+
             if fd < 0 {
                 return Err(ArchiveDiskError::STORAGE);
             }

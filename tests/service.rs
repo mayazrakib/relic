@@ -55,6 +55,7 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
         )
         .await
     });
+
     for _ in 0..100 {
         if path.join("relic.sock").exists() {
             break;

@@ -11,6 +11,7 @@ fn main() {
             &report
         )
     })();
+
     if let Err(error) = result {
         let code = match error {
             GatewayWorkerError::INVALID => 2,

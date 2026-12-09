@@ -326,6 +326,7 @@ mod unix {
                 "State is unavailable."
             )
         };
+
         match method {
             "create_job" | "update_job" => {
                 let job = match normalize_job(&params["job"]) {
@@ -337,6 +338,7 @@ mod unix {
                         );
                     }
                 };
+
                 if job["enabled"] != false {
                     return failure(
                         "UNSUPPORTED_CAPABILITY",
@@ -358,6 +360,7 @@ mod unix {
                             .map(|value| value as u32)
                     )
                 };
+
                 match result {
                     Ok(record) => success(
                         id,

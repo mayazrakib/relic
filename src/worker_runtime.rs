@@ -392,6 +392,7 @@ mod linux {
                 libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
+
         if fd < 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
@@ -487,6 +488,7 @@ mod linux {
                 .nlink()
                 == 0
         };
+
         if !is_offline {
             return Ok(false);
         }
@@ -586,6 +588,7 @@ mod linux {
                 libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
+
         if fd < 0 {
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::NotFound {
                 return Ok(true);
@@ -614,6 +617,7 @@ mod linux {
                 libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
+
         if events_fd < 0 {
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::NotFound {
                 return prove_removed_original(
@@ -636,6 +640,7 @@ mod linux {
                 libc::O_WRONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
+
         if kill_fd < 0 {
             let error = std::io::Error::last_os_error();
 
@@ -690,6 +695,7 @@ mod linux {
                 }
                 Err(_) => return Err(WorkerError::UNSUPPORTED)
             };
+
             if count == bytes.len() {
                 return Err(WorkerError::UNSUPPORTED);
             }
@@ -920,6 +926,7 @@ mod linux {
                     libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC
                 )
             };
+
             if fd < 0 {
                 let _ = fs::remove_dir(&path);
 
@@ -932,6 +939,7 @@ mod linux {
                 directory,
                 events
             };
+
             for (name, value) in [
                 ("memory.max", limits.memory_max_bytes),
                 ("memory.high", limits.memory_high_bytes),
@@ -970,6 +978,7 @@ mod linux {
                 Err(error) if error.raw_os_error() == Some(libc::ENODEV) => return Ok(false),
                 Err(_) => return Err(WorkerError::UNSUPPORTED)
             };
+
             if count == bytes.len() {
                 return Err(WorkerError::UNSUPPORTED);
             }
@@ -996,6 +1005,7 @@ mod linux {
                     libc::O_WRONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC
                 )
             };
+
             if fd >= 0 {
                 // SAFETY: fd is newly owned.
                 let mut file = unsafe { File::from_raw_fd(fd) };
@@ -1180,6 +1190,7 @@ mod linux {
                     rlim_cur: limits.max_open_files,
                     rlim_max: limits.max_open_files
                 };
+
                 if libc::setrlimit(
                     libc::RLIMIT_NOFILE,
                     &descriptor_limit
@@ -1191,6 +1202,7 @@ mod linux {
                     rlim_cur: 0,
                     rlim_max: 0
                 };
+
                 if libc::setrlimit(
                     libc::RLIMIT_CORE,
                     &core_limit
@@ -1528,6 +1540,7 @@ mod linux {
                 WorkerStopReason::PIPE_FAILURE
             ));
         };
+
         if [stdin.as_raw_fd(), stdout.as_raw_fd(), stderr.as_raw_fd()]
             .into_iter()
             .any(|fd| set_nonblocking(fd).is_err())
@@ -1644,6 +1657,7 @@ mod linux {
                         else {
                             return Err(group.get_stop(WorkerStopReason::EVIDENCE_FAILURE));
                         };
+
                         if events > 0 || peak > limits.memory_max_bytes {
                             return Err(group.get_stop(WorkerStopReason::MEMORY_LIMIT));
                         }

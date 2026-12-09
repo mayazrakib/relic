@@ -268,6 +268,7 @@ mod linux {
                 libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
+
         if fd < 0 {
             return Err(Error::IO);
         }
@@ -340,6 +341,7 @@ mod linux {
                 libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
+
         if fd < 0 {
             return Err(Error::IO);
         }
@@ -474,6 +476,7 @@ mod linux {
                             libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
                         )
                     };
+
                     if fd < 0 {
                         return Err(Error::IO);
                     }

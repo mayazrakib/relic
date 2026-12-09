@@ -250,6 +250,7 @@ impl WorkerSandbox {
                 1
             )
         };
+
         if abi < 3 {
             return Err(get_error());
         }
@@ -269,6 +270,7 @@ impl WorkerSandbox {
                 0
             )
         };
+
         if fd < 0 {
             return Err(get_error());
         }
@@ -386,6 +388,7 @@ impl WorkerSandbox {
         unsafe {
             libc::close(proc_fd);
         }
+
         if result != 0 {
             return Err(io::Error::last_os_error());
         }

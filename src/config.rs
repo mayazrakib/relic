@@ -540,6 +540,7 @@ pub fn validate_job(document: &Value) -> Result<
             Some("restore_tested") => 2,
             _ => 0
         };
+
         if !objectives.is_null()
             && !destination["recovery_objectives"].is_null()
             && rank(&destination["recovery_objectives"]["protection_level"])

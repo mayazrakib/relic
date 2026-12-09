@@ -56,6 +56,7 @@ pub fn get_readonly_state_paths(
             Err(error) if index != 0 && error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(error) => return Err(error.into())
         };
+
         if !metadata.is_file()
             || metadata.file_type().is_symlink()
             || metadata.uid() != owner

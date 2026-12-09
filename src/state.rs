@@ -2804,6 +2804,7 @@ impl StateStore {
                 } else {
                     prior.verification_failures
                 };
+
                 if failures > 3 {
                     return Err(StateError::InvalidInput);
                 }
@@ -3843,6 +3844,7 @@ fn check_native_operation(
             }
             _ => return Err(StateError::EffectConflict)
         };
+
         if record.scope_protocol != 1
             || token != expected
             || record.operation_token.as_deref() != Some(token)

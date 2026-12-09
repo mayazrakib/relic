@@ -175,6 +175,7 @@ fn open_lock(
                 0o600
             )
         };
+
         if fd >= 0 {
             // SAFETY: fd is newly owned.
             let file = unsafe { File::from_raw_fd(fd) };
@@ -203,6 +204,7 @@ fn open_lock(
             libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
         )
     };
+
     if fd < 0 {
         return Err(PhysicalRegistryError::STORAGE);
     } // SAFETY: fresh fd is uniquely owned.
@@ -620,6 +622,7 @@ fn register_internal(
         owner_id: "node".into(),
         observation: state_observation.clone()
     }];
+
     for claim in claims {
         check_guard(
             guard,
@@ -685,6 +688,7 @@ fn register_internal(
                 observation: fresh,
                 ..prior.clone()
             };
+
             for (index, candidate) in candidates.iter().enumerate() {
                 compare_claims(
                     &current,
@@ -862,6 +866,7 @@ pub fn check_registered_roots(
         owner_id: "node".into(),
         observation: anchor.clone()
     }];
+
     for claim in claims {
         check_guard(
             guard,
@@ -926,6 +931,7 @@ pub fn check_registered_roots(
                 )?,
                 ..prior.clone()
             };
+
             for (index, candidate) in candidates.iter().enumerate() {
                 compare_claims(
                     &current,

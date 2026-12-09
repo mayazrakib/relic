@@ -672,6 +672,7 @@ mod unix {
                     | libc::O_NONBLOCK
             )
         };
+
         if fd < 0 {
             return Err(io::Error::last_os_error().into());
         }

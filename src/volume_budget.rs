@@ -248,6 +248,7 @@ fn check_journal(
             |row| row.get(0)
         )?
     };
+
     if !is_match {
         return Err(StateError::EffectConflict);
     }

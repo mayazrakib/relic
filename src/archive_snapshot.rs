@@ -146,6 +146,7 @@ fn get_census(
             libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
         )
     };
+
     if fd < 0 {
         return Err(SnapshotError::STORAGE);
     }
@@ -204,6 +205,7 @@ fn get_census(
                 libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
+
         if fd < 0 {
             return Err(SnapshotError::STORAGE);
         }
@@ -338,6 +340,7 @@ pub fn get_snapshots_checked<S: Open>(
         guard,
         failure: None
     };
+
     for id in before.files.keys() {
         guard.check().map_err(|_| SnapshotError::RESOURCE)?;
         let snapshot = repository

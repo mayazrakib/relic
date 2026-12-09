@@ -28,6 +28,7 @@ impl LocalGatewayStore {
         else {
             return Ok(None);
         };
+
         if expected.is_some_and(|binding| *binding != admission.binding) {
             return Err(GatewayStoreError::STATE);
         }
@@ -97,6 +98,7 @@ impl LocalGatewayStore {
             ),
             max_bytes: SCRATCH_BYTES
         };
+
         if is_recovery {
             // The caller excluded old scopes and owns this resource. Recovery may
             // spend only its already-held aggregate scratch budget, not mint one.
@@ -680,6 +682,7 @@ impl LocalGatewayStore {
                         reservation: reservation.take(),
                         coordinator: pending_lock.take()
                     };
+
                     match self.pending.lock() {
                         Ok(mut entries) => {
                             entries.insert(
@@ -876,6 +879,7 @@ impl LocalGatewayStore {
                 .map(Some)
                 .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)
         })();
+
         if outcome.is_err() {
             let current = state
                 .list_gateway_executions(&admission.binding.admission_id)

@@ -540,6 +540,7 @@ pub fn plan_job(
             "endpoint": destination["endpoint"],
             "endpoint_revision": selected.endpoint.observed_revision.to_string()
         });
+
         if method == "archive" || method == "replicate" {
             let repository = destination["repository_id"]
                 .as_str()

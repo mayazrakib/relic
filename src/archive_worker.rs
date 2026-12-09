@@ -356,6 +356,7 @@ mod linux {
                 libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
             )
         };
+
         if fd < 0 {
             return Err(WorkerProtocolError::IO);
         }
@@ -554,6 +555,7 @@ mod linux {
                             libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
                         )
                     };
+
                     if fd < 0 {
                         return Err(WorkerProtocolError::IO);
                     }
@@ -799,6 +801,7 @@ mod linux {
             deadline: Instant::now().checked_add(Duration::from_secs(request.timeout_seconds)),
             ..StageGuard::default()
         };
+
         for endpoint in [&repo_endpoint, &scratch_endpoint] {
             crate::physical_registry::check_registered_access(
                 &state,

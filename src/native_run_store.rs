@@ -185,6 +185,7 @@ fn open_directory(
             libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
         )
     };
+
     if fd < 0 {
         return Err(NativeRunError::STORAGE);
     }
@@ -244,6 +245,7 @@ fn open_lock(
                 0o600
             )
         };
+
         if fd >= 0 {
             // SAFETY: the fresh descriptor is transferred exactly once to File.
             let file = unsafe { File::from_raw_fd(fd) };
@@ -269,6 +271,7 @@ fn open_lock(
             libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC
         )
     };
+
     if fd < 0 {
         return Err(NativeRunError::STORAGE);
     }
@@ -322,6 +325,7 @@ fn check_slot(
             false
         )?
     };
+
     if get_identity(&file)? != expected {
         return Err(NativeRunError::STORAGE);
     }
@@ -371,6 +375,7 @@ fn is_present(
             libc::AT_SYMLINK_NOFOLLOW
         )
     };
+
     if result == 0 {
         return Ok(true);
     }
@@ -1300,6 +1305,7 @@ impl NativeRunStore {
                         reservation: reservation.take(),
                         parent_lock: pending_lock.take()
                     };
+
                     match self.pending.lock() {
                         Ok(mut entries) => {
                             entries.insert(
@@ -1315,6 +1321,7 @@ impl NativeRunStore {
 
                 NativeRunError::OUTCOME_UNKNOWN
             })?;
+
             if output.stdout.len() < 4 {
                 return Err(NativeRunError::OUTCOME_UNKNOWN);
             }
@@ -1367,6 +1374,7 @@ impl NativeRunStore {
                 )
                 .map_err(|_| NativeRunError::OUTCOME_UNKNOWN)
         })();
+
         if outcome.is_err() {
             state
                 .mark_native_unknown_for_operation(

@@ -769,6 +769,7 @@ impl StateStore {
             Some((n, state)) if state == "proven_unpublished" && n < 3 => n + 1,
             _ => return Err(StateError::EffectConflict)
         };
+
         if let Some((binding, _, _)) = growth
             && (binding.operation_kind != "copy"
                 || binding.operation_id != id

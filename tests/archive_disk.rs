@@ -1337,6 +1337,7 @@ fn persists_combined_capture_and_source_quota_after_leases_end() {
         max_ciphertext_bytes: 256 * 1024 * 1024,
         ..get_disk_limits()
     };
+
     for index in 1..=3 {
         drop(
             fixture

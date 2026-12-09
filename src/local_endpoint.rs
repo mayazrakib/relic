@@ -157,6 +157,7 @@ mod unix {
                     | libc::O_NONBLOCK
             )
         };
+
         if result < 0 {
             return Err(io::Error::last_os_error().into());
         }
@@ -177,6 +178,7 @@ mod unix {
                 value.as_mut_ptr()
             )
         };
+
         if result != 0 {
             return None;
         }
@@ -761,6 +763,7 @@ mod unix {
             device: right.device,
             inode: right.inode
         };
+
         if left.ancestor_identities.contains(&right_id)
             || right.ancestor_identities.contains(&left_id)
             || left_path.starts_with(&right_path)
@@ -838,6 +841,7 @@ mod unix {
                     DIRECTORY_ACCESS | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC
                 )
             };
+
             if fd < 0 {
                 return Err(io::Error::last_os_error().into());
             }
@@ -853,6 +857,7 @@ mod unix {
                     Component::Normal(name) => name,
                     _ => return Err(EndpointError::INVALID_PATH)
                 };
+
                 if names.len() >= MAX_DEPTH {
                     return Err(EndpointError::LIMIT_EXCEEDED);
                 }
@@ -1063,6 +1068,7 @@ mod unix {
 
             (snapshot, origins, paths)
         };
+
         for (index, left) in endpoints.iter().enumerate() {
             for (offset, right) in endpoints[index + 1..].iter().enumerate() {
                 #[cfg(target_os = "linux")]

@@ -134,6 +134,7 @@ fn is_empty(
             libc::O_RDONLY | libc::O_DIRECTORY | libc::O_CLOEXEC
         )
     };
+
     if opened < 0 {
         return Err(StateError::Io(std::io::Error::last_os_error()));
     }
@@ -152,6 +153,7 @@ fn is_empty(
     unsafe {
         libc::close(opened);
     }
+
     if let Some(error) = duplicate_error {
         return Err(StateError::Io(error));
     }
