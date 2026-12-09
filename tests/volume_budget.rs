@@ -525,7 +525,11 @@ fn migrating_unresolved_legacy_operation_closes_inventory() {
         .unwrap();
     drop(state);
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
-    db.execute_batch("DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; PRAGMA user_version=13;").unwrap();
+    db.execute_batch(
+        "DROP TABLE destination_growth;
+        DROP TABLE destination_growth_metadata;
+        PRAGMA user_version = 13;"
+    ).unwrap();
     drop(db);
     let mut state = StateStore::open(&path).unwrap();
     assert!(!state.is_destination_growth_inventory_complete().unwrap());
@@ -586,7 +590,11 @@ fn legacy_inventory_requires_every_obligation_and_preserves_charges() {
 
     drop(state);
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
-    db.execute_batch("DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; PRAGMA user_version=13;").unwrap();
+    db.execute_batch(
+        "DROP TABLE destination_growth;
+        DROP TABLE destination_growth_metadata;
+        PRAGMA user_version = 13;"
+    ).unwrap();
     drop(db);
     let mut state = StateStore::open(&path).unwrap();
     assert!(!state.is_destination_growth_inventory_complete().unwrap());

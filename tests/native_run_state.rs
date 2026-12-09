@@ -591,7 +591,16 @@ fn migration_keeps_legacy_running_scope_explicitly_unrecorded() {
     store.mark_native_unknown("run_2").unwrap();
     drop(store);
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
-    db.execute_batch("DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; ALTER TABLE native_runs DROP COLUMN worker_identity; ALTER TABLE native_runs DROP COLUMN operation_token; ALTER TABLE native_runs DROP COLUMN scope_protocol; PRAGMA user_version=11;").unwrap();
+    db.execute_batch(
+        "DROP TABLE destination_growth;
+        DROP TABLE destination_growth_metadata;
+        DROP TABLE physical_roots;
+        DROP TABLE physical_registry_meta;
+        ALTER TABLE native_runs DROP COLUMN worker_identity;
+        ALTER TABLE native_runs DROP COLUMN operation_token;
+        ALTER TABLE native_runs DROP COLUMN scope_protocol;
+        PRAGMA user_version = 11;"
+    ).unwrap();
     drop(db);
     let mut store = StateStore::open(&path).unwrap();
     let legacy = store.get_native_run("run_1").unwrap().unwrap();

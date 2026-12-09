@@ -1869,7 +1869,28 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
 
     // Model a crash after native publication but before the first receipt was persisted.
     let database = rusqlite::Connection::open(state_dir.join("state.sqlite3")).unwrap();
-    database.execute_batch("BEGIN IMMEDIATE; UPDATE publication_intents SET effect_state='unknown',native_result_id=NULL,receipt=NULL WHERE commit_key=(SELECT commit_key FROM gateway_admissions WHERE admission_id='admission_1'); UPDATE gateway_executions SET effect_state='unknown',native_result_id=NULL WHERE admission_id='admission_1' AND ordinal=1; UPDATE destination_growth SET effect_state='held' WHERE operation_kind='copy' AND operation_id='admission_1' AND ordinal=1; COMMIT;").unwrap();
+    database.execute_batch(
+        "BEGIN IMMEDIATE;
+        UPDATE publication_intents
+        SET
+            effect_state = 'unknown',
+            native_result_id = NULL,
+            receipt = NULL
+        WHERE commit_key = (
+            SELECT commit_key
+            FROM gateway_admissions
+            WHERE admission_id = 'admission_1'
+        );
+        UPDATE gateway_executions
+        SET
+            effect_state = 'unknown',
+            native_result_id = NULL
+        WHERE admission_id = 'admission_1' AND ordinal = 1;
+        UPDATE destination_growth
+        SET effect_state = 'held'
+        WHERE operation_kind = 'copy' AND operation_id = 'admission_1' AND ordinal = 1;
+        COMMIT;"
+    ).unwrap();
     drop(database);
     fs::remove_dir_all(&native_root).unwrap();
     fs::remove_dir_all(&archive_dir).unwrap();

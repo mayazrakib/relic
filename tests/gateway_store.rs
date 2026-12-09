@@ -470,7 +470,21 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
     drop(store);
     drop(state);
     let connection = rusqlite::Connection::open(state_dir.join("state.sqlite3")).unwrap();
-    connection.execute_batch("BEGIN IMMEDIATE; UPDATE gateway_resources SET effect_state='prepared',repository_id=NULL WHERE resource_id='resource'; UPDATE gateway_layouts SET effect_state='unknown' WHERE resource_id='resource'; UPDATE destination_growth SET effect_state='held' WHERE operation_kind='initialization' AND operation_id='resource'; COMMIT;").unwrap();
+    connection.execute_batch(
+        "BEGIN IMMEDIATE;
+        UPDATE gateway_resources
+        SET
+            effect_state = 'prepared',
+            repository_id = NULL
+        WHERE resource_id = 'resource';
+        UPDATE gateway_layouts
+        SET effect_state = 'unknown'
+        WHERE resource_id = 'resource';
+        UPDATE destination_growth
+        SET effect_state = 'held'
+        WHERE operation_kind = 'initialization' AND operation_id = 'resource';
+        COMMIT;"
+    ).unwrap();
     drop(connection);
     let mut state = StateStore::open(&state_dir).unwrap();
     let root = directory.path().join("target");
