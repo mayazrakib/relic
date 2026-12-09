@@ -1822,9 +1822,17 @@ impl Iterator for DiskArchiveIter {
         let node = match serde_json::from_value(
             serde_json::json!({
                 "name": name,
-                "type": if is_directory { "dir" } else { "file" },
+                "type": if is_directory {
+                    "dir"
+                } else {
+                    "file"
+                },
                 "size": item.file.as_ref().map_or(0, |file| file.expected_bytes),
-                "mode": if is_directory { 0o700 } else { 0o600 }
+                "mode": if is_directory {
+                    0o700
+                } else {
+                    0o600
+                }
             })
         ) {
             Ok(node) => node,

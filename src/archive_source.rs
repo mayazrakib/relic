@@ -761,9 +761,17 @@ impl Iterator for FrozenArchiveIter {
 
         let node = serde_json::from_value(json!({
             "name": name,
-            "type": if item.is_directory { "dir" } else { "file" },
+            "type": if item.is_directory {
+                "dir"
+            } else {
+                "file"
+            },
             "size": item.data.as_ref().map_or(0, |data| data.expected_bytes),
-            "mode": if item.is_directory { DIRECTORY_MODE } else { FILE_MODE }
+            "mode": if item.is_directory {
+                DIRECTORY_MODE
+            } else {
+                FILE_MODE
+            }
         }));
 
         let node = match node {

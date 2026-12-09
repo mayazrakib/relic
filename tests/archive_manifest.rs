@@ -639,7 +639,11 @@ impl rustic_core::ReadSource for MalformedNativeSource {
                 "name": name,
                 "type": kind,
                 "size": size,
-                "mode": if kind == "dir" { 0o700 } else { 0o600 }
+                "mode": if kind == "dir" {
+                    0o700
+                } else {
+                    0o600
+                }
             })).unwrap();
 
             entries.push(Ok(rustic_core::ReadSourceEntry {
