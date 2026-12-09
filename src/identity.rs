@@ -6,7 +6,17 @@ use sha2::{Digest, Sha256};
 macro_rules! identifier {
     ($($name:ident),+ $(,)?) => {
         $(
-            #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+            #[derive(
+                Clone,
+                Debug,
+                Eq,
+                PartialEq,
+                Ord,
+                PartialOrd,
+                Hash,
+                Serialize,
+                Deserialize
+            )]
             #[serde(transparent)]
             pub struct $name(pub String);
         )+
