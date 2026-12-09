@@ -249,7 +249,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>()
     );
-    let mut saw_file = false;
+    let mut has_seen_file = false;
     sorter
         .visit_sorted(
             &binding.capture_id,
@@ -263,13 +263,13 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
                     entry.content_digest.as_deref(),
                     Some(expected_checksum.as_str())
                 );
-                saw_file = true;
+                has_seen_file = true;
             }
             Ok(())
         }
         )
         .unwrap();
-    assert!(saw_file);
+    assert!(has_seen_file);
     let artifact = seal_sorted_manifest(
         &mut sorter,
         count,

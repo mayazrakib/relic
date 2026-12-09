@@ -746,14 +746,14 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                         ));
                     corrupt_final_byte(&path);
                 }
-                let mut saw_failure = false;
+                let mut has_seen_failure = false;
                 for entry in source.entries().map(Result::unwrap) {
                     if let Some(open) = entry.open {
                         let mut reader = open.open().unwrap();
-                        saw_failure |= reader.read_to_end(&mut Vec::new()).is_err();
+                        has_seen_failure |= reader.read_to_end(&mut Vec::new()).is_err();
                     }
                 }
-                assert!(saw_failure);
+                assert!(has_seen_failure);
             }
             "catalog_tamper" => {
                 let path = fixture.root.join("disk/archive_stage_1.catalog");

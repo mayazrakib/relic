@@ -1546,8 +1546,8 @@ mod linux {
         };
         let is_initialize = request.operation == Operation::INITIALIZE;
         if is_initialize {
-            let mut owner_seen = false;
-            let mut scratch_seen = false;
+            let mut has_seen_owner = false;
+            let mut has_seen_scratch = false;
             for entry in fs::read_dir(format!(
                 "/proc/self/fd/{}",
                 root.directory().as_raw_fd()
@@ -1557,8 +1557,8 @@ mod linux {
                 guard.check().map_err(|_| Error::RESOURCE)?;
                 let entry = entry.map_err(|_| Error::IO)?;
                 match entry.file_name().to_str() {
-                    Some(".relic-owner.lock") if !owner_seen => owner_seen = true,
-                    Some(".relic-scratch") if !scratch_seen => scratch_seen = true,
+                    Some(".relic-owner.lock") if !has_seen_owner => has_seen_owner = true,
+                    Some(".relic-scratch") if !has_seen_scratch => has_seen_scratch = true,
                     Some(".relic-coordinator.lock") => {
                         let file = open_regular(
                             root.directory(),
@@ -1575,7 +1575,7 @@ mod linux {
                     _ => return Err(Error::STATE)
                 }
             }
-            if !owner_seen || !scratch_seen {
+            if !has_seen_owner || !has_seen_scratch {
                 return Err(Error::STATE);
             }
         }
