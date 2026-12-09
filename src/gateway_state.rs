@@ -357,7 +357,24 @@ impl StateStore {
         }
 
         tx.execute(
-            "INSERT INTO gateway_resources(resource_id,storage_identity,binding,receiver_epoch,fence_generation,effect_state) VALUES(?1,?2,?3,'1','1','prepared')",
+            "
+                INSERT INTO gateway_resources (
+                    resource_id,
+                    storage_identity,
+                    binding,
+                    receiver_epoch,
+                    fence_generation,
+                    effect_state
+                )
+                VALUES (
+                    ?1,
+                    ?2,
+                    ?3,
+                    '1',
+                    '1',
+                    'prepared'
+                )
+            ",
             params![
                 binding.resource_id,
                 binding.storage_identity,
@@ -763,7 +780,28 @@ impl StateStore {
         }
 
         tx.execute(
-            "INSERT INTO gateway_admissions(admission_id,resource_id,commit_key,binding,receiver_epoch,fence_generation,request_type,admission_decision) VALUES(?1,?2,?3,?4,?5,?6,'publication','accepted')",
+            "
+                INSERT INTO gateway_admissions (
+                    admission_id,
+                    resource_id,
+                    commit_key,
+                    binding,
+                    receiver_epoch,
+                    fence_generation,
+                    request_type,
+                    admission_decision
+                )
+                VALUES (
+                    ?1,
+                    ?2,
+                    ?3,
+                    ?4,
+                    ?5,
+                    ?6,
+                    'publication',
+                    'accepted'
+                )
+            ",
             params![
                 binding.admission_id,
                 binding.resource_id,
@@ -914,7 +952,24 @@ impl StateStore {
         }
 
         tx.execute(
-            "INSERT INTO gateway_executions(admission_id,ordinal,resource_id,receiver_epoch,fence_generation,effect_state) VALUES(?1,?2,?3,?4,?5,'active')",
+            "
+                INSERT INTO gateway_executions (
+                    admission_id,
+                    ordinal,
+                    resource_id,
+                    receiver_epoch,
+                    fence_generation,
+                    effect_state
+                )
+                VALUES (
+                    ?1,
+                    ?2,
+                    ?3,
+                    ?4,
+                    ?5,
+                    'active'
+                )
+            ",
             params![
                 id,
                 ordinal,

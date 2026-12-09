@@ -252,7 +252,16 @@ impl StateStore {
         }
 
         tx.execute(
-            "INSERT INTO gateway_layouts(resource_id,effect_state) VALUES(?1,'prepared')",
+            "
+                INSERT INTO gateway_layouts (
+                    resource_id,
+                    effect_state
+                )
+                VALUES (
+                    ?1,
+                    'prepared'
+                )
+            ",
             [id]
         )?;
 

@@ -210,15 +210,66 @@ fn migration_from_nine_retains_existing_resource() {
     }).to_string();
 
     connection.execute(
-        "INSERT INTO publication_intents(commit_key,payload_hash,binding,effect_state) VALUES(?1,'sha256:abc','{}','unknown')",
+        "
+            INSERT INTO publication_intents (
+                commit_key,
+                payload_hash,
+                binding,
+                effect_state
+            )
+            VALUES (
+                ?1,
+                'sha256:abc',
+                '{}',
+                'unknown'
+            )
+        ",
         [key]
     ).unwrap();
     connection.execute(
-        "INSERT INTO gateway_admissions(admission_id,resource_id,commit_key,binding,receiver_epoch,fence_generation,request_type,admission_decision) VALUES('old_admission','resource',?1,?2,'1','1','publication','accepted')",
+        "
+            INSERT INTO gateway_admissions (
+                admission_id,
+                resource_id,
+                commit_key,
+                binding,
+                receiver_epoch,
+                fence_generation,
+                request_type,
+                admission_decision
+            )
+            VALUES (
+                'old_admission',
+                'resource',
+                ?1,
+                ?2,
+                '1',
+                '1',
+                'publication',
+                'accepted'
+            )
+        ",
         rusqlite::params![key,admission]
     ).unwrap();
     connection.execute(
-        "INSERT INTO gateway_executions(admission_id,ordinal,resource_id,receiver_epoch,fence_generation,effect_state) VALUES('old_admission',1,'resource','1','1','unknown')",
+        "
+            INSERT INTO gateway_executions (
+                admission_id,
+                ordinal,
+                resource_id,
+                receiver_epoch,
+                fence_generation,
+                effect_state
+            )
+            VALUES (
+                'old_admission',
+                1,
+                'resource',
+                '1',
+                '1',
+                'unknown'
+            )
+        ",
         []
     ).unwrap();
     connection

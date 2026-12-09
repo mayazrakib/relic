@@ -246,7 +246,24 @@ fn node_wide_totals_include_distinct_observed_devices() {
     // Ledger-only arithmetic fixture: this row does not claim producer validation.
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     connection.execute(
-        "INSERT INTO staging_quota(object_kind,object_id,storage_endpoint_id,storage_identity,volume_identity,max_bytes) VALUES('manifest','synthetic','endpoint','unix:3:30','unix:3',4096)",
+        "
+            INSERT INTO staging_quota (
+                object_kind,
+                object_id,
+                storage_endpoint_id,
+                storage_identity,
+                volume_identity,
+                max_bytes
+            )
+            VALUES (
+                'manifest',
+                'synthetic',
+                'endpoint',
+                'unix:3:30',
+                'unix:3',
+                4096
+            )
+        ",
         []
     ).unwrap();
     state

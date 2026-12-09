@@ -833,7 +833,22 @@ fn register_internal(
             }
 
             tx.execute(
-                "INSERT INTO physical_roots(root_id,kind,owner_id,physical_identity,observation) VALUES(?1,?2,?3,?4,?5)",
+                "
+                    INSERT INTO physical_roots (
+                        root_id,
+                        kind,
+                        owner_id,
+                        physical_identity,
+                        observation
+                    )
+                    VALUES (
+                        ?1,
+                        ?2,
+                        ?3,
+                        ?4,
+                        ?5
+                    )
+                ",
                 params![
                     candidate.root_id,
                     candidate.kind.get_name(),

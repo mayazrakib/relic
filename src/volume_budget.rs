@@ -416,7 +416,32 @@ impl StateStore {
         }
 
         tx.execute(
-            "INSERT INTO destination_growth(operation_kind,operation_id,ordinal,resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,'held')",
+            "
+                INSERT INTO destination_growth (
+                    operation_kind,
+                    operation_id,
+                    ordinal,
+                    resource_id,
+                    storage_identity,
+                    volume_identity,
+                    receiver_epoch,
+                    fence_generation,
+                    max_bytes,
+                    effect_state
+                )
+                VALUES (
+                    ?1,
+                    ?2,
+                    ?3,
+                    ?4,
+                    ?5,
+                    ?6,
+                    ?7,
+                    ?8,
+                    ?9,
+                    'held'
+                )
+            ",
             params![
                 binding.operation_kind,
                 binding.operation_id,
@@ -650,7 +675,32 @@ pub(crate) fn reserve_growth_in_transaction(
     }
 
     tx.execute(
-        "INSERT INTO destination_growth(operation_kind,operation_id,ordinal,resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,'held')",
+        "
+            INSERT INTO destination_growth (
+                operation_kind,
+                operation_id,
+                ordinal,
+                resource_id,
+                storage_identity,
+                volume_identity,
+                receiver_epoch,
+                fence_generation,
+                max_bytes,
+                effect_state
+            )
+            VALUES (
+                ?1,
+                ?2,
+                ?3,
+                ?4,
+                ?5,
+                ?6,
+                ?7,
+                ?8,
+                ?9,
+                'held'
+            )
+        ",
         params![
             binding.operation_kind,
             binding.operation_id,
