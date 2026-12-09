@@ -385,14 +385,17 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
-        let unresolved:bool=tx.query_row(
+
+        let is_unresolved: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",
             [id],
-            |r|r.get(0)
+            |row| row.get(0)
         )?;
-        if unresolved {
+
+        if is_unresolved {
             return Err(StateError::EffectConflict);
         }
+
         tx.execute(
             "UPDATE gateway_resources SET receiver_epoch=?1,fence_generation=?2,effect_state='ready' WHERE resource_id=?3",
             params![new_epoch.to_string(),new_fence.to_string(),id]
@@ -511,14 +514,17 @@ impl StateStore {
 
             return Ok(result);
         }
-        let occupied:bool=tx.query_row(
+
+        let is_occupied: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",
             [&binding.resource_id],
-            |r|r.get(0)
+            |row| row.get(0)
         )?;
-        if occupied {
+
+        if is_occupied {
             return Err(StateError::EffectConflict);
         }
+
         let pubrow:Option<(String,String,String)>=tx.query_row(
             "SELECT payload_hash,binding,effect_state FROM publication_intents WHERE commit_key=?1",
             [&key],
@@ -639,14 +645,17 @@ impl StateStore {
         if res.effect_state != "ready" {
             return Err(StateError::EffectConflict);
         }
-        let occupied:bool=tx.query_row(
+
+        let is_occupied: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",
             [&item.binding.resource_id],
-            |r|r.get(0)
+            |row| row.get(0)
         )?;
-        if occupied {
+
+        if is_occupied {
             return Err(StateError::EffectConflict);
         }
+
         let last:Option<(u32,String)>=tx.query_row(
             "SELECT ordinal,effect_state FROM gateway_executions WHERE admission_id=?1 ORDER BY ordinal DESC LIMIT 1",
             [id],
