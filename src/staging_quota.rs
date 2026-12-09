@@ -152,11 +152,13 @@ fn is_empty(endpoint: &crate::local_endpoint::LocalEndpoint) -> Result<
         return Err(StateError::Io(std::io::Error::last_os_error()));
     }
     // SAFETY: opened is live and this duplicates it with close-on-exec.
-    let fd = unsafe { libc::fcntl(
-        opened,
-        libc::F_DUPFD_CLOEXEC,
-        3
-    ) };
+    let fd = unsafe {
+        libc::fcntl(
+            opened,
+            libc::F_DUPFD_CLOEXEC,
+            3
+        )
+    };
 
     let duplicate_error = if fd < 0 {
         Some(std::io::Error::last_os_error())

@@ -741,11 +741,13 @@ impl EncryptedManifestSort {
         }
 
         // Only the registered inode's owned name is removed; replacements are preserved.
-        if unsafe { libc::unlinkat(
-            self.directory.as_raw_fd(),
-            run.name.as_ptr(),
-            0
-        ) } != 0 {
+        if unsafe {
+            libc::unlinkat(
+                self.directory.as_raw_fd(),
+                run.name.as_ptr(),
+                0
+            )
+        } != 0 {
             return Err(get_io_error());
         }
 

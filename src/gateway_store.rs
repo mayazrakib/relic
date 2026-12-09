@@ -333,11 +333,13 @@ fn create_directory(
     GatewayStoreError
 > {
     // SAFETY: the pinned directory and single NUL-terminated component are live.
-    if unsafe { libc::mkdirat(
-        parent.as_raw_fd(),
-        name.as_ptr(),
-        0o700
-    ) } != 0 {
+    if unsafe {
+        libc::mkdirat(
+            parent.as_raw_fd(),
+            name.as_ptr(),
+            0o700
+        )
+    } != 0 {
         return Err(GatewayStoreError::RECONCILIATION_REQUIRED);
     }
 

@@ -256,10 +256,12 @@ mod unix {
     > {
         let mut stat = MaybeUninit::<libc::stat>::uninit();
         // SAFETY: stat points to writable memory and fd is a live descriptor.
-        if unsafe { libc::fstat(
-            fd,
-            stat.as_mut_ptr()
-        ) } != 0 {
+        if unsafe {
+            libc::fstat(
+                fd,
+                stat.as_mut_ptr()
+            )
+        } != 0 {
             return Err(io::Error::last_os_error().into());
         }
         // SAFETY: successful fstat initialized stat.
@@ -328,11 +330,13 @@ mod unix {
             flags |= libc::O_DIRECTORY;
         }
         // SAFETY: name is NUL-terminated and fd refers to the pinned parent directory.
-        let opened = unsafe { libc::openat(
-            fd,
-            name.as_ptr(),
-            flags
-        ) };
+        let opened = unsafe {
+            libc::openat(
+                fd,
+                name.as_ptr(),
+                flags
+            )
+        };
 
         if opened < 0 {
             return Err(io::Error::last_os_error().into());

@@ -264,11 +264,13 @@ mod unix {
         RestoreStoreError
     > {
         // mkdirat operates on a validated component relative to the pinned parent.
-        if unsafe { libc::mkdirat(
-            parent.as_raw_fd(),
-            name.as_ptr(),
-            0o700
-        ) } != 0 {
+        if unsafe {
+            libc::mkdirat(
+                parent.as_raw_fd(),
+                name.as_ptr(),
+                0o700
+            )
+        } != 0 {
             return Err(std::io::Error::last_os_error().into());
         }
 

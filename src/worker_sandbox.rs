@@ -40,10 +40,12 @@ fn get_error() -> io::Error {
 fn open_path(path: &Path) -> io::Result<File> {
     let name = CString::new(path.as_os_str().as_bytes()).map_err(|_| get_error())?;
     // SAFETY: name is NUL-terminated; O_PATH pins without opening device drivers.
-    let fd = unsafe { libc::open(
-        name.as_ptr(),
-        libc::O_PATH | libc::O_CLOEXEC
-    ) };
+    let fd = unsafe {
+        libc::open(
+            name.as_ptr(),
+            libc::O_PATH | libc::O_CLOEXEC
+        )
+    };
 
     if fd < 0 {
         return Err(io::Error::last_os_error());
@@ -355,10 +357,12 @@ impl WorkerSandbox {
 
             let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
             // SAFETY: file is live and info is writable statfs storage.
-            if unsafe { libc::fstatfs(
-                file.as_raw_fd(),
-                info.as_mut_ptr()
-            ) } != 0 {
+            if unsafe {
+                libc::fstatfs(
+                    file.as_raw_fd(),
+                    info.as_mut_ptr()
+                )
+            } != 0 {
                 return Err(get_error());
             }
             // SAFETY: successful fstatfs initialized info.
@@ -386,10 +390,12 @@ impl WorkerSandbox {
     /// Called after fork; this performs no allocation and retains no user pointers.
     pub(crate) unsafe fn apply(&self) -> io::Result<()> {
         // SAFETY: this literal is NUL-terminated and O_PATH does not invoke drivers.
-        let proc_fd = unsafe { libc::open(
-            c"/proc/self".as_ptr(),
-            libc::O_PATH | libc::O_CLOEXEC
-        ) };
+        let proc_fd = unsafe {
+            libc::open(
+                c"/proc/self".as_ptr(),
+                libc::O_PATH | libc::O_CLOEXEC
+            )
+        };
 
         if proc_fd < 0 {
             return Err(io::Error::last_os_error());
@@ -434,11 +440,13 @@ impl WorkerSandbox {
             filter: self.filter.as_ptr().cast_mut()
         };
         // SAFETY: the kernel copies this complete filter while all storage is live.
-        if unsafe { libc::prctl(
-            libc::PR_SET_SECCOMP,
-            libc::SECCOMP_MODE_FILTER,
-            &program
-        ) } != 0 {
+        if unsafe {
+            libc::prctl(
+                libc::PR_SET_SECCOMP,
+                libc::SECCOMP_MODE_FILTER,
+                &program
+            )
+        } != 0 {
             return Err(io::Error::last_os_error());
         }
 

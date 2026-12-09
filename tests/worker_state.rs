@@ -41,10 +41,12 @@ fn grants_only_private_state_files_and_metadata_endpoint_has_no_read_access() {
     )
     .unwrap();
     // SAFETY: F_GETFL does not mutate the live descriptor.
-    let flags = unsafe { libc::fcntl(
-        endpoint.directory().as_raw_fd(),
-        libc::F_GETFL
-    ) };
+    let flags = unsafe {
+        libc::fcntl(
+            endpoint.directory().as_raw_fd(),
+            libc::F_GETFL
+        )
+    };
 
     assert!(flags >= 0 && flags & libc::O_PATH != 0);
     get_physical_scope_observation(&endpoint).unwrap();

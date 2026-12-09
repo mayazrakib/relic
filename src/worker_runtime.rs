@@ -210,10 +210,12 @@ mod linux {
         let directory = File::open(&path).map_err(|_| WorkerError::UNSUPPORTED)?;
         let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
         // SAFETY: directory is live and info points to writable statfs storage.
-        if unsafe { libc::fstatfs(
-            directory.as_raw_fd(),
-            info.as_mut_ptr()
-        ) } != 0 {
+        if unsafe {
+            libc::fstatfs(
+                directory.as_raw_fd(),
+                info.as_mut_ptr()
+            )
+        } != 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: successful fstatfs initialized info.
@@ -394,10 +396,12 @@ mod linux {
 
         let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
         // SAFETY: directory is live and info is writable.
-        if unsafe { libc::fstatfs(
-            directory.as_raw_fd(),
-            info.as_mut_ptr()
-        ) } != 0 {
+        if unsafe {
+            libc::fstatfs(
+                directory.as_raw_fd(),
+                info.as_mut_ptr()
+            )
+        } != 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: successful fstatfs initialized info.
@@ -796,11 +800,13 @@ mod linux {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: parent and fixed generated component are live.
-        if unsafe { libc::unlinkat(
-            parent.as_raw_fd(),
-            name.as_ptr(),
-            libc::AT_REMOVEDIR
-        ) } != 0 {
+        if unsafe {
+            libc::unlinkat(
+                parent.as_raw_fd(),
+                name.as_ptr(),
+                libc::AT_REMOVEDIR
+            )
+        } != 0 {
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::NotFound {
                 return prove_removed_original(
                     &parent,
@@ -885,13 +891,15 @@ mod linux {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: these scalar queries do not retain pointers or mutate process state.
-        if unsafe { libc::prctl(
-            libc::PR_GET_NO_NEW_PRIVS,
-            0,
-            0,
-            0,
-            0
-        ) } != 1
+        if unsafe {
+            libc::prctl(
+                libc::PR_GET_NO_NEW_PRIVS,
+                0,
+                0,
+                0,
+                0
+            )
+        } != 1
             || unsafe {
                 libc::prctl(libc::PR_GET_SECCOMP)
             } != 2
@@ -901,10 +909,12 @@ mod linux {
 
         let mut core = std::mem::MaybeUninit::<libc::rlimit>::uninit();
         // SAFETY: core is writable rlimit storage for this synchronous query.
-        if unsafe { libc::getrlimit(
-            libc::RLIMIT_CORE,
-            core.as_mut_ptr()
-        ) } != 0 {
+        if unsafe {
+            libc::getrlimit(
+                libc::RLIMIT_CORE,
+                core.as_mut_ptr()
+            )
+        } != 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: successful getrlimit initialized core.
@@ -926,13 +936,15 @@ mod linux {
         let membership = get_membership()?;
         verify_worker_envelope(read_counter(&membership.join("memory.max"))?)?;
         // SAFETY: this scalar-only prctl disables external same-user process inspection.
-        if unsafe { libc::prctl(
-            libc::PR_SET_DUMPABLE,
-            0,
-            0,
-            0,
-            0
-        ) } != 0 {
+        if unsafe {
+            libc::prctl(
+                libc::PR_SET_DUMPABLE,
+                0,
+                0,
+                0,
+                0
+            )
+        } != 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
 
@@ -1173,20 +1185,24 @@ mod linux {
 
     fn set_nonblocking(fd: RawFd) -> io::Result<()> {
         // SAFETY: fd is a live pipe descriptor; fcntl does not retain pointers.
-        let flags = unsafe { libc::fcntl(
-            fd,
-            libc::F_GETFL
-        ) };
+        let flags = unsafe {
+            libc::fcntl(
+                fd,
+                libc::F_GETFL
+            )
+        };
 
         if flags < 0 {
             return Err(io::Error::last_os_error());
         }
         // SAFETY: preserve current flags while adding O_NONBLOCK to this descriptor.
-        if unsafe { libc::fcntl(
-            fd,
-            libc::F_SETFL,
-            flags | libc::O_NONBLOCK
-        ) } < 0 {
+        if unsafe {
+            libc::fcntl(
+                fd,
+                libc::F_SETFL,
+                flags | libc::O_NONBLOCK
+            )
+        } < 0 {
             return Err(io::Error::last_os_error());
         }
 

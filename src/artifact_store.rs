@@ -826,11 +826,13 @@ mod unix {
             }
 
             // unlinkat removes only the known staging component; it never follows a link.
-            if unsafe { libc::unlinkat(
-                self.endpoint.directory().as_raw_fd(),
-                pending.as_ptr(),
-                0
-            ) }
+            if unsafe {
+                libc::unlinkat(
+                    self.endpoint.directory().as_raw_fd(),
+                    pending.as_ptr(),
+                    0
+                )
+            }
                 != 0
             {
                 return Err(ArtifactStoreError::OUTCOME_UNKNOWN);

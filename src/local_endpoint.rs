@@ -111,10 +111,12 @@ mod unix {
     > {
         let mut value = MaybeUninit::<libc::stat>::uninit();
         // SAFETY: the descriptor is live and value is writable stat storage.
-        if unsafe { libc::fstat(
-            fd,
-            value.as_mut_ptr()
-        ) } != 0 {
+        if unsafe {
+            libc::fstat(
+                fd,
+                value.as_mut_ptr()
+            )
+        } != 0 {
             return Err(io::Error::last_os_error().into());
         }
         // SAFETY: successful fstat initialized value.
@@ -488,11 +490,13 @@ mod unix {
         let mut bytes = vec![0u8; MAX_PATH_BYTES + 1];
         // SAFETY: the proc path and writable bounded buffer are valid for readlink.
         let count =
-            unsafe { libc::readlink(
-                proc_path.as_ptr(),
-                bytes.as_mut_ptr().cast(),
-                bytes.len()
-            ) };
+            unsafe {
+                libc::readlink(
+                    proc_path.as_ptr(),
+                    bytes.as_mut_ptr().cast(),
+                    bytes.len()
+                )
+            };
 
         if count < 0 {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
@@ -1048,10 +1052,12 @@ mod unix {
             self.revalidate()?;
             let mut stat = MaybeUninit::<libc::statvfs>::uninit();
             // SAFETY: directory is live and stat is writable.
-            if unsafe { libc::fstatvfs(
-                self.directory().as_raw_fd(),
-                stat.as_mut_ptr()
-            ) } != 0 {
+            if unsafe {
+                libc::fstatvfs(
+                    self.directory().as_raw_fd(),
+                    stat.as_mut_ptr()
+                )
+            } != 0 {
                 return Err(io::Error::last_os_error().into());
             }
             // SAFETY: successful fstatvfs initialized stat.

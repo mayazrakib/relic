@@ -727,11 +727,13 @@ mod linux {
 
         let component = std::ffi::CString::new(name.as_str()).map_err(|_| Error::INVALID)?;
         // SAFETY: parent descriptor is pinned and component is a valid generated name.
-        if unsafe { libc::mkdirat(
-            scratch.directory().as_raw_fd(),
-            component.as_ptr(),
-            0o700
-        ) } != 0
+        if unsafe {
+            libc::mkdirat(
+                scratch.directory().as_raw_fd(),
+                component.as_ptr(),
+                0o700
+            )
+        } != 0
         {
             return Err(Error::IO);
         }

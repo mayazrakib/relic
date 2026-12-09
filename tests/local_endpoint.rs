@@ -121,10 +121,12 @@ fn native_temp_and_test_binary_directory_can_be_proven_disjoint() {
     fn is_supported(endpoint: &LocalEndpoint) -> bool {
         let mut value = std::mem::MaybeUninit::<libc::statfs>::uninit();
         // SAFETY: endpoint descriptor is live and output storage is writable.
-        if unsafe { libc::fstatfs(
-            endpoint.directory().as_raw_fd(),
-            value.as_mut_ptr()
-        ) } != 0 {
+        if unsafe {
+            libc::fstatfs(
+                endpoint.directory().as_raw_fd(),
+                value.as_mut_ptr()
+            )
+        } != 0 {
             return false;
         }
         // SAFETY: successful fstatfs initialized value.

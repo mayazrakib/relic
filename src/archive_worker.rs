@@ -270,11 +270,13 @@ mod linux {
         let component =
             std::ffi::CString::new(name.as_str()).map_err(|_| WorkerProtocolError::INVALID)?;
         // SAFETY: the pinned directory descriptor and NUL-terminated component remain live.
-        if unsafe { libc::mkdirat(
-            endpoint.directory().as_raw_fd(),
-            component.as_ptr(),
-            0o700
-        ) }
+        if unsafe {
+            libc::mkdirat(
+                endpoint.directory().as_raw_fd(),
+                component.as_ptr(),
+                0o700
+            )
+        }
             != 0
         {
             return Err(WorkerProtocolError::IO);

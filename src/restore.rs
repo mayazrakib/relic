@@ -111,11 +111,13 @@ mod unix {
                 }
 
                 // The parent descriptor and validated name are live; an existing entry is never replaced.
-                let result = unsafe { libc::mkdirat(
-                    directory.as_raw_fd(),
-                    name.as_ptr(),
-                    0o700
-                ) };
+                let result = unsafe {
+                    libc::mkdirat(
+                        directory.as_raw_fd(),
+                        name.as_ptr(),
+                        0o700
+                    )
+                };
 
                 if result != 0 {
                     return Err(RestoreError::IO(std::io::Error::last_os_error()));
@@ -178,11 +180,13 @@ mod unix {
             if self.is_file_present {
                 // The pinned staging handle and the static component stay valid throughout the call.
                 let result =
-                    unsafe { libc::unlinkat(
-                        self.directory.as_raw_fd(),
-                        c"content".as_ptr(),
-                        0
-                    ) };
+                    unsafe {
+                        libc::unlinkat(
+                            self.directory.as_raw_fd(),
+                            c"content".as_ptr(),
+                            0
+                        )
+                    };
 
                 if result != 0 {
                     return Err(std::io::Error::last_os_error());
@@ -286,11 +290,13 @@ mod unix {
         ))
             .map_err(|_| RestoreError::INVALID_NAME)?;
         // The directory handle and NUL-terminated single component remain valid during mkdirat.
-        let result = unsafe { libc::mkdirat(
-            directory.as_raw_fd(),
-            staging_name.as_ptr(),
-            0o700
-        ) };
+        let result = unsafe {
+            libc::mkdirat(
+                directory.as_raw_fd(),
+                staging_name.as_ptr(),
+                0o700
+            )
+        };
 
         if result != 0 {
             return Err(RestoreError::IO(std::io::Error::last_os_error()));
