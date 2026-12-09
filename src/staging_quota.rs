@@ -4,7 +4,14 @@ pub const MAX_STAGING_BYTES: u64 = 1024 * 1024 * 1024;
 pub const MAX_STAGING_OBJECTS: u64 = 10_000;
 pub const MIN_FREE_BYTES: u64 = 512 * 1024 * 1024;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct StagingQuotaBinding {
     pub object_kind: String,
@@ -15,7 +22,14 @@ pub struct StagingQuotaBinding {
     pub max_bytes: u64
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 pub struct StagingQuotaRecord {
     pub binding: StagingQuotaBinding
 }

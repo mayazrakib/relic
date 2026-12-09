@@ -87,8 +87,16 @@ mod unix {
     const MIN_FREE_BYTES: u64 = 512 * 1024 * 1024;
     const MAX_ARTIFACT_BYTES: u64 = 1024 * 1024 * 1024;
 
-    #[allow(non_camel_case_types, clippy::upper_case_acronyms)]
-    #[derive(Clone, Copy, PartialEq, Eq)]
+    #[allow(
+        non_camel_case_types,
+        clippy::upper_case_acronyms
+    )]
+    #[derive(
+        Clone,
+        Copy,
+        PartialEq,
+        Eq
+    )]
     enum ArtifactKind {
         MANIFEST,
         PAYLOAD
@@ -120,7 +128,10 @@ mod unix {
         }
     }
 
-    #[derive(PartialEq, Eq)]
+    #[derive(
+        PartialEq,
+        Eq
+    )]
     struct FileStamp {
         device: u64,
         inode: u64,

@@ -13,7 +13,11 @@ use crate::resources::{ResourceError, StageGuard};
 const PAGE_BYTES: u64 = 4096;
 const MAX_FRAME_BYTES: usize = 1024 * 1024;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(
+    Clone,
+    Copy,
+    Debug
+)]
 pub struct SpoolLimits {
     pub max_entries: u64,
     pub max_frame_bytes: usize,

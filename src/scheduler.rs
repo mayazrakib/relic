@@ -31,7 +31,10 @@ impl fmt::Display for ScheduleError {
 
 impl std::error::Error for ScheduleError {}
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 struct Field {
     values: Vec<bool>,
     is_restricted: bool
@@ -111,7 +114,10 @@ impl Field {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct CronSchedule {
     minute: Field,
     hour: Field,
@@ -181,7 +187,14 @@ impl CronSchedule {
 }
 
 #[allow(non_camel_case_types)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Default)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    PartialEq,
+    Default
+)]
 pub enum GapPolicy {
     #[default]
     FIRST_VALID,
@@ -189,7 +202,14 @@ pub enum GapPolicy {
 }
 
 #[allow(non_camel_case_types)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Default)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    PartialEq,
+    Default
+)]
 pub enum FoldPolicy {
     #[default]
     FIRST,
@@ -197,7 +217,12 @@ pub enum FoldPolicy {
     BOTH
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(
+    Clone,
+    Debug,
+    Eq,
+    PartialEq
+)]
 pub struct Projection {
     pub occurrence_id: OccurrenceId,
     pub intended_local_time: NaiveDateTime,
@@ -205,7 +230,10 @@ pub struct Projection {
     pub fold_ordinal: u8
 }
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct CalendarProjection {
     pub job_id: JobId,
     pub schedule_revision: String,
@@ -342,7 +370,13 @@ impl CalendarProjection {
 }
 
 #[allow(non_camel_case_types)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    PartialEq
+)]
 pub enum MissedPolicy {
     SKIP,
     RUN_LATEST,
@@ -351,14 +385,23 @@ pub enum MissedPolicy {
 }
 
 #[allow(non_camel_case_types)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    PartialEq
+)]
 pub enum DropReason {
     EXPIRED,
     POLICY,
     CAPACITY
 }
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct CatchUpResult {
     pub selected: Vec<Projection>,
     pub dropped: Vec<(Projection, DropReason)>
@@ -430,7 +473,14 @@ pub fn select_catch_up(
 }
 
 #[allow(non_camel_case_types)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    Eq,
+    PartialEq
+)]
 pub enum OverlapPolicy {
     #[default]
     FORBID,

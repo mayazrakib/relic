@@ -30,7 +30,14 @@ identifier!(
     CommitId
 );
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Debug,
+    Eq,
+    PartialEq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct CommitKey {
     pub authority_id: AuthorityId,
@@ -39,7 +46,14 @@ pub struct CommitKey {
     pub destination_id: DestinationId
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Debug,
+    Eq,
+    PartialEq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct CalendarOccurrence {
     pub job_id: JobId,
@@ -50,7 +64,14 @@ pub struct CalendarOccurrence {
     pub fold_ordinal: u8
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Debug,
+    Eq,
+    PartialEq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct PublicationBinding {
     pub commit_key: CommitKey,

@@ -11,7 +11,14 @@ use zeroize::{Zeroize, Zeroizing};
 const MAX_REQUEST_BYTES: usize = 64 * 1024;
 const MAX_REPORT_BYTES: usize = 16 * 1024;
 
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 #[serde(rename_all = "lowercase")]
 #[allow(non_camel_case_types)]
 pub enum GatewayWorkerOperation {
@@ -21,7 +28,10 @@ pub enum GatewayWorkerOperation {
     VERIFY
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct GatewayWorkerRequest {
     pub protocol_version: u32,
@@ -55,7 +65,10 @@ impl Drop for GatewayWorkerRequest {
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct GatewayWorkerReport {
     pub protocol_version: u32,
@@ -73,7 +86,11 @@ pub struct GatewayWorkerReport {
     pub repository_bytes: u64
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(
+    Debug,
+    PartialEq,
+    Eq
+)]
 #[allow(non_camel_case_types)]
 pub enum GatewayWorkerError {
     INVALID,

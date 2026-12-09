@@ -76,14 +76,24 @@ impl From<std::io::Error> for StateError {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    Serialize,
+    Deserialize
+)]
 pub struct JobRecord {
     pub job_id: String,
     pub revision: u32,
     pub definition: Value
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    Serialize,
+    Deserialize
+)]
 pub struct PublicationRecord {
     pub commit_key: Value,
     pub payload_hash: String,
@@ -93,7 +103,14 @@ pub struct PublicationRecord {
     pub receipt: Option<Value>
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct CaptureBinding {
     pub authority_id: String,
@@ -105,7 +122,14 @@ pub struct CaptureBinding {
     pub source_selection_digest: String
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 pub struct CaptureRecord {
     pub binding: CaptureBinding,
     pub manifest_digest: Option<String>,
@@ -114,7 +138,14 @@ pub struct CaptureRecord {
     pub payload_artifact_id: Option<String>
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct ManifestArtifactBinding {
     pub artifact_id: String,
@@ -125,7 +156,14 @@ pub struct ManifestArtifactBinding {
     pub key_ref: String
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 pub struct ManifestArtifactRecord {
     pub binding: ManifestArtifactBinding,
     pub effect_state: String,
@@ -135,7 +173,14 @@ pub struct ManifestArtifactRecord {
     pub manifest_entry_count: Option<String>
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct PayloadArtifactBinding {
     pub artifact_id: String,
@@ -146,7 +191,14 @@ pub struct PayloadArtifactBinding {
     pub key_ref: String
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 pub struct PayloadArtifactRecord {
     pub binding: PayloadArtifactBinding,
     pub effect_state: String,
@@ -158,7 +210,14 @@ pub struct PayloadArtifactRecord {
     pub payload_bytes: Option<String>
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 pub struct PayloadArtifactSeal {
     pub ciphertext_digest: String,
     pub ciphertext_bytes: u64,
@@ -168,7 +227,14 @@ pub struct PayloadArtifactSeal {
     pub payload_bytes: u64
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct RestoreBinding {
     pub restore_id: String,
@@ -179,7 +245,14 @@ pub struct RestoreBinding {
     pub relative_name: String
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 pub struct RestoreRecord {
     pub binding: RestoreBinding,
     pub effect_state: String,
@@ -191,7 +264,14 @@ pub struct RestoreRecord {
     pub staging_identity: Option<String>
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct ArchiveStageBinding {
     pub stage_id: String,
@@ -202,7 +282,14 @@ pub struct ArchiveStageBinding {
     pub key_ref: String
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 pub struct ArchiveStageRecord {
     pub binding: ArchiveStageBinding,
     pub effect_state: String,
@@ -216,7 +303,14 @@ pub struct ArchiveStageRecord {
     pub catalog_identity: Option<String>
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 pub struct ArchiveFileRecord {
     pub stage_id: String,
     pub file_id: String,
@@ -248,7 +342,14 @@ type ArchiveStageSealRow = (
     Option<String>
 );
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct NativeRunBinding {
     pub run_id: String,
@@ -259,7 +360,14 @@ pub struct NativeRunBinding {
     pub repository_key_ref: String
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 pub struct NativeRunRecord {
     pub binding: NativeRunBinding,
     pub capture_id: String,

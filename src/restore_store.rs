@@ -1,6 +1,9 @@
 use std::fmt;
 
-#[derive(Clone, Copy)]
+#[derive(
+    Clone,
+    Copy
+)]
 pub struct RestoreLimits {
     pub max_entries: u64,
     pub max_payload_bytes: u64,
@@ -123,7 +126,11 @@ mod unix {
         buffer: Zeroizing<[u8; BUFFER_BYTES]>
     }
 
-    #[derive(Default, PartialEq, Eq)]
+    #[derive(
+        Default,
+        PartialEq,
+        Eq
+    )]
     struct Census {
         entries: u64,
         files: u64,

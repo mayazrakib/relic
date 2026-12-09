@@ -40,7 +40,12 @@ impl fmt::Display for ArtifactError {
 
 impl std::error::Error for ArtifactError {}
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub struct ManifestArtifact {
     pub digest: String,
     pub entry_count: u64

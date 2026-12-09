@@ -10,9 +10,15 @@ use serde_json::{Value, json};
     about = "Manage Relic and validate backup definitions"
 )]
 struct Arguments {
-    #[arg(long, global = true)]
+    #[arg(
+        long,
+        global = true
+    )]
     state_dir: Option<PathBuf>,
-    #[arg(long, global = true)]
+    #[arg(
+        long,
+        global = true
+    )]
     json: bool,
     #[command(subcommand)]
     command: Operation
@@ -43,7 +49,10 @@ enum JobOperation {
     List {
         #[arg(long)]
         cursor: Option<String>,
-        #[arg(long, default_value_t = 100)]
+        #[arg(
+            long,
+            default_value_t = 100
+        )]
         page_size: u32
     },
     Get {

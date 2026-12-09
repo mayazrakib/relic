@@ -31,7 +31,10 @@ mod publication;
 pub use publication::GatewayPublicationSource;
 
 #[derive(Debug)]
-#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
+#[allow(
+    non_camel_case_types,
+    clippy::upper_case_acronyms
+)]
 pub enum GatewayStoreError {
     INVALID,
     STORAGE,

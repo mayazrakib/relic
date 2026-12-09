@@ -23,8 +23,17 @@ const MAX_CLAIMS: usize = 8;
 const PAGE_SIZE: u32 = 8;
 const MAX_SECONDS: u64 = 5;
 
-#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(
+    non_camel_case_types,
+    clippy::upper_case_acronyms
+)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub enum PhysicalRootKind {
     STATE,
     EXECUTABLE,
@@ -70,14 +79,22 @@ pub struct PhysicalRootClaim<'a> {
     pub owner_id: &'a str,
     pub endpoint: &'a LocalEndpoint
 }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub struct PhysicalRootRecord {
     pub root_id: String,
     pub kind: PhysicalRootKind,
     pub owner_id: String,
     pub observation: PhysicalScopeObservation
 }
-#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
+#[allow(
+    non_camel_case_types,
+    clippy::upper_case_acronyms
+)]
 #[derive(Debug)]
 pub enum PhysicalRegistryError {
     INVALID,

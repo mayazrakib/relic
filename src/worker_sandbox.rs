@@ -19,7 +19,10 @@ struct RulesetAttribute {
     handled_access_fs: u64
 }
 
-#[repr(C, packed)]
+#[repr(
+    C,
+    packed
+)]
 struct PathAttribute {
     allowed_access: u64,
     parent_fd: i32

@@ -27,7 +27,10 @@ pub enum SpoolError {
     IO(std::io::Error)
 }
 
-#[derive(Clone, Copy)]
+#[derive(
+    Clone,
+    Copy
+)]
 pub struct SpoolLimits {
     pub plaintext_bytes: u64,
     pub ciphertext_bytes: u64

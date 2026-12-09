@@ -56,7 +56,12 @@ impl From<io::Error> for ManifestError {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Debug,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct ManifestHeader {
     pub schema_version: u32,
@@ -64,7 +69,12 @@ pub struct ManifestHeader {
     pub entry_count: String
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Debug,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct MetadataValue {
     pub namespace: String,
@@ -72,7 +82,12 @@ pub struct MetadataValue {
     pub value_base64url: String
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Debug,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct ManifestEntry {
     pub source_id: String,

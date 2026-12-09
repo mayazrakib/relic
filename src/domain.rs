@@ -4,7 +4,13 @@ use std::fmt;
 use crate::identity::{AttemptId, CaptureId, DestinationId, OccurrenceId, PublicationBinding};
 
 #[allow(non_camel_case_types)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    PartialEq
+)]
 pub enum OccurrenceState {
     PENDING,
     READY,
@@ -18,7 +24,13 @@ pub enum OccurrenceState {
 }
 
 #[allow(non_camel_case_types)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    PartialEq
+)]
 pub enum AttemptState {
     PREPARING,
     TRANSFERRING,
@@ -34,7 +46,13 @@ pub enum AttemptState {
 }
 
 #[allow(non_camel_case_types)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    PartialEq
+)]
 pub enum DestinationState {
     PENDING,
     PREPARING,
@@ -50,7 +68,12 @@ pub enum DestinationState {
     CANCELED
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(
+    Clone,
+    Debug,
+    Eq,
+    PartialEq
+)]
 pub enum DomainError {
     InvalidTransition,
     UnknownDestination,
@@ -76,7 +99,10 @@ impl fmt::Display for DomainError {
 
 impl std::error::Error for DomainError {}
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct DestinationRun {
     pub destination_id: DestinationId,
     state: DestinationState,
@@ -209,7 +235,10 @@ impl DestinationRun {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct Attempt {
     pub attempt_id: AttemptId,
     pub selected: BTreeSet<DestinationId>,
@@ -299,7 +328,10 @@ impl Attempt {
 }
 
 /// In-memory transition model. Persistence and publication authority belong to the caller.
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct Occurrence {
     pub occurrence_id: OccurrenceId,
     pub capture_id: CaptureId,

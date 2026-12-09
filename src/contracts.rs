@@ -11,7 +11,12 @@ pub const REQUEST_SCHEMA: &str = include_str!("../schemas/request.json");
 pub const RESPONSE_SCHEMA: &str = include_str!("../schemas/response.json");
 pub const RECORD_SCHEMA: &str = include_str!("../schemas/records.json");
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq
+)]
 pub struct ContractError {
     message: String
 }

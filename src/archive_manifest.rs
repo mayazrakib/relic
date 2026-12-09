@@ -23,7 +23,10 @@ const MAX_COMPONENT_BYTES: usize = 64 * 1024;
 const MAX_PATH_BYTES: usize = 128 * 1024;
 
 #[derive(Debug)]
-#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
+#[allow(
+    non_camel_case_types,
+    clippy::upper_case_acronyms
+)]
 pub enum ArchiveManifestError {
     INVALID,
     LIMIT,
@@ -53,7 +56,10 @@ impl fmt::Display for ArchiveManifestError {
 
 impl std::error::Error for ArchiveManifestError {}
 
-#[derive(Clone, Copy)]
+#[derive(
+    Clone,
+    Copy
+)]
 pub struct ArchiveManifestLimits {
     pub max_entries: u64,
     pub max_file_bytes: u64,
@@ -71,7 +77,11 @@ pub struct ArchiveManifestProjection<'a> {
     >
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub struct ArchiveManifestReport {
     pub manifest: ManifestArtifact,
     pub file_count: u64,

@@ -37,7 +37,10 @@ const WORKING_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_READERS: usize = 4;
 
 #[derive(Debug)]
-#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
+#[allow(
+    non_camel_case_types,
+    clippy::upper_case_acronyms
+)]
 pub enum ArchiveDiskError {
     INVALID,
     LIMIT,
@@ -69,7 +72,12 @@ impl fmt::Display for ArchiveDiskError {
 
 impl std::error::Error for ArchiveDiskError {}
 
-#[derive(Clone, Copy, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Copy,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct ArchiveDiskLimits {
     pub max_entries: u64,
@@ -94,7 +102,11 @@ struct Storage {
 #[derive(Clone)]
 pub struct ArchiveDiskStore(Arc<Storage>);
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(
+    Clone,
+    PartialEq,
+    Eq
+)]
 struct FileStamp {
     device: u64,
     inode: u64,
@@ -575,7 +587,10 @@ impl Read for CheckedArchiveFile {
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 struct CatalogEntry {
     entry: ManifestEntry,

@@ -11,14 +11,22 @@ use crate::state::ArchiveStageBinding;
 const MAX_REQUEST_BYTES: usize = 64 * 1024;
 const MAX_REPORT_BYTES: usize = 16 * 1024;
 
-#[derive(Clone, Copy, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Copy,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerDirectoryIdentity {
     pub device: u64,
     pub inode: u64
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct ArchiveWorkerRequest {
     pub protocol_version: u32,
@@ -42,7 +50,14 @@ pub struct ArchiveWorkerRequest {
     pub timeout_seconds: u64
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 #[serde(rename_all = "lowercase")]
 #[allow(non_camel_case_types)]
 pub enum ArchiveWorkerOperation {
@@ -66,7 +81,10 @@ impl Drop for ArchiveWorkerRequest {
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct ArchiveWorkerReport {
     pub protocol_version: u32,

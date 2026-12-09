@@ -4,7 +4,12 @@ use crate::gateway_state::GatewayResourceBinding;
 use crate::state::{StateError, StateStore, valid_identifier_text};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub struct GatewayLayoutRecord {
     pub resource_id: String,
     pub owner_identity: Option<String>,

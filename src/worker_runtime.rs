@@ -6,7 +6,10 @@ use std::time::Duration;
 #[cfg(not(target_os = "linux"))]
 use crate::resources::StageGuard;
 
-#[derive(Clone, Copy)]
+#[derive(
+    Clone,
+    Copy
+)]
 pub struct WorkerLimits {
     pub memory_max_bytes: u64,
     pub memory_high_bytes: u64,
@@ -16,8 +19,17 @@ pub struct WorkerLimits {
     pub max_output_bytes: usize
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq
+)]
+#[allow(
+    non_camel_case_types,
+    clippy::upper_case_acronyms
+)]
 pub enum WorkerStopReason {
     MEMORY_LIMIT,
     CANCELED,
@@ -40,7 +52,10 @@ pub struct WorkerStop {
 }
 
 #[derive(Debug)]
-#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
+#[allow(
+    non_camel_case_types,
+    clippy::upper_case_acronyms
+)]
 pub enum WorkerError {
     INVALID,
     UNSUPPORTED,

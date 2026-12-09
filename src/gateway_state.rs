@@ -5,7 +5,14 @@ use rusqlite::{OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct GatewayResourceBinding {
     pub resource_id: String,
@@ -14,7 +21,12 @@ pub struct GatewayResourceBinding {
     pub storage_identity: String,
     pub repository_key_ref: String
 }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub struct GatewayResourceRecord {
     pub binding: GatewayResourceBinding,
     pub receiver_epoch: u64,
@@ -22,7 +34,14 @@ pub struct GatewayResourceRecord {
     pub effect_state: String,
     pub repository_id: Option<String>
 }
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct GatewayAdmissionBinding {
     pub resource_id: String,
@@ -36,7 +55,12 @@ pub struct GatewayAdmissionBinding {
     pub owner: String,
     pub effective_policy: Value
 }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub struct GatewayAdmissionRecord {
     pub binding: GatewayAdmissionBinding,
     pub receiver_epoch: u64,
@@ -44,7 +68,12 @@ pub struct GatewayAdmissionRecord {
     pub request_type: String,
     pub admission_decision: String
 }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub struct GatewayExecutionRecord {
     pub admission_id: String,
     pub ordinal: u32,

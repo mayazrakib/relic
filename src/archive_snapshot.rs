@@ -10,7 +10,10 @@ use rustic_core::{Open, Repository};
 use crate::local_endpoint::LocalEndpoint;
 use crate::resources::StageGuard;
 
-#[derive(Clone, Copy)]
+#[derive(
+    Clone,
+    Copy
+)]
 pub struct SnapshotLimits {
     pub max_snapshots: usize,
     /// Maximum total on-disk ciphertext bytes across all snapshots.
@@ -19,8 +22,15 @@ pub struct SnapshotLimits {
     pub max_metadata_bytes: u64
 }
 
-#[derive(Debug, PartialEq, Eq)]
-#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
+#[derive(
+    Debug,
+    PartialEq,
+    Eq
+)]
+#[allow(
+    non_camel_case_types,
+    clippy::upper_case_acronyms
+)]
 pub enum SnapshotError {
     INVALID,
     STORAGE,
@@ -46,7 +56,10 @@ impl fmt::Display for SnapshotError {
 
 impl std::error::Error for SnapshotError {}
 
-#[derive(PartialEq, Eq)]
+#[derive(
+    PartialEq,
+    Eq
+)]
 struct Stamp {
     device: u64,
     inode: u64,

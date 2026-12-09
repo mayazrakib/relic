@@ -13,7 +13,12 @@ pub const MAX_GROWTH_BYTES: u64 = 512 * 1024 * 1024;
 pub const MAX_GROWTH_RECORDS: u64 = 10_000;
 const MIN_FREE_BYTES: u64 = 512 * 1024 * 1024;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub struct GrowthBinding {
     pub operation_kind: String,
     pub operation_id: String,
@@ -26,7 +31,12 @@ pub struct GrowthBinding {
     pub max_bytes: u64
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub struct GrowthRecord {
     pub binding: GrowthBinding,
     pub effect_state: String
@@ -205,7 +215,10 @@ pub(crate) fn get_total_held_growth(connection: &Connection) -> Result<
 }
 
 #[allow(clippy::upper_case_acronyms)]
-#[derive(Clone, Copy)]
+#[derive(
+    Clone,
+    Copy
+)]
 enum JournalCheck {
     START,
     RELEASE,

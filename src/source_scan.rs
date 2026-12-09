@@ -8,7 +8,11 @@ use crate::manifest::ManifestEntry;
 use crate::manifest_spool::{ManifestSpool, SpoolError};
 use crate::resources::{ResourceError, StageGuard};
 
-#[derive(Clone, Copy, Debug)]
+#[derive(
+    Clone,
+    Copy,
+    Debug
+)]
 pub struct ScanLimits {
     pub max_depth: usize,
     pub max_open_files: usize,

@@ -13,13 +13,19 @@ const MAX_SCOPE_COMPONENTS: usize = 128;
 const MAX_IDENT_BYTES: usize = 128;
 const MIN_FREE_RESERVE: u64 = 512 * 1024 * 1024;
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct ScopeEvidence {
     pub domain: String,
     pub components: Vec<String>
 }
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct GrantEvidence {
     pub node_id: NodeId,
     pub endpoint_id: EndpointId,
@@ -28,7 +34,10 @@ pub struct GrantEvidence {
     pub is_revoked: bool
 }
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct EndpointEvidence {
     pub alias: EndpointId,
     pub identity: EndpointId,
@@ -45,23 +54,39 @@ pub struct EndpointEvidence {
     pub minimum_spool_bytes: u64
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord
+)]
 pub struct SourceId(pub String);
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct SourceEvidence {
     pub source_id: SourceId,
     pub endpoint: EndpointEvidence,
     pub resolved_snapshot_id: Option<String>
 }
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct DestinationEvidence {
     pub destination_id: DestinationId,
     pub endpoint: EndpointEvidence
 }
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct PreflightEvidence {
     pub node_id: NodeId,
     pub job_id: JobId,
@@ -79,14 +104,20 @@ pub struct PreflightEvidence {
     pub spool_capacity_bytes: u64
 }
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct DestinationPolicy {
     pub destination_id: DestinationId,
     pub binding: Value,
     pub digest: String
 }
 
-#[derive(Clone, Debug)]
+#[derive(
+    Clone,
+    Debug
+)]
 pub struct ExecutionPlan {
     pub job_id: JobId,
     pub revision: u32,
@@ -98,7 +129,11 @@ pub struct ExecutionPlan {
 }
 
 #[allow(non_camel_case_types)]
-#[derive(Debug, PartialEq, Eq)]
+#[derive(
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub enum PlanError {
     INVALID_INPUT,
     REVISION_CONFLICT,

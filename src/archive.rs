@@ -26,7 +26,10 @@ impl From<io::Error> for ArchiveError {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(
+    Debug,
+    Deserialize
+)]
 pub struct Snapshot {
     pub id: String,
     #[serde(default)]

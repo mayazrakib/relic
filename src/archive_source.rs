@@ -30,7 +30,10 @@ const DIRECTORY_MODE: u32 = 0o700;
 const FILE_MODE: u32 = 0o600;
 
 #[derive(Debug)]
-#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
+#[allow(
+    non_camel_case_types,
+    clippy::upper_case_acronyms
+)]
 pub enum ArchiveSourceError {
     INVALID,
     LIMIT,
@@ -56,7 +59,10 @@ impl fmt::Display for ArchiveSourceError {
 
 impl std::error::Error for ArchiveSourceError {}
 
-#[derive(Clone, Copy)]
+#[derive(
+    Clone,
+    Copy
+)]
 pub struct ArchiveSourceLimits {
     pub max_entries: u64,
     pub max_file_bytes: u64,

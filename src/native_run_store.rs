@@ -26,7 +26,10 @@ const MAX_REPOSITORY_BYTES: u64 = 512 * 1024 * 1024;
 const SCRATCH_BYTES: u64 = 8 * 1024 * 1024;
 
 #[derive(Debug)]
-#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
+#[allow(
+    non_camel_case_types,
+    clippy::upper_case_acronyms
+)]
 pub enum NativeRunError {
     INVALID,
     STORAGE,

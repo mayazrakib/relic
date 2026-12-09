@@ -1,13 +1,27 @@
 use std::fmt;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq,
+    serde::Serialize,
+    serde::Deserialize
+)]
 #[serde(deny_unknown_fields)]
 pub struct FileIdentity {
     pub device: u64,
     pub inode: u64
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub struct StorageCapacity {
     pub available_bytes: u64,
     pub capacity_bytes: u64
@@ -506,7 +520,14 @@ mod unix {
 
     /// Kernel-derived snapshot for registry admission; callers must reobserve it at the effect boundary.
     #[cfg(target_os = "linux")]
-    #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    #[derive(
+        Clone,
+        Debug,
+        PartialEq,
+        Eq,
+        serde::Serialize,
+        serde::Deserialize
+    )]
     #[serde(deny_unknown_fields)]
     pub struct PhysicalScopeObservation {
         pub path_base64url: String,

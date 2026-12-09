@@ -58,7 +58,10 @@ impl From<std::io::Error> for PayloadError {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(
+    Clone,
+    Copy
+)]
 pub struct PayloadLimits {
     pub max_entries: u64,
     pub max_file_bytes: u64,
@@ -67,14 +70,25 @@ pub struct PayloadLimits {
     pub spool: SpoolLimits
 }
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Default,
+    PartialEq,
+    Eq
+)]
 pub struct PayloadSummary {
     pub entry_count: u64,
     pub file_count: u64,
     pub payload_bytes: u64
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(
+    Debug,
+    Serialize,
+    Deserialize,
+    PartialEq,
+    Eq
+)]
 #[serde(deny_unknown_fields)]
 pub struct PayloadFile {
     pub source_id: String,
@@ -83,7 +97,12 @@ pub struct PayloadFile {
     pub size_bytes: String
 }
 
-#[derive(Serialize, Deserialize, PartialEq, Eq)]
+#[derive(
+    Serialize,
+    Deserialize,
+    PartialEq,
+    Eq
+)]
 #[serde(deny_unknown_fields)]
 struct SummaryFrame {
     entry_count: String,

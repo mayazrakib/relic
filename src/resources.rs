@@ -9,7 +9,14 @@ const MAX_IDENTITIES: usize = 1024;
 const MAX_ID_BYTES: usize = 128;
 const MAX_TRANSFER_BUFFER: u64 = 8 * MIB;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq
+)]
 pub struct Demand {
     pub data_bytes: u64,
     pub cache_bytes: u64,
@@ -81,13 +88,25 @@ impl Demand {
 }
 
 #[allow(non_camel_case_types)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub enum ResourceClass {
     BALANCED,
     LOW
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub struct ResourceCaps {
     pub global: Demand,
     pub job: Demand,
@@ -166,7 +185,12 @@ impl ResourceCaps {
 }
 
 #[allow(non_camel_case_types)]
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq
+)]
 pub enum ResourceError {
     INVALID_REQUEST,
     EXHAUSTED,
@@ -196,7 +220,10 @@ impl fmt::Display for ResourceError {
 
 impl std::error::Error for ResourceError {}
 
-#[derive(Clone, Default)]
+#[derive(
+    Clone,
+    Default
+)]
 pub struct CancellationToken(Arc<AtomicBool>);
 
 impl CancellationToken {
@@ -212,7 +239,10 @@ impl CancellationToken {
     }
 }
 
-#[derive(Clone, Default)]
+#[derive(
+    Clone,
+    Default
+)]
 pub struct StageGuard {
     pub cancellation: CancellationToken,
     pub deadline: Option<Instant>

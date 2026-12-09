@@ -36,7 +36,11 @@ impl fmt::Display for SortError {
 
 impl std::error::Error for SortError {}
 
-#[derive(Clone, Copy, Debug)]
+#[derive(
+    Clone,
+    Copy,
+    Debug
+)]
 pub struct SortLimits {
     pub max_entries: u64,
     pub max_frame_bytes: usize,
@@ -48,7 +52,12 @@ pub struct SortLimits {
     pub max_memory_bytes: usize
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default
+)]
 pub struct SortUsage {
     pub entry_count: u64,
     pub run_count: usize,
