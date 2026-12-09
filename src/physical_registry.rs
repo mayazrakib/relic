@@ -1249,12 +1249,24 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<
     PhysicalRegistryError
 > {
     for query in [
-        "SELECT count(*) FROM (SELECT 1 FROM manifest_artifacts LIMIT 10001)",
-        "SELECT count(*) FROM (SELECT 1 FROM payload_artifacts LIMIT 10001)",
-        "SELECT count(*) FROM (SELECT 1 FROM archive_stages LIMIT 10001)",
-        "SELECT count(*) FROM (SELECT 1 FROM native_runs LIMIT 10001)",
-        "SELECT count(*) FROM (SELECT 1 FROM restore_intents LIMIT 10001)",
-        "SELECT count(*) FROM (SELECT 1 FROM gateway_resources LIMIT 10001)"
+        "SELECT count(*) FROM (
+            SELECT 1 FROM manifest_artifacts LIMIT 10001
+        )",
+        "SELECT count(*) FROM (
+            SELECT 1 FROM payload_artifacts LIMIT 10001
+        )",
+        "SELECT count(*) FROM (
+            SELECT 1 FROM archive_stages LIMIT 10001
+        )",
+        "SELECT count(*) FROM (
+            SELECT 1 FROM native_runs LIMIT 10001
+        )",
+        "SELECT count(*) FROM (
+            SELECT 1 FROM restore_intents LIMIT 10001
+        )",
+        "SELECT count(*) FROM (
+            SELECT 1 FROM gateway_resources LIMIT 10001
+        )"
     ] {
         let count: u32 = tx
             .query_row(

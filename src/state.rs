@@ -949,7 +949,9 @@ impl StateStore {
                 String
             )> = transaction
                 .query_row(
-                    "SELECT binding, result FROM job_requests WHERE request_key = ?1",
+                    "SELECT binding, result
+                    FROM job_requests
+                    WHERE request_key = ?1",
                     [key],
                     |row| Ok((
                         row.get(0)?,
@@ -1988,7 +1990,9 @@ impl StateStore {
         let artifact_id: Option<String> = self
             .connection
             .query_row(
-                "SELECT artifact_id FROM payload_artifacts WHERE capture_id = ?1",
+                "SELECT artifact_id
+                FROM payload_artifacts
+                WHERE capture_id = ?1",
                 [capture_id],
                 |row| row.get(0)
             )
@@ -2562,7 +2566,9 @@ impl StateStore {
 
         let state: Option<String> = transaction
             .query_row(
-                "SELECT effect_state FROM restore_intents WHERE restore_id = ?1",
+                "SELECT effect_state
+                FROM restore_intents
+                WHERE restore_id = ?1",
                 [restore_id],
                 |row| row.get(0)
             )
@@ -4558,7 +4564,10 @@ impl StateStore {
 
         {
             let mut statement = transaction
-                .prepare("SELECT object_kind, object_id, max_bytes FROM staging_quota")?;
+                .prepare(
+                    "SELECT object_kind, object_id, max_bytes
+                    FROM staging_quota"
+                )?;
 
             let mut rows = statement.query([])?;
 
@@ -4667,7 +4676,9 @@ impl StateStore {
 
         let prior: Option<String> = transaction
             .query_row(
-                "SELECT binding FROM publication_intents WHERE commit_key = ?1",
+                "SELECT binding
+                FROM publication_intents
+                WHERE commit_key = ?1",
                 [&key_text],
                 |row| row.get(0)
             )

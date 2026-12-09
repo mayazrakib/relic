@@ -429,7 +429,9 @@ impl StateStore {
 
         let layout_state: Option<String> = tx
             .query_row(
-                "SELECT effect_state FROM gateway_layouts WHERE resource_id = ?1",
+                "SELECT effect_state
+                FROM gateway_layouts
+                WHERE resource_id = ?1",
                 [id],
                 |row| row.get(0)
             )

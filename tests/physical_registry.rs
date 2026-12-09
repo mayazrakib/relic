@@ -558,7 +558,9 @@ fn stale_boot_or_namespace_evidence_fails_closed() {
 
         let text: String = db
             .query_row(
-                "SELECT observation FROM physical_roots WHERE kind = 'gateway'",
+                "SELECT observation
+                FROM physical_roots
+                WHERE kind = 'gateway'",
                 [],
                 |row| row.get(0)
             )

@@ -468,7 +468,24 @@ fn rejects_excessive_limits_and_overflowing_capacity_calculation() {
     binding.max_bytes = 1;
     // Ledger-only rows exercise checked sums, not physical staging admission.
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
-    db.execute_batch("INSERT INTO staging_quota VALUES('manifest', 'a', 'endpoint', 'unix:3:30', 'unix:3', 9223372036854775807); INSERT INTO staging_quota VALUES('manifest', 'b', 'endpoint', 'unix:4:40', 'unix:4', 9223372036854775807);").unwrap();
+    db.execute_batch(
+        "INSERT INTO staging_quota VALUES (
+            'manifest',
+            'a',
+            'endpoint',
+            'unix:3:30',
+            'unix:3',
+            9223372036854775807
+        );
+        INSERT INTO staging_quota VALUES (
+            'manifest',
+            'b',
+            'endpoint',
+            'unix:4:40',
+            'unix:4',
+            9223372036854775807
+        );"
+    ).unwrap();
     assert!(matches!(
         state.start_gateway_initialization_with_growth("one", 1, 1, &binding, u64::MAX, u64::MAX),
         Err(StateError::QuotaExceeded)
