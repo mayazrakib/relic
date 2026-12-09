@@ -172,7 +172,10 @@ async fn execute(arguments: Arguments) -> Result<
                 "get_job",
                 json!({"job_id":job_id})
             ),
-            JobOperation::List { cursor, page_size } => {
+            JobOperation::List {
+                cursor,
+                page_size
+            } => {
                 let mut params = json!({"page_size":page_size});
 
                 if let Some(cursor) = cursor {
