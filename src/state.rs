@@ -4829,9 +4829,7 @@ fn get_staging_totals(
     ),
     StateError
 > {
-    let mut statement = connection.prepare(
-        "SELECT max_bytes FROM staging_quota WHERE (?1 IS NULL OR volume_identity = ?1)"
-    )?;
+    let mut statement = connection.prepare("SELECT max_bytes FROM staging_quota WHERE (?1 IS NULL OR volume_identity = ?1)")?;
 
     let rows = statement.query_map(
         [volume],

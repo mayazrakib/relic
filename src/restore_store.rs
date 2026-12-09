@@ -641,9 +641,7 @@ mod unix {
                     .ok_or(RestoreStoreError::CAPACITY)?;
                 total.bytes = total
                     .bytes
-                    .checked_add(
-                        u64::try_from(stat.st_size).map_err(|_| RestoreStoreError::CHANGED)?
-                    )
+                    .checked_add(u64::try_from(stat.st_size).map_err(|_| RestoreStoreError::CHANGED)?)
                     .ok_or(RestoreStoreError::CAPACITY)?;
 
                 if total.bytes > limits.max_payload_bytes {

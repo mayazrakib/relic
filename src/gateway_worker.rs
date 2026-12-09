@@ -1617,9 +1617,7 @@ mod linux {
                     return Err(Error::STATE);
                 }
 
-                crate::worker_runtime::verify_current_worker_identity(
-                    layout.containment.as_ref().ok_or(Error::STATE)?
-                )
+                crate::worker_runtime::verify_current_worker_identity(layout.containment.as_ref().ok_or(Error::STATE)?)
                 .map_err(|_| Error::ENVELOPE)?;
             } else if !matches!(
                 layout.effect_state.as_str(),
@@ -1682,9 +1680,7 @@ mod linux {
                 }
 
                 if request.operation == Operation::COPY {
-                    crate::worker_runtime::verify_current_worker_identity(
-                        execution.worker_identity.as_ref().ok_or(Error::STATE)?
-                    )
+                    crate::worker_runtime::verify_current_worker_identity(execution.worker_identity.as_ref().ok_or(Error::STATE)?)
                     .map_err(|_| Error::ENVELOPE)?;
                 } else {
                     crate::worker_runtime::verify_current_worker_identity(

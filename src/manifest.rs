@@ -434,9 +434,7 @@ pub fn verify_file_content<R: Read>(
     ManifestError
 > {
     if entry.kind != "file" {
-        return Err(ManifestError::INVALID(
-            "content verification requires a file"
-        ));
+        return Err(ManifestError::INVALID("content verification requires a file"));
     }
 
     let expected = parse_count(

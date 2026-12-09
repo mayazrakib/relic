@@ -630,9 +630,7 @@ impl LocalGatewayStore {
                 )
             };
 
-            let body = Zeroizing::new(
-                serde_json::to_vec(&request).map_err(|_| GatewayStoreError::INVALID)?
-            );
+            let body = Zeroizing::new(serde_json::to_vec(&request).map_err(|_| GatewayStoreError::INVALID)?);
 
             if body.len() > 65536 {
                 return Err(GatewayStoreError::INVALID);

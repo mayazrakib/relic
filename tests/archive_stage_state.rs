@@ -307,9 +307,7 @@ fn migrates_existing_schema_five_to_current() {
     drop(store);
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     connection
-        .execute_batch(
-            "DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; DROP TABLE gateway_layouts; DROP TABLE gateway_executions; DROP TABLE gateway_admissions; DROP TABLE gateway_resources; DROP TABLE staging_quota; DROP TABLE staging_quota_metadata; DROP TABLE native_runs; DROP TABLE archive_files; DROP TABLE archive_stages; PRAGMA user_version = 5;"
-        )
+        .execute_batch("DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; DROP TABLE gateway_layouts; DROP TABLE gateway_executions; DROP TABLE gateway_admissions; DROP TABLE gateway_resources; DROP TABLE staging_quota; DROP TABLE staging_quota_metadata; DROP TABLE native_runs; DROP TABLE archive_files; DROP TABLE archive_stages; PRAGMA user_version = 5;")
         .unwrap();
     drop(connection);
     let store = StateStore::open(&path).unwrap();

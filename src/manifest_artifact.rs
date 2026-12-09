@@ -234,9 +234,7 @@ pub fn seal_manifest<W: Write>(
             guard,
             |entry| {
             writer.add_entry(entry).map_err(|_| {
-                crate::manifest_spool::SpoolError::MANIFEST(
-                    crate::manifest::ManifestError::INVALID("artifact write failed")
-                )
+                crate::manifest_spool::SpoolError::MANIFEST(crate::manifest::ManifestError::INVALID("artifact write failed"))
             })
         }
         )

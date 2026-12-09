@@ -537,9 +537,7 @@ pub fn validate_job(document: &Value) -> Result<
         .zip(document["retry"]["max_seconds"].as_u64())
         .is_some_and(|(initial, max)| initial > max)
     {
-        return Err(ConfigError(
-            "retry initial delay exceeds maximum".to_owned()
-        ));
+        return Err(ConfigError("retry initial delay exceeds maximum".to_owned()));
     }
 
     if document["schedule"]["kind"] == "calendar" {
@@ -549,9 +547,7 @@ pub fn validate_job(document: &Value) -> Result<
     } else if document["schedule"].get("cron").is_some()
         || document["schedule"].get("timezone").is_some()
     {
-        return Err(ConfigError(
-            "calendar fields require a calendar schedule".to_owned()
-        ));
+        return Err(ConfigError("calendar fields require a calendar schedule".to_owned()));
     }
 
     let objectives = &document["recovery_objectives"];
@@ -587,9 +583,7 @@ pub fn validate_job(document: &Value) -> Result<
                 .get("protection_level")
                 .is_some()
         {
-            return Err(ConfigError(
-                "destination weakens protection level".to_owned()
-            ));
+            return Err(ConfigError("destination weakens protection level".to_owned()));
         }
     }
 
@@ -599,9 +593,7 @@ pub fn validate_job(document: &Value) -> Result<
                 || source.get("snapshot_selector").is_some()
                 || source.get("repository_id").is_some()
             {
-                return Err(ConfigError(
-                    "snapshot selection requires replication".to_owned()
-                ));
+                return Err(ConfigError("snapshot selection requires replication".to_owned()));
             }
         }
     }
@@ -624,18 +616,14 @@ pub fn validate_job(document: &Value) -> Result<
                 .as_array()
                 .is_some_and(|items| !items.is_empty())
         {
-            return Err(ConfigError(
-                "invalid replication source selection".to_owned()
-            ));
+            return Err(ConfigError("invalid replication source selection".to_owned()));
         }
 
         for destination in document["destinations"].as_array().unwrap() {
             if destination.get("repository_id").is_none()
                 || destination["repository_id"] == source["repository_id"]
             {
-                return Err(ConfigError(
-                    "replication destination repository must differ from source".to_owned()
-                ));
+                return Err(ConfigError("replication destination repository must differ from source".to_owned()));
             }
         }
 
@@ -643,9 +631,7 @@ pub fn validate_job(document: &Value) -> Result<
             .get("publication")
             .is_some_and(|level| level != "data_verified")
         {
-            return Err(ConfigError(
-                "replication requires data verification".to_owned()
-            ));
+            return Err(ConfigError("replication requires data verification".to_owned()));
         }
     }
 
