@@ -1432,7 +1432,13 @@ impl StateStore {
             }
         } else {
             let does_capture_exist: bool = transaction.query_row(
-                "SELECT EXISTS(SELECT 1 FROM captures WHERE capture_id = ?1)",
+                "
+                    SELECT EXISTS(
+                        SELECT 1
+                        FROM captures
+                        WHERE capture_id = ?1
+                    )
+                ",
                 [&binding.capture_id],
                 |row| row.get(0)
             )?;
@@ -1811,7 +1817,13 @@ impl StateStore {
             }
         } else {
             let does_capture_exist: bool = transaction.query_row(
-                "SELECT EXISTS(SELECT 1 FROM captures WHERE capture_id = ?1)",
+                "
+                    SELECT EXISTS(
+                        SELECT 1
+                        FROM captures
+                        WHERE capture_id = ?1
+                    )
+                ",
                 [&binding.capture_id],
                 |row| row.get(0)
             )?;
@@ -2187,7 +2199,13 @@ impl StateStore {
             }
         } else {
             let is_reserved: bool = transaction.query_row(
-                "SELECT EXISTS(SELECT 1 FROM restore_intents WHERE (target_endpoint_id = ?1 OR target_identity = ?2) AND relative_name = ?3 AND effect_state IN ('prepared', 'staging', 'verified', 'published'))",
+                "
+                    SELECT EXISTS(
+                        SELECT 1
+                        FROM restore_intents
+                        WHERE (target_endpoint_id = ?1 OR target_identity = ?2) AND relative_name = ?3 AND effect_state IN ('prepared', 'staging', 'verified', 'published')
+                    )
+                ",
                 params![
                     binding.target_endpoint_id,
                     binding.target_identity,
@@ -3256,7 +3274,13 @@ impl StateStore {
             }
         } else {
             let is_reserved: bool = transaction.query_row(
-                "SELECT EXISTS(SELECT 1 FROM native_runs WHERE (storage_endpoint_id = ?1 OR storage_identity = ?2) AND relative_name = ?3 AND effect_state != 'abandoned')",
+                "
+                    SELECT EXISTS(
+                        SELECT 1
+                        FROM native_runs
+                        WHERE (storage_endpoint_id = ?1 OR storage_identity = ?2) AND relative_name = ?3 AND effect_state != 'abandoned'
+                    )
+                ",
                 params![
                     binding.storage_endpoint_id,
                     binding.storage_identity,
@@ -3934,7 +3958,13 @@ impl StateStore {
 
         self.connection
             .query_row(
-                "SELECT EXISTS(SELECT 1 FROM staging_quota WHERE storage_identity = ?1)",
+                "
+                    SELECT EXISTS(
+                        SELECT 1
+                        FROM staging_quota
+                        WHERE storage_identity = ?1
+                    )
+                ",
                 [identity],
                 |row| row.get(0)
             )
@@ -4502,7 +4532,13 @@ impl StateStore {
         }
 
         let is_gateway_bound: bool = self.connection.query_row(
-            "SELECT EXISTS(SELECT 1 FROM gateway_admissions WHERE commit_key = ?1)",
+            "
+                SELECT EXISTS(
+                    SELECT 1
+                    FROM gateway_admissions
+                    WHERE commit_key = ?1
+                )
+            ",
             [serde_jcs::to_string(key)?],
             |row| row.get(0)
         )?;
@@ -4547,7 +4583,13 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         let is_gateway_bound: bool = transaction.query_row(
-            "SELECT EXISTS(SELECT 1 FROM gateway_admissions WHERE commit_key = ?1)",
+            "
+                SELECT EXISTS(
+                    SELECT 1
+                    FROM gateway_admissions
+                    WHERE commit_key = ?1
+                )
+            ",
             [&key],
             |row| row.get(0)
         )?;

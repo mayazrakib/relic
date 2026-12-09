@@ -530,7 +530,13 @@ impl StateStore {
         }
 
         let is_unresolved: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",
+            "
+                SELECT EXISTS(
+                    SELECT 1
+                    FROM gateway_executions
+                    WHERE resource_id=?1 AND effect_state IN ('active', 'unknown', 'published_unverified')
+                )
+            ",
             [id],
             |row| row.get(0)
         )?;
@@ -692,7 +698,13 @@ impl StateStore {
         }
 
         let is_occupied: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",
+            "
+                SELECT EXISTS(
+                    SELECT 1
+                    FROM gateway_executions
+                    WHERE resource_id=?1 AND effect_state IN ('active', 'unknown', 'published_unverified')
+                )
+            ",
             [&binding.resource_id],
             |row| row.get(0)
         )?;
@@ -905,7 +917,13 @@ impl StateStore {
         }
 
         let is_occupied: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM gateway_executions WHERE resource_id=?1 AND effect_state IN ('active','unknown','published_unverified'))",
+            "
+                SELECT EXISTS(
+                    SELECT 1
+                    FROM gateway_executions
+                    WHERE resource_id=?1 AND effect_state IN ('active', 'unknown', 'published_unverified')
+                )
+            ",
             [&item.binding.resource_id],
             |row| row.get(0)
         )?;
