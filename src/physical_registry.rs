@@ -927,7 +927,7 @@ pub fn check_registered_access(
     }
     let mut after = String::new();
     let mut count = 0u64;
-    let mut found = false;
+    let mut has_found = false;
     loop {
         let page = read_page(
             &snapshot,
@@ -970,7 +970,7 @@ pub fn check_registered_access(
             {
                 return Err(PhysicalRegistryError::DRIFT);
             }
-            found = true;
+            has_found = true;
         }
         after = page
             .last()
@@ -978,7 +978,7 @@ pub fn check_registered_access(
             .root_id
             .clone();
     }
-    if !found {
+    if !has_found {
         return Err(PhysicalRegistryError::CONFLICT);
     }
     if get_physical_scope_observation(endpoint).map_err(|_| PhysicalRegistryError::DRIFT)? != fresh

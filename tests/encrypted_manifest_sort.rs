@@ -340,11 +340,11 @@ fn merge_quota_and_failed_append_cannot_seal_a_prefix() {
         &StageGuard::default()
     )
     .unwrap();
-    let mut failed = false;
+    let mut has_failed = false;
     let mut peak_files = 0;
     for number in 0..40 {
         if sorter.add_entry(&get_numbered_entry(number)).is_err() {
-            failed = true;
+            has_failed = true;
             break;
         }
         verify_storage_bounds(
@@ -353,7 +353,7 @@ fn merge_quota_and_failed_append_cannot_seal_a_prefix() {
         );
         peak_files = peak_files.max(get_files(directory.path()).len());
     }
-    assert!(failed);
+    assert!(has_failed);
     assert!(peak_files >= 3);
     assert!(sorter.add_entry(&get_numbered_entry(100)).is_err());
     assert!(sorter.visit_sorted("capture_1", |_| Ok(())).is_err());

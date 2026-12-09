@@ -358,7 +358,7 @@ mod unix {
         let page_size = params["page_size"].as_u64().unwrap_or(100) as u32;
         let mut items = Vec::new();
         let mut last_id = after;
-        let mut more = false;
+        let mut has_more = false;
         let mut encoded_bytes = 1024usize;
 
         for _ in 0..page_size {
@@ -392,7 +392,7 @@ mod unix {
                         "Job detail exceeds frame capacity."
                     );
                 }
-                more = true;
+                has_more = true;
                 break;
             }
             encoded_bytes += length;
@@ -400,8 +400,8 @@ mod unix {
             items.push(item);
         }
 
-        if !more && items.len() == page_size as usize {
-            more = match store.list_jobs(
+        if !has_more && items.len() == page_size as usize {
+            has_more = match store.list_jobs(
                 &last_id,
                 1
             ) {
@@ -416,7 +416,7 @@ mod unix {
                 }
             };
         }
-        let next_cursor = if more {
+        let next_cursor = if has_more {
             if cursors.len() >= MAX_CURSORS {
                 return error(
                     id.clone(),
