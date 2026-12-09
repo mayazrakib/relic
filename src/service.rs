@@ -130,7 +130,11 @@ mod unix {
             return Err(invalid("invalid session hello"));
         }
         let daemon_nonce = get_nonce();
-        let challenge = json!({"protocol": 1, "client_nonce": hello["client_nonce"], "daemon_nonce": daemon_nonce});
+        let challenge = json!({
+            "protocol": 1,
+            "client_nonce": hello["client_nonce"],
+            "daemon_nonce": daemon_nonce
+        });
         write_frame(
             stream,
             &challenge
@@ -141,7 +145,10 @@ mod unix {
         }
         write_frame(
             stream,
-            &json!({"protocol": 1, "accepted": true})
+            &json!({
+                "protocol": 1,
+                "accepted": true
+            })
         ).await
     }
 
@@ -158,7 +165,10 @@ mod unix {
         let client_nonce = get_nonce();
         write_frame(
             stream,
-            &json!({"protocol": 1, "client_nonce": client_nonce})
+            &json!({
+                "protocol": 1,
+                "client_nonce": client_nonce
+            })
         )
         .await?;
         let challenge = read_frame(stream).await?;
@@ -173,7 +183,10 @@ mod unix {
             stream,
             &challenge
         ).await?;
-        if read_frame(stream).await? != json!({"protocol": 1, "accepted": true}) {
+        if read_frame(stream).await? != json!({
+            "protocol": 1,
+            "accepted": true
+        }) {
             return Err(invalid("session rejected"));
         }
         Ok(())
@@ -186,9 +199,18 @@ mod unix {
         message: &str
     ) -> Value {
         let mut result =
-            json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32001, "message": message}});
+            json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "error": {"code": -32001, "message": message}
+            });
         if let Some(correlation) = correlation {
-            result["error"]["data"] = json!({"code": code, "retryable": false, "phase": "validation", "correlation_id": correlation});
+            result["error"]["data"] = json!({
+                "code": code,
+                "retryable": false,
+                "phase": "validation",
+                "correlation_id": correlation
+            });
         }
         result
     }
@@ -197,7 +219,11 @@ mod unix {
         id: Value,
         result: Value
     ) -> Value {
-        json!({"jsonrpc": "2.0", "id": id, "result": result})
+        json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "result": result
+        })
     }
 
     fn dispatch(
@@ -205,7 +231,11 @@ mod unix {
         request: Value
     ) -> Value {
         if contracts::validate_request(&request).is_err() {
-            return json!({"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Invalid request."}});
+            return json!({
+                "jsonrpc": "2.0",
+                "id": null,
+                "error": {"code":-32600,"message":"Invalid request."}
+            });
         }
         let id = request["id"].clone();
         let params = &request["params"];
@@ -220,7 +250,14 @@ mod unix {
         if method == "get_status" {
             return success(
                 id,
-                json!({"schema_version": 1, "node_id": context.node_id, "ready": false, "quorum": "not_applicable", "correlation_id": correlation, "protection": {"state": "unconfigured", "unknown_count": "0", "breached_count": "0", "at_risk_count": "0", "unprotected_count": "0"}})
+                json!({
+                    "schema_version": 1,
+                    "node_id": context.node_id,
+                    "ready": false,
+                    "quorum": "not_applicable",
+                    "correlation_id": correlation,
+                    "protection": {"state": "unconfigured", "unknown_count": "0", "breached_count": "0", "at_risk_count": "0", "unprotected_count": "0"}
+                })
             );
         }
         if method == "validate_job" {
@@ -233,7 +270,12 @@ mod unix {
 
             return success(
                 id,
-                json!({"schema_version": 1, "valid": is_valid, "errors": errors, "correlation_id": correlation})
+                json!({
+                    "schema_version": 1,
+                    "valid": is_valid,
+                    "errors": errors,
+                    "correlation_id": correlation
+                })
             );
         }
         if !["create_job", "update_job", "get_job", "list_jobs"].contains(&method) {
@@ -283,7 +325,12 @@ mod unix {
                 match result {
                     Ok(record) => success(
                         id,
-                        json!({"schema_version": 1, "job_id": record.job_id, "revision": record.revision, "correlation_id": correlation})
+                        json!({
+                            "schema_version": 1,
+                            "job_id": record.job_id,
+                            "revision": record.revision,
+                            "correlation_id": correlation
+                        })
                     ),
                     Err(StateError::RevisionConflict) => {
                         failure(
@@ -306,7 +353,11 @@ mod unix {
             "get_job" => match store.get_job(params["job_id"].as_str().unwrap()) {
                 Ok(Some(record)) => success(
                     id,
-                    json!({"schema_version": 1, "job": record.definition, "correlation_id": correlation})
+                    json!({
+                        "schema_version": 1,
+                        "job": record.definition,
+                        "correlation_id": correlation
+                    })
                 ),
                 Ok(None) => failure(
                     "NOT_FOUND",
@@ -379,7 +430,11 @@ mod unix {
             let Some(job) = jobs.pop() else {
                 break;
             };
-            let item = json!({"kind": "job", "id": job.job_id, "name": job.definition["name"]});
+            let item = json!({
+                "kind": "job",
+                "id": job.job_id,
+                "name": job.definition["name"]
+            });
             let length = serde_json::to_vec(&item)
                 .map(|value| value.len() + 1)
                 .unwrap_or(MAX_FRAME);
@@ -440,7 +495,12 @@ mod unix {
         };
         success(
             id.clone(),
-            json!({"schema_version": 1, "items": items, "next_cursor": next_cursor, "correlation_id": correlation})
+            json!({
+                "schema_version": 1,
+                "items": items,
+                "next_cursor": next_cursor,
+                "correlation_id": correlation
+            })
         )
     }
 

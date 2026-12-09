@@ -1391,8 +1391,21 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
             "relic/effective-policy/v1",
             &policy
         ).unwrap();
-        let key = json!({"authority_id":capture.authority_id,"job_id":capture.job_id,"occurrence_id":capture.occurrence_id,"destination_id":destination});
-        let publication = state.bind_publication(&json!({"commit_key":key,"capture_id":capture.capture_id,"consistency":capture.consistency,"destination_config_revision":"1","manifest_digest":expected.digest,"policy_digest":digest,"source_view_id":capture.source_view_id})).unwrap();
+        let key = json!({
+            "authority_id": capture.authority_id,
+            "job_id": capture.job_id,
+            "occurrence_id": capture.occurrence_id,
+            "destination_id": destination
+        });
+        let publication = state.bind_publication(&json!({
+            "commit_key": key,
+            "capture_id": capture.capture_id,
+            "consistency": capture.consistency,
+            "destination_config_revision": "1",
+            "manifest_digest": expected.digest,
+            "policy_digest": digest,
+            "source_view_id": capture.source_view_id
+        })).unwrap();
         GatewayAdmissionBinding {
             resource_id: "gateway_resource".into(),
             admission_id: admission_id.into(),

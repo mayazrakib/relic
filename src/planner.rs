@@ -442,7 +442,11 @@ pub fn plan_job(
             }
             snapshots.push((SourceId(id.to_owned()), snapshot.clone()));
         }
-        source_bindings.push(json!({"source_id": id, "endpoint_identity": selected.endpoint.identity.0, "endpoint_revision": selected.endpoint.observed_revision.to_string()}));
+        source_bindings.push(json!({
+            "source_id": id,
+            "endpoint_identity": selected.endpoint.identity.0,
+            "endpoint_revision": selected.endpoint.observed_revision.to_string()
+        }));
     }
     source_bindings
         .sort_by(|left, right| left["source_id"].as_str().cmp(&right["source_id"].as_str()));
@@ -496,7 +500,11 @@ pub fn plan_job(
         }) {
             return Err(PlanError::OVERLAP);
         }
-        let mut binding_destination = json!({"destination_id": id, "endpoint": destination["endpoint"], "endpoint_revision": selected.endpoint.observed_revision.to_string()});
+        let mut binding_destination = json!({
+            "destination_id": id,
+            "endpoint": destination["endpoint"],
+            "endpoint_revision": selected.endpoint.observed_revision.to_string()
+        });
         if method == "archive" || method == "replicate" {
             let repository = destination["repository_id"]
                 .as_str()
@@ -505,7 +513,14 @@ pub fn plan_job(
         } else if destination.get("repository_id").is_some() {
             return Err(PlanError::INVALID_INPUT);
         }
-        let binding = json!({"job": job, "destination": binding_destination, "source_bindings": source_bindings, "secret_refs": secrets, "security_policy_revision": evidence.security_policy_revision.to_string(), "verification": publication});
+        let binding = json!({
+            "job": job,
+            "destination": binding_destination,
+            "source_bindings": source_bindings,
+            "secret_refs": secrets,
+            "security_policy_revision": evidence.security_policy_revision.to_string(),
+            "verification": publication
+        });
         let digest = hash_domain(
             "relic/effective-policy/v1",
             &binding

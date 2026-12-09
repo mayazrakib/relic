@@ -71,7 +71,12 @@ fn make_request(
     let request_id = uuid::Uuid::now_v7().to_string();
     params["correlation_id"] = json!(request_id);
 
-    json!({"jsonrpc":"2.0","id":request_id,"method":method,"params":params})
+    json!({
+        "jsonrpc": "2.0",
+        "id": request_id,
+        "method": method,
+        "params": params
+    })
 }
 
 async fn execute(arguments: Arguments) -> Result<
@@ -85,7 +90,13 @@ async fn execute(arguments: Arguments) -> Result<
         let definition = relic::config::load_job(path).map_err(|_| ("INVALID_INPUT", 2))?;
 
         return Ok(
-            json!({"schema_version":1,"valid":true,"job_id":definition["job_id"],"enabled":definition["enabled"],"execution_preflight_complete":false})
+            json!({
+                "schema_version": 1,
+                "valid": true,
+                "job_id": definition["job_id"],
+                "enabled": definition["enabled"],
+                "execution_preflight_complete": false
+            })
         );
     }
 
@@ -103,7 +114,12 @@ async fn execute(arguments: Arguments) -> Result<
 
             if !database.exists() {
                 return Ok(
-                    json!({"schema_version":1,"state_exists":false,"daemon_ready":false,"native_platform":std::env::consts::OS})
+                    json!({
+                        "schema_version": 1,
+                        "state_exists": false,
+                        "daemon_ready": false,
+                        "native_platform": std::env::consts::OS
+                    })
                 );
             }
 
@@ -114,7 +130,14 @@ async fn execute(arguments: Arguments) -> Result<
                 .map_err(|_| ("STATE_UNAVAILABLE", 4))?;
 
             return Ok(
-                json!({"schema_version":1,"state_exists":true,"database_integrity":integrity,"archive_execution_available":false,"cluster_available":false,"native_platform":std::env::consts::OS})
+                json!({
+                    "schema_version": 1,
+                    "state_exists": true,
+                    "database_integrity": integrity,
+                    "archive_execution_available": false,
+                    "cluster_available": false,
+                    "native_platform": std::env::consts::OS
+                })
             );
         }
         Operation::Job { command } => match command {
@@ -145,12 +168,18 @@ async fn execute(arguments: Arguments) -> Result<
                 if let Some(expected_revision) = expected_revision {
                     make_request(
                         "update_job",
-                        json!({"expected_revision":expected_revision,"job":job})
+                        json!({
+                            "expected_revision": expected_revision,
+                            "job": job
+                        })
                     )
                 } else {
                     make_request(
                         "create_job",
-                        json!({"job":job,"idempotency_key":idempotency_key.unwrap_or_else(|| uuid::Uuid::now_v7().to_string())})
+                        json!({
+                            "job": job,
+                            "idempotency_key": idempotency_key.unwrap_or_else(|| uuid::Uuid::now_v7().to_string())
+                        })
                     )
                 }
             }

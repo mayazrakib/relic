@@ -44,7 +44,10 @@ fn rejects_duplicate_ids_resource_overflow_and_weakened_objectives() {
     assert!(validate_job(&invalid).is_err());
     invalid = job;
     invalid["recovery_objectives"] =
-        json!({"rpo_seconds": 30, "protection_level": "data_verified"});
+        json!({
+            "rpo_seconds": 30,
+            "protection_level": "data_verified"
+        });
     invalid["destinations"][0]["recovery_objectives"] = json!({"rpo_seconds": 31});
     assert!(validate_job(&invalid).is_err());
     invalid["destinations"][0]["recovery_objectives"] = json!({"protection_level": "committed"});
@@ -80,7 +83,11 @@ fn validates_replication_selection_and_verification() {
 fn validates_cron_shape_and_ranges() {
     let mut job = normalize_job(&get_minimal_job()).unwrap();
     job["schedule"] =
-        json!({"kind":"calendar", "cron":"*/15 0-23 * * 0-6", "timezone":"Australia/Sydney"});
+        json!({
+            "kind": "calendar",
+            "cron": "*/15 0-23 * * 0-6",
+            "timezone": "Australia/Sydney"
+        });
     assert!(validate_job(&job).is_ok());
 
     for cron in [

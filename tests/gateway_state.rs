@@ -171,7 +171,12 @@ fn authority_and_execution_history_are_bound() {
             42
         )
         .unwrap();
-    let key = json!({"authority_id":"authority","job_id":"job","occurrence_id":"occurrence","destination_id":"destination"});
+    let key = json!({
+        "authority_id": "authority",
+        "job_id": "job",
+        "occurrence_id": "occurrence",
+        "destination_id": "destination"
+    });
     let mut policy: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
     policy["job"]["job_id"] = json!("job");
@@ -183,7 +188,15 @@ fn authority_and_execution_history_are_bound() {
         "relic/effective-policy/v1",
         &policy
     ).unwrap();
-    let publication=store.bind_publication(&json!({"commit_key":key,"capture_id":"capture","consistency":"best_effort","destination_config_revision":"1","manifest_digest":get_digest('c'),"policy_digest":policy_digest,"source_view_id":"view"})).unwrap();
+    let publication=store.bind_publication(&json!({
+        "commit_key": key,
+        "capture_id": "capture",
+        "consistency": "best_effort",
+        "destination_config_revision": "1",
+        "manifest_digest": get_digest('c'),
+        "policy_digest": policy_digest,
+        "source_view_id": "view"
+    })).unwrap();
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),
         authority_id: "authority".into(),
@@ -371,7 +384,12 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
             42
         )
         .unwrap();
-    let key = json!({"authority_id":"authority","job_id":"job","occurrence_id":"occurrence","destination_id":"destination"});
+    let key = json!({
+        "authority_id": "authority",
+        "job_id": "job",
+        "occurrence_id": "occurrence",
+        "destination_id": "destination"
+    });
     let mut policy: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
     policy["job"]["job_id"] = json!("job");
@@ -383,7 +401,15 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         "relic/effective-policy/v1",
         &policy
     ).unwrap();
-    let publication=store.bind_publication(&json!({"commit_key":key,"capture_id":"capture","consistency":"best_effort","destination_config_revision":"1","manifest_digest":get_digest('c'),"policy_digest":policy_digest,"source_view_id":"view"})).unwrap();
+    let publication=store.bind_publication(&json!({
+        "commit_key": key,
+        "capture_id": "capture",
+        "consistency": "best_effort",
+        "destination_config_revision": "1",
+        "manifest_digest": get_digest('c'),
+        "policy_digest": policy_digest,
+        "source_view_id": "view"
+    })).unwrap();
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),
         authority_id: "authority".into(),
@@ -438,7 +464,26 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
             Some("snapshot")
         )
         .unwrap();
-    let receipt = json!({"record_version":1,"commit_key":binding.commit_key,"payload_hash":binding.payload_hash,"manifest_digest":get_digest('c'),"policy_digest":policy_digest,"destination_config_revision":"1","source_view_id":"view","capture_id":"capture","consistency":"best_effort","resource_id":"resource","receiver_epoch":"1","fence_generation":"1","admission_id":"admission","repository_id":"repository_id","native_result_id":"snapshot","durability":"durable","verification":"data_verified","committed_at":"2026-01-01T00:00:00Z"});
+    let receipt = json!({
+        "record_version": 1,
+        "commit_key": binding.commit_key,
+        "payload_hash": binding.payload_hash,
+        "manifest_digest": get_digest('c'),
+        "policy_digest": policy_digest,
+        "destination_config_revision": "1",
+        "source_view_id": "view",
+        "capture_id": "capture",
+        "consistency": "best_effort",
+        "resource_id": "resource",
+        "receiver_epoch": "1",
+        "fence_generation": "1",
+        "admission_id": "admission",
+        "repository_id": "repository_id",
+        "native_result_id": "snapshot",
+        "durability": "durable",
+        "verification": "data_verified",
+        "committed_at": "2026-01-01T00:00:00Z"
+    });
     let mut weaker = receipt.clone();
     weaker["verification"] = json!("metadata_verified");
     assert!(
@@ -528,7 +573,12 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
             42
         )
         .unwrap();
-    let key = json!({"authority_id":"authority","job_id":"job","occurrence_id":"occurrence","destination_id":"destination"});
+    let key = json!({
+        "authority_id": "authority",
+        "job_id": "job",
+        "occurrence_id": "occurrence",
+        "destination_id": "destination"
+    });
     let mut policy: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
     policy["job"]["job_id"] = json!("job");
@@ -540,7 +590,15 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
         "relic/effective-policy/v1",
         &policy
     ).unwrap();
-    let publication=store.bind_publication(&json!({"commit_key":key,"capture_id":"capture","consistency":"best_effort","destination_config_revision":"1","manifest_digest":get_digest('c'),"policy_digest":policy_digest,"source_view_id":"view"})).unwrap();
+    let publication=store.bind_publication(&json!({
+        "commit_key": key,
+        "capture_id": "capture",
+        "consistency": "best_effort",
+        "destination_config_revision": "1",
+        "manifest_digest": get_digest('c'),
+        "policy_digest": policy_digest,
+        "source_view_id": "view"
+    })).unwrap();
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),
         authority_id: "authority".into(),
@@ -657,7 +715,12 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
             42
         )
         .unwrap();
-    let key = json!({"authority_id":"authority","job_id":"job","occurrence_id":"occurrence","destination_id":"destination"});
+    let key = json!({
+        "authority_id": "authority",
+        "job_id": "job",
+        "occurrence_id": "occurrence",
+        "destination_id": "destination"
+    });
     let mut policy: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
     policy["job"]["job_id"] = json!("job");
@@ -670,7 +733,15 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
         "relic/effective-policy/v1",
         &policy
     ).unwrap();
-    let publication=store.bind_publication(&json!({"commit_key":key,"capture_id":"capture","consistency":"best_effort","destination_config_revision":"1","manifest_digest":get_digest('c'),"policy_digest":policy_digest,"source_view_id":"view"})).unwrap();
+    let publication=store.bind_publication(&json!({
+        "commit_key": key,
+        "capture_id": "capture",
+        "consistency": "best_effort",
+        "destination_config_revision": "1",
+        "manifest_digest": get_digest('c'),
+        "policy_digest": policy_digest,
+        "source_view_id": "view"
+    })).unwrap();
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),
         authority_id: "authority".into(),

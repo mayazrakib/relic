@@ -19,8 +19,20 @@ fn verifies_calendar_manifest_and_publication_vectors() {
         occurrence.0,
         "sha256:5337a0333ec206790cf847d8f0a94f5e29b758698a0d68facf67c7be0e3b7152"
     );
-    let header = json!({"schema_version":1,"capture_id":"capture_1","entry_count":"1"});
-    let entry = json!({"source_id":"documents","path_encoding":"unix_bytes","path":["YS50eHQ"],"kind":"file","size_bytes":"0","content_digest":"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","metadata":[]});
+    let header = json!({
+        "schema_version": 1,
+        "capture_id": "capture_1",
+        "entry_count": "1"
+    });
+    let entry = json!({
+        "source_id": "documents",
+        "path_encoding": "unix_bytes",
+        "path": ["YS50eHQ"],
+        "kind": "file",
+        "size_bytes": "0",
+        "content_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "metadata": []
+    });
     let mut manifest = FramedDigest::new(
         "relic/logical-manifest/v1",
         &header,

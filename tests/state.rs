@@ -58,7 +58,10 @@ fn persists_revisioned_jobs_and_rejects_stale_updates() {
     assert!(store.check_integrity().unwrap());
     store
         .put_job(
-            &json!({"job_id":"documents","revision":1}),
+            &json!({
+                "job_id": "documents",
+                "revision": 1
+            }),
             None
         )
         .unwrap();
@@ -68,7 +71,10 @@ fn persists_revisioned_jobs_and_rejects_stale_updates() {
     ));
     store
         .put_job(
-            &json!({"job_id":"documents","revision":2}),
+            &json!({
+                "job_id": "documents",
+                "revision": 2
+            }),
             Some(1)
         )
         .unwrap();
@@ -223,7 +229,10 @@ fn persists_one_receipt_and_never_overwrites_it_on_retry() {
 fn job_request_key_is_durable_and_rejects_reuse() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
-    let definition = json!({"job_id":"documents","revision":1});
+    let definition = json!({
+        "job_id": "documents",
+        "revision": 1
+    });
     let mut store = StateStore::open(&path).unwrap();
     store
         .put_job_idempotent(

@@ -340,7 +340,10 @@ pub fn normalize_job(document: &Value) -> Result<
     expand_object(
         object,
         "retention",
-        json!({"enabled": false, "protect_last": true})
+        json!({
+            "enabled": false,
+            "protect_last": true
+        })
     );
     let publication = if object["method"] == "replicate" {
         "data_verified"
@@ -350,12 +353,20 @@ pub fn normalize_job(document: &Value) -> Result<
     expand_object(
         object,
         "verification",
-        json!({"publication": publication, "restore": "data_verified"})
+        json!({
+            "publication": publication,
+            "restore": "data_verified"
+        })
     );
     expand_object(
         object,
         "retry",
-        json!({"initial_seconds": 5, "max_seconds": 900, "max_attempts": 8, "max_age_seconds": 86400})
+        json!({
+            "initial_seconds": 5,
+            "max_seconds": 900,
+            "max_attempts": 8,
+            "max_age_seconds": 86400
+        })
     );
 
     if let Some(sources) = object.get_mut("sources").and_then(Value::as_array_mut) {
