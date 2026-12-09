@@ -41,7 +41,14 @@ fn create_script(
 fn rejects_invalid_limits_and_prelaunch_cancellation() {
     let guard = StageGuard::default();
     assert!(matches!(
-        execute_worker(Path::new("relative"), b"", &[], &[], get_limits(), &guard),
+        execute_worker(
+            Path::new("relative"),
+            b"",
+            &[],
+            &[],
+            get_limits(),
+            &guard
+        ),
         Err(WorkerError::INVALID)
     ));
     assert!(matches!(
@@ -128,7 +135,10 @@ fn kills_descendants_holding_pipes_without_waiting_for_eof() {
     );
 
     assert!(
-        matches!(result, Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason==WorkerStopReason::PROCESS_FAILURE)
+        matches!(
+            result,
+            Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason == WorkerStopReason::PROCESS_FAILURE
+        )
     );
     assert!(started.elapsed() < Duration::from_secs(4));
 }
@@ -144,7 +154,17 @@ fn bounds_output_and_never_blocks_writing_to_an_unread_pipe() {
     );
 
     assert!(
-        matches!(execute_worker(&script, b"", &[], &[], get_limits(), &StageGuard::default()), Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason==WorkerStopReason::OUTPUT_LIMIT)
+        matches!(
+            execute_worker(
+                &script,
+                b"",
+                &[],
+                &[],
+                get_limits(),
+                &StageGuard::default()
+            ),
+            Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason == WorkerStopReason::OUTPUT_LIMIT
+        )
     );
 
     let script = create_script(
@@ -154,7 +174,20 @@ fn bounds_output_and_never_blocks_writing_to_an_unread_pipe() {
 
     let started = Instant::now();
     assert!(
-        matches!(execute_worker(&script, &vec![0; 64*1024+4], &[], &[], WorkerLimits { max_runtime: Duration::from_millis(200), ..get_limits() }, &StageGuard::default()), Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason==WorkerStopReason::DEADLINE)
+        matches!(
+            execute_worker(
+                &script,
+                &vec![0; 64 * 1024 + 4],
+                &[],
+                &[],
+                WorkerLimits {
+                    max_runtime: Duration::from_millis(200),
+                    ..get_limits()
+                },
+                &StageGuard::default()
+            ),
+            Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason == WorkerStopReason::DEADLINE
+        )
     );
     assert!(started.elapsed() < Duration::from_secs(3));
 }
@@ -186,7 +219,10 @@ fn enforces_physical_memory_and_parent_driven_cancellation() {
     );
 
     assert!(
-        matches!(result, Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason==WorkerStopReason::MEMORY_LIMIT && stop.memory_limit_events>0),
+        matches!(
+            result,
+            Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason == WorkerStopReason::MEMORY_LIMIT && stop.memory_limit_events > 0
+        ),
         "{}",
         match &result {
             Err(error) => format!("{error:?}"),
@@ -209,7 +245,17 @@ fn enforces_physical_memory_and_parent_driven_cancellation() {
 
     let started = Instant::now();
     assert!(
-        matches!(execute_worker(&script, b"", &[], &[], get_limits(), &guard), Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason==WorkerStopReason::CANCELED)
+        matches!(
+            execute_worker(
+                &script,
+                b"",
+                &[],
+                &[],
+                get_limits(),
+                &guard
+            ),
+            Err(WorkerError::OUTCOME_UNKNOWN(ref stop)) if stop.reason == WorkerStopReason::CANCELED
+        )
     );
     canceler.join().unwrap();
     assert!(started.elapsed() < Duration::from_secs(3));
