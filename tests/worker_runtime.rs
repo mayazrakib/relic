@@ -80,7 +80,7 @@ fn contains_child_below_the_verified_parent_and_closes_secret_input() {
 
     let script = create_script(
         directory.path(),
-        "from pathlib import Path\nimport sys\nmember=next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))\nroot=Path('/sys/fs/cgroup')/member.lstrip('/')\nassert root.name.startswith('worker_')\nassert (root/'memory.max').read_text().strip()=='33554432'\nassert (root/'memory.swap.max').read_text().strip()=='0'\nassert (root.parent/'memory.max').read_text().strip()=='1073741824'\nassert (root.parent/'memory.high').read_text().strip()=='805306368'\nassert sys.stdin.buffer.read()==b'bounded private input'\nimport resource\nassert resource.getrlimit(resource.RLIMIT_CORE)==(0,0)\nassert (root/'cpu.max').read_text().strip()=='100000 100000'\nstatus=Path('/proc/self/status').read_text()\nassert 'NoNewPrivs:\t1' in status\nassert all(int(line.split()[1],16)==0 for line in status.splitlines() if line.startswith(('CapEff:','CapPrm:','CapAmb:')))\nsys.stdout.buffer.write(b'verified')"
+        "from pathlib import Path\nimport sys\n\nmember = next(line[3:] for line in Path(\"/proc/self/cgroup\").read_text().splitlines() if line.startswith(\"0::\"))\nroot = Path(\"/sys/fs/cgroup\") / member.lstrip(\"/\")\nassert root.name.startswith(\"worker_\")\nassert (root / \"memory.max\").read_text().strip() == \"33554432\"\nassert (root / \"memory.swap.max\").read_text().strip() == \"0\"\nassert (root.parent / \"memory.max\").read_text().strip() == \"1073741824\"\nassert (root.parent / \"memory.high\").read_text().strip() == \"805306368\"\nassert sys.stdin.buffer.read() == b\"bounded private input\"\nimport resource\n\nassert resource.getrlimit(resource.RLIMIT_CORE) == (0, 0)\nassert (root / \"cpu.max\").read_text().strip() == \"100000 100000\"\nstatus = Path(\"/proc/self/status\").read_text()\nassert \"NoNewPrivs:\t1\" in status\nassert all(int(line.split()[1], 16) == 0 for line in status.splitlines() if line.startswith((\"CapEff:\", \"CapPrm:\", \"CapAmb:\")))\nsys.stdout.buffer.write(b\"verified\")"
     );
 
     let output = execute_worker(
@@ -113,7 +113,7 @@ fn kills_descendants_holding_pipes_without_waiting_for_eof() {
 
     let script = create_script(
         directory.path(),
-        "import os,time\nif os.fork()==0:\n    time.sleep(30)\nelse:\n    os._exit(0)"
+        "import os, time\n\nif os.fork() == 0:\n    time.sleep(30)\nelse:\n    os._exit(0)"
     );
 
     let started = Instant::now();
@@ -140,7 +140,7 @@ fn bounds_output_and_never_blocks_writing_to_an_unread_pipe() {
 
     let script = create_script(
         directory.path(),
-        "import sys\nwhile True:\n    sys.stdout.buffer.write(b'x'*4096)\n    sys.stdout.buffer.flush()"
+        "import sys\n\nwhile True:\n    sys.stdout.buffer.write(b\"x\" * 4096)\n    sys.stdout.buffer.flush()"
     );
 
     assert!(
@@ -226,7 +226,7 @@ fn denies_cgroup_escape_network_namespace_and_ungranted_file_access() {
     ).unwrap();
 
     let code = format!(
-        "from pathlib import Path\nimport ctypes,os,socket\nlibc=ctypes.CDLL(None,use_errno=True)\nmember=next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))\nroot=Path('/sys/fs/cgroup')/member.lstrip('/')\nfor target,value in [(root.parent/'supervisor'/'cgroup.procs',str(os.getpid())),(root/'memory.max','max')]:\n    try:\n        target.write_text(value)\n        raise RuntimeError('cgroup escape permitted')\n    except PermissionError:\n        pass\nfor family in [socket.AF_UNIX,socket.AF_INET]:\n    try:\n        socket.socket(family,socket.SOCK_STREAM)\n        raise RuntimeError('socket permitted')\n    except PermissionError:\n        pass\nassert libc.syscall(272,0x10000000)==-1 and ctypes.get_errno()==1\ntry:\n    Path({:?}).read_bytes()\n    raise RuntimeError('ungranted read permitted')\nexcept PermissionError:\n    pass\ntry:\n    os.chmod(root/'cgroup.kill',0)\n    raise RuntimeError('cgroup metadata change permitted')\nexcept PermissionError:\n    pass\nprint('restrictions verified')",
+        "from pathlib import Path\nimport ctypes, os, socket\n\nlibc = ctypes.CDLL(None, use_errno=True)\nmember = next(line[3:] for line in Path(\"/proc/self/cgroup\").read_text().splitlines() if line.startswith(\"0::\"))\nroot = Path(\"/sys/fs/cgroup\") / member.lstrip(\"/\")\nfor target, value in [(root.parent / \"supervisor\" / \"cgroup.procs\", str(os.getpid())), (root / \"memory.max\", \"max\")]:\n    try:\n        target.write_text(value)\n        raise RuntimeError(\"cgroup escape permitted\")\n    except PermissionError:\n        pass\nfor family in [socket.AF_UNIX, socket.AF_INET]:\n    try:\n        socket.socket(family, socket.SOCK_STREAM)\n        raise RuntimeError(\"socket permitted\")\n    except PermissionError:\n        pass\nassert libc.syscall(272, 0x10000000) == -1 and ctypes.get_errno() == 1\ntry:\n    Path({:?}).read_bytes()\n    raise RuntimeError(\"ungranted read permitted\")\nexcept PermissionError:\n    pass\ntry:\n    os.chmod(root / \"cgroup.kill\", 0)\n    raise RuntimeError(\"cgroup metadata change permitted\")\nexcept PermissionError:\n    pass\nprint(\"restrictions verified\")",
         secret.to_str().unwrap()
     );
 
@@ -272,7 +272,7 @@ fn grants_repository_writes_while_preserving_readonly_sources() {
     ).unwrap();
 
     let code = format!(
-        "from pathlib import Path\nsource=Path({:?})\nrepository=Path({:?})\nassert (source/'selected').read_bytes()==b'selected bytes'\nfor path in [source/'selected',source/'unexpected']:\n    try:\n        path.write_text('forbidden')\n        raise RuntimeError('source write permitted')\n    except PermissionError:\n        pass\n(repository/'allowed').write_text('allowed')\nprint('roles verified')",
+        "from pathlib import Path\n\nsource = Path({:?})\nrepository = Path({:?})\nassert (source / \"selected\").read_bytes() == b\"selected bytes\"\nfor path in [source / \"selected\", source / \"unexpected\"]:\n    try:\n        path.write_text(\"forbidden\")\n        raise RuntimeError(\"source write permitted\")\n    except PermissionError:\n        pass\n(repository / \"allowed\").write_text(\"allowed\")\nprint(\"roles verified\")",
         source.to_str().unwrap(),
         repository.to_str().unwrap()
     );
@@ -318,7 +318,7 @@ fn retains_recovery_handle_until_worker_termination_is_proved() {
     let marker = directory.path().join("membership");
 
     let code = format!(
-        "from pathlib import Path\nimport time\nmember=next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))\nPath({:?}).write_text(member)\ntime.sleep(15)",
+        "from pathlib import Path\nimport time\n\nmember = next(line[3:] for line in Path(\"/proc/self/cgroup\").read_text().splitlines() if line.startswith(\"0::\"))\nPath({:?}).write_text(member)\ntime.sleep(15)",
         marker.to_str().unwrap()
     );
 
