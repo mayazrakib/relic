@@ -195,7 +195,20 @@ fn migration_from_nine_retains_existing_resource() {
     drop(store);
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     let key = r#"{"authority_id":"authority","destination_id":"destination","job_id":"job","occurrence_id":"occurrence"}"#;
-    let admission = serde_json::json!({"resource_id":"resource","admission_id":"old_admission","commit_key":serde_json::from_str::<serde_json::Value>(key).unwrap(),"payload_hash":"sha256:abc","native_run_id":"run","native_snapshot_id":"snapshot","capture_id":"capture","manifest_digest":"sha256:abc","owner":"owner","effective_policy":{}}).to_string();
+
+    let admission = serde_json::json!({
+        "resource_id": "resource",
+        "admission_id": "old_admission",
+        "commit_key": serde_json::from_str::<serde_json::Value>(key).unwrap(),
+        "payload_hash": "sha256:abc",
+        "native_run_id": "run",
+        "native_snapshot_id": "snapshot",
+        "capture_id": "capture",
+        "manifest_digest": "sha256:abc",
+        "owner": "owner",
+        "effective_policy": {}
+    }).to_string();
+
     connection.execute(
         "INSERT INTO publication_intents(commit_key,payload_hash,binding,effect_state) VALUES(?1,'sha256:abc','{}','unknown')",
         [key]
