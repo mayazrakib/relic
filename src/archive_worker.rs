@@ -294,7 +294,9 @@ mod linux {
             return Err(WorkerProtocolError::IO);
         }
         // SAFETY: successful fstatat initialized value.
-        let value = unsafe { value.assume_init() };
+        let value = unsafe {
+            value.assume_init()
+        };
 
         if value.st_mode & libc::S_IFMT != libc::S_IFDIR || value.st_mode & 0o7777 != 0o700 {
             return Err(WorkerProtocolError::IO);
@@ -337,7 +339,9 @@ mod linux {
                 return Err(WorkerProtocolError::IO);
             }
             // SAFETY: successful fstatat initialized value.
-            let value = unsafe { value.assume_init() };
+            let value = unsafe {
+                value.assume_init()
+            };
 
             if value.st_dev != self.identity.device
                 || value.st_ino != self.identity.inode
@@ -382,12 +386,17 @@ mod linux {
             return Err(WorkerProtocolError::IO);
         }
         // SAFETY: the fresh descriptor is transferred exactly once to File.
-        let pinned = unsafe { fs::File::from_raw_fd(fd) };
+        let pinned = unsafe {
+            fs::File::from_raw_fd(fd)
+        };
+
         let metadata = pinned.metadata().map_err(|_| WorkerProtocolError::IO)?;
         // SAFETY: geteuid has no arguments or retained memory.
         if !metadata.is_file()
             || metadata.nlink() != 1
-            || metadata.uid() != unsafe { libc::geteuid() }
+            || metadata.uid() != unsafe {
+                libc::geteuid()
+            }
         {
             return Err(WorkerProtocolError::IO);
         }
@@ -528,7 +537,9 @@ mod linux {
                 return Err(WorkerProtocolError::IO);
             }
             // SAFETY: successful fstatat initialized the output.
-            let value = unsafe { value.assume_init() };
+            let value = unsafe {
+                value.assume_init()
+            };
 
             if value.st_dev != expected.dev()
                 || value.st_ino != expected.ino()
@@ -592,7 +603,10 @@ mod linux {
                         return Err(WorkerProtocolError::IO);
                     }
                     // SAFETY: the fresh descriptor is transferred exactly once to File.
-                    let child = unsafe { fs::File::from_raw_fd(fd) };
+                    let child = unsafe {
+                        fs::File::from_raw_fd(fd)
+                    };
+
                     let metadata = child.metadata().map_err(|_| WorkerProtocolError::IO)?;
                     check_entry(
                         directory,

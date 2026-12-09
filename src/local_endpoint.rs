@@ -118,7 +118,10 @@ mod unix {
             return Err(io::Error::last_os_error().into());
         }
         // SAFETY: successful fstat initialized value.
-        let value = unsafe { value.assume_init() };
+        let value = unsafe {
+            value.assume_init()
+        };
+
         Ok(build_identity(&value))
     }
 
@@ -143,7 +146,9 @@ mod unix {
             return Err(io::Error::last_os_error().into());
         }
         // SAFETY: successful fstatat initialized value.
-        let value = unsafe { value.assume_init() };
+        let value = unsafe {
+            value.assume_init()
+        };
 
         if value.st_mode & libc::S_IFMT != libc::S_IFDIR {
             return Err(EndpointError::IDENTITY_CHANGED);
@@ -176,7 +181,9 @@ mod unix {
             return Err(io::Error::last_os_error().into());
         }
         // SAFETY: openat returned a newly owned descriptor.
-        Ok(unsafe { File::from_raw_fd(result) })
+        Ok(unsafe {
+            File::from_raw_fd(result)
+        })
     }
 
     #[cfg(target_os = "linux")]
@@ -197,7 +204,9 @@ mod unix {
             return None;
         }
         // SAFETY: successful statx initialized value.
-        let value = unsafe { value.assume_init() };
+        let value = unsafe {
+            value.assume_init()
+        };
 
         if value.stx_mask & libc::STATX_MNT_ID == 0 {
             None
@@ -894,7 +903,10 @@ mod unix {
                 return Err(io::Error::last_os_error().into());
             }
             // SAFETY: open returned a new owned descriptor.
-            let root = unsafe { File::from_raw_fd(fd) };
+            let root = unsafe {
+                File::from_raw_fd(fd)
+            };
+
             let mut identities = vec![get_identity(root.as_raw_fd())?];
             let mut directories = vec![root];
             let mut names = Vec::new();
@@ -963,7 +975,9 @@ mod unix {
                 }
 
                 // SAFETY: the newly opened descriptor is transferred exactly once to File.
-                let directory = unsafe { File::from_raw_fd(fd) };
+                let directory = unsafe {
+                    File::from_raw_fd(fd)
+                };
 
                 if get_identity(directory.as_raw_fd())? != expected {
                     return Err(EndpointError::IDENTITY_CHANGED);
@@ -1041,7 +1055,10 @@ mod unix {
                 return Err(io::Error::last_os_error().into());
             }
             // SAFETY: successful fstatvfs initialized stat.
-            let stat = unsafe { stat.assume_init() };
+            let stat = unsafe {
+                stat.assume_init()
+            };
+
             let block = stat.f_frsize as u64;
 
             let capacity_bytes = (stat.f_blocks as u64)

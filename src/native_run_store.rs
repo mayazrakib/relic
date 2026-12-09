@@ -198,7 +198,10 @@ fn open_directory(
         return Err(NativeRunError::STORAGE);
     }
     // SAFETY: the fresh descriptor is transferred exactly once to File.
-    let file = unsafe { File::from_raw_fd(fd) };
+    let file = unsafe {
+        File::from_raw_fd(fd)
+    };
+
     check_private(
         &file,
         true
@@ -215,7 +218,9 @@ fn check_private(
 > {
     let metadata = file.metadata().map_err(|_| NativeRunError::STORAGE)?;
     // SAFETY: geteuid has no arguments and reads only process identity.
-    let owner = unsafe { libc::geteuid() };
+    let owner = unsafe {
+        libc::geteuid()
+    };
 
     if metadata.uid() != owner
         || metadata.mode() & 0o7777 != if is_directory {
@@ -256,7 +261,10 @@ fn open_lock(
 
         if fd >= 0 {
             // SAFETY: the fresh descriptor is transferred exactly once to File.
-            let file = unsafe { File::from_raw_fd(fd) };
+            let file = unsafe {
+                File::from_raw_fd(fd)
+            };
+
             check_private(
                 &file,
                 false
@@ -284,7 +292,10 @@ fn open_lock(
         return Err(NativeRunError::STORAGE);
     }
     // SAFETY: the new descriptor is transferred exactly once to File.
-    let pinned = unsafe { File::from_raw_fd(fd) };
+    let pinned = unsafe {
+        File::from_raw_fd(fd)
+    };
+
     check_private(
         &pinned,
         false

@@ -169,7 +169,9 @@ mod unix {
         > {
             let fd = file.into_raw_fd();
             // SAFETY: fd is owned and valid; fdopendir takes ownership only on success.
-            let directory = unsafe { libc::fdopendir(fd) };
+            let directory = unsafe {
+                libc::fdopendir(fd)
+            };
 
             if directory.is_null() {
                 // SAFETY: fd remains owned here when fdopendir fails.
@@ -185,7 +187,9 @@ mod unix {
 
         pub(crate) fn fd(&self) -> RawFd {
             // SAFETY: the directory stream remains open for self's lifetime.
-            unsafe { libc::dirfd(self.0) }
+            unsafe {
+                libc::dirfd(self.0)
+            }
         }
 
         pub(crate) fn next(&mut self) -> Result<
@@ -197,7 +201,9 @@ mod unix {
                 *errno_pointer() = 0;
             }
             // SAFETY: self owns a live directory stream and access is exclusive.
-            let entry = unsafe { libc::readdir(self.0) };
+            let entry = unsafe {
+                libc::readdir(self.0)
+            };
 
             if entry.is_null() {
                 let error = io::Error::last_os_error();
@@ -209,7 +215,9 @@ mod unix {
                 };
             }
             // SAFETY: readdir returns a live entry with a NUL-terminated name until the next call.
-            let name = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) }
+            let name = unsafe {
+                CStr::from_ptr((*entry).d_name.as_ptr())
+            }
                 .to_bytes()
                 .to_vec();
 
@@ -229,13 +237,17 @@ mod unix {
     #[cfg(target_os = "linux")]
     unsafe fn errno_pointer() -> *mut libc::c_int {
         // SAFETY: libc returns thread-local errno storage.
-        unsafe { libc::__errno_location() }
+        unsafe {
+            libc::__errno_location()
+        }
     }
 
     #[cfg(target_os = "macos")]
     unsafe fn errno_pointer() -> *mut libc::c_int {
         // SAFETY: libc returns thread-local errno storage.
-        unsafe { libc::__error() }
+        unsafe {
+            libc::__error()
+        }
     }
 
     pub(crate) fn get_stat(fd: RawFd) -> Result<
@@ -251,7 +263,9 @@ mod unix {
             return Err(io::Error::last_os_error().into());
         }
         // SAFETY: successful fstat initialized stat.
-        Ok(unsafe { stat.assume_init() })
+        Ok(unsafe {
+            stat.assume_init()
+        })
     }
 
     pub(crate) fn get_entry_stat(
@@ -275,7 +289,9 @@ mod unix {
             return Err(io::Error::last_os_error().into());
         }
         // SAFETY: successful fstatat initialized stat.
-        Ok(unsafe { stat.assume_init() })
+        Ok(unsafe {
+            stat.assume_init()
+        })
     }
 
     pub(crate) fn matches_stat(
@@ -322,7 +338,9 @@ mod unix {
             return Err(io::Error::last_os_error().into());
         }
         // SAFETY: openat returned a new owned descriptor.
-        Ok(unsafe { File::from_raw_fd(opened) })
+        Ok(unsafe {
+            File::from_raw_fd(opened)
+        })
     }
 
     pub(crate) fn open_file_for_reading(file: File) -> Result<
@@ -356,7 +374,9 @@ mod unix {
             }
 
             // A successful open returned a fresh descriptor owned only by this File.
-            let readable = unsafe { File::from_raw_fd(descriptor) };
+            let readable = unsafe {
+                File::from_raw_fd(descriptor)
+            };
 
             if !matches_stat(
                 &before,
@@ -704,7 +724,10 @@ mod unix {
             return Err(io::Error::last_os_error().into());
         }
         // SAFETY: open returned a new owned descriptor.
-        let file = unsafe { File::from_raw_fd(fd) };
+        let file = unsafe {
+            File::from_raw_fd(fd)
+        };
+
         let before = get_stat(file.as_raw_fd())?;
 
         let mut scanner = Scanner {

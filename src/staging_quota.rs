@@ -172,7 +172,9 @@ fn is_empty(endpoint: &crate::local_endpoint::LocalEndpoint) -> Result<
         return Err(StateError::Io(error));
     }
     // SAFETY: fd is an owned readable directory descriptor; ownership transfers on success.
-    let stream = unsafe { libc::fdopendir(fd) };
+    let stream = unsafe {
+        libc::fdopendir(fd)
+    };
 
     if stream.is_null() {
         let error = std::io::Error::last_os_error();
@@ -205,7 +207,9 @@ fn is_empty(endpoint: &crate::local_endpoint::LocalEndpoint) -> Result<
             *libc::__error() = 0;
         }
         // SAFETY: the stream is live and accessed only by this function.
-        let entry = unsafe { libc::readdir(stream.0) };
+        let entry = unsafe {
+            libc::readdir(stream.0)
+        };
 
         if entry.is_null() {
             let error = std::io::Error::last_os_error();
@@ -217,7 +221,9 @@ fn is_empty(endpoint: &crate::local_endpoint::LocalEndpoint) -> Result<
             };
         }
         // SAFETY: readdir supplies a valid NUL-terminated d_name until the next call.
-        let name = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) }.to_bytes();
+        let name = unsafe {
+            CStr::from_ptr((*entry).d_name.as_ptr())
+        }.to_bytes();
 
         if name != b"." && name != b".." {
             return Ok(false);

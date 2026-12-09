@@ -238,7 +238,9 @@ mod linux {
         let metadata = fs::symlink_metadata(path).map_err(|_| Error::IO)?;
         // SAFETY: geteuid reads only the process identity.
         if !metadata.is_dir()
-            || metadata.uid() != unsafe { libc::geteuid() }
+            || metadata.uid() != unsafe {
+                libc::geteuid()
+            }
             || metadata.mode() & 0o7777 != 0o700
         {
             return Err(Error::STATE);
@@ -289,11 +291,16 @@ mod linux {
             return Err(Error::IO);
         }
         // SAFETY: fd is newly owned by this function.
-        let file = unsafe { File::from_raw_fd(fd) };
+        let file = unsafe {
+            File::from_raw_fd(fd)
+        };
+
         let metadata = file.metadata().map_err(|_| Error::IO)?;
         // SAFETY: geteuid reads only the process identity.
         if !metadata.is_file()
-            || metadata.uid() != unsafe { libc::geteuid() }
+            || metadata.uid() != unsafe {
+                libc::geteuid()
+            }
             || metadata.mode() & 0o7777 != 0o600
             || metadata.nlink() != 1
             || metadata.len() != 0
@@ -331,7 +338,9 @@ mod linux {
             return Err(Error::IO);
         }
         // SAFETY: successful fstatat initialized slot.
-        let slot = unsafe { slot.assume_init() };
+        let slot = unsafe {
+            slot.assume_init()
+        };
 
         if slot.st_dev != metadata.dev()
             || slot.st_ino != metadata.ino()
@@ -351,6 +360,7 @@ mod linux {
         fs::File,
         Error
     > {
+
         let fd = unsafe {
             libc::openat(
                 parent.as_raw_fd(),
@@ -363,12 +373,17 @@ mod linux {
             return Err(Error::IO);
         }
 
-        let pinned = unsafe { fs::File::from_raw_fd(fd) };
+        let pinned = unsafe {
+            fs::File::from_raw_fd(fd)
+        };
+
         let expected = pinned.metadata().map_err(|_| Error::IO)?;
 
         if !expected.is_file()
             || expected.nlink() != 1
-            || expected.uid() != unsafe { libc::geteuid() }
+            || expected.uid() != unsafe {
+                libc::geteuid()
+            }
         {
             return Err(Error::IO);
         }
@@ -440,7 +455,9 @@ mod linux {
                 return Err(Error::IO);
             }
             // SAFETY: successful fstatat initialized the output.
-            let value = unsafe { value.assume_init() };
+            let value = unsafe {
+                value.assume_init()
+            };
 
             if value.st_dev != expected.dev()
                 || value.st_ino != expected.ino()
@@ -501,7 +518,10 @@ mod linux {
                         return Err(Error::IO);
                     }
                     // SAFETY: the fresh descriptor is transferred exactly once to File.
-                    let child = unsafe { fs::File::from_raw_fd(fd) };
+                    let child = unsafe {
+                        fs::File::from_raw_fd(fd)
+                    };
+
                     let metadata = child.metadata().map_err(|_| Error::IO)?;
                     check_entry(
                         directory,
@@ -1878,7 +1898,9 @@ mod linux {
             return Err(Error::IO);
         }
         // SAFETY: successful fstatat initialized slot.
-        let slot = unsafe { slot.assume_init() };
+        let slot = unsafe {
+            slot.assume_init()
+        };
 
         if slot.st_dev != request.owner_identity.device
             || slot.st_ino != request.owner_identity.inode
@@ -1889,7 +1911,9 @@ mod linux {
             || expected_owner.nlink() != 1
             || expected_owner.mode() & 0o7777 != 0o600
             // SAFETY: geteuid reads only the process identity.
-            || expected_owner.uid() != unsafe { libc::geteuid() }
+            || expected_owner.uid() != unsafe {
+                libc::geteuid()
+            }
         {
             return Err(Error::STATE);
         }

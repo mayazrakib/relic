@@ -217,7 +217,9 @@ mod linux {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: successful fstatfs initialized info.
-        if unsafe { info.assume_init() }.f_type != CGROUP2_MAGIC {
+        if unsafe {
+            info.assume_init()
+        }.f_type != CGROUP2_MAGIC {
             return Err(WorkerError::UNSUPPORTED);
         }
 
@@ -384,7 +386,9 @@ mod linux {
     > {
         let metadata = directory.metadata().map_err(|_| WorkerError::UNSUPPORTED)?;
         // SAFETY: geteuid is a scalar identity query.
-        if !metadata.is_dir() || metadata.uid() != unsafe { libc::geteuid() } {
+        if !metadata.is_dir() || metadata.uid() != unsafe {
+            libc::geteuid()
+        } {
             return Err(WorkerError::UNSUPPORTED);
         }
 
@@ -397,7 +401,9 @@ mod linux {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: successful fstatfs initialized info.
-        if unsafe { info.assume_init() }.f_type != CGROUP2_MAGIC {
+        if unsafe {
+            info.assume_init()
+        }.f_type != CGROUP2_MAGIC {
             return Err(WorkerError::UNSUPPORTED);
         }
 
@@ -425,7 +431,10 @@ mod linux {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: fd is newly owned.
-        let file = unsafe { File::from_raw_fd(fd) };
+        let file = unsafe {
+            File::from_raw_fd(fd)
+        };
+
         check_cgroup_directory(&file)?;
         Ok(file)
     }
@@ -628,7 +637,10 @@ mod linux {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: fd is newly owned.
-        let group = unsafe { File::from_raw_fd(fd) };
+        let group = unsafe {
+            File::from_raw_fd(fd)
+        };
+
         check_cgroup_directory(&group)?;
         let group_metadata = group.metadata().map_err(|_| WorkerError::UNSUPPORTED)?;
         let parent_metadata = parent.metadata().map_err(|_| WorkerError::UNSUPPORTED)?;
@@ -662,7 +674,9 @@ mod linux {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: events_fd is newly owned.
-        let events = unsafe { File::from_raw_fd(events_fd) };
+        let events = unsafe {
+            File::from_raw_fd(events_fd)
+        };
         // SAFETY: group is pinned, component is fixed, and no-follow rejects symlinks.
         let kill_fd = unsafe {
             libc::openat(
@@ -689,7 +703,9 @@ mod linux {
             return Ok(false);
         }
         // SAFETY: kill_fd is newly owned.
-        let mut kill = unsafe { File::from_raw_fd(kill_fd) };
+        let mut kill = unsafe {
+            File::from_raw_fd(kill_fd)
+        };
 
         if let Err(error) = kill.write_all(b"1") {
             if error.kind() == std::io::ErrorKind::NotFound
@@ -769,7 +785,9 @@ mod linux {
             return Ok(false);
         }
         // SAFETY: successful fstatat initialized slot.
-        let slot = unsafe { slot.assume_init() };
+        let slot = unsafe {
+            slot.assume_init()
+        };
 
         if slot.st_ino != identity.group_inode
             || slot.st_dev != parent_metadata.dev()
@@ -874,7 +892,9 @@ mod linux {
             0,
             0
         ) } != 1
-            || unsafe { libc::prctl(libc::PR_GET_SECCOMP) } != 2
+            || unsafe {
+                libc::prctl(libc::PR_GET_SECCOMP)
+            } != 2
         {
             return Err(WorkerError::UNSUPPORTED);
         }
@@ -888,7 +908,9 @@ mod linux {
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: successful getrlimit initialized core.
-        let core = unsafe { core.assume_init() };
+        let core = unsafe {
+            core.assume_init()
+        };
 
         if core.rlim_cur != 0 || core.rlim_max != 0 {
             return Err(WorkerError::UNSUPPORTED);
@@ -970,7 +992,9 @@ mod linux {
                 return Err(WorkerError::UNSUPPORTED);
             }
             // SAFETY: fd is newly owned and close-on-exec.
-            let events = unsafe { std::os::fd::FromRawFd::from_raw_fd(fd) };
+            let events = unsafe {
+                std::os::fd::FromRawFd::from_raw_fd(fd)
+            };
 
             let group = Self {
                 path,
@@ -1063,7 +1087,10 @@ mod linux {
 
             if fd >= 0 {
                 // SAFETY: fd is newly owned.
-                let mut file = unsafe { File::from_raw_fd(fd) };
+                let mut file = unsafe {
+                    File::from_raw_fd(fd)
+                };
+
                 let _ = file.write_all(b"1");
             }
         }
@@ -1190,7 +1217,10 @@ mod linux {
 
         let procs_fd = procs.as_raw_fd();
         // SAFETY: getpid has no arguments or memory safety preconditions.
-        let parent_pid = unsafe { libc::getpid() };
+        let parent_pid = unsafe {
+            libc::getpid()
+        };
+
         let mut command = Command::new(executable);
         command
             .env_clear()

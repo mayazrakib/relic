@@ -110,7 +110,9 @@ fn check_slot(
         return Err(SnapshotError::STORAGE);
     }
     // SAFETY: successful fstatat initialized the output.
-    let actual = unsafe { actual.assume_init() };
+    let actual = unsafe {
+        actual.assume_init()
+    };
 
     if actual.st_dev != expected.dev()
         || actual.st_ino != expected.ino()
@@ -164,11 +166,16 @@ fn get_census(
         return Err(SnapshotError::STORAGE);
     }
     // SAFETY: the fresh descriptor is transferred exactly once to File.
-    let directory = unsafe { File::from_raw_fd(fd) };
+    let directory = unsafe {
+        File::from_raw_fd(fd)
+    };
+
     let metadata = directory.metadata().map_err(|_| SnapshotError::STORAGE)?;
     // SAFETY: geteuid has no arguments or retained memory.
     if metadata.dev() != endpoint.identity().device
-        || metadata.uid() != unsafe { libc::geteuid() }
+        || metadata.uid() != unsafe {
+            libc::geteuid()
+        }
         || metadata.mode() & 0o022 != 0
     {
         return Err(SnapshotError::STORAGE);
@@ -224,12 +231,17 @@ fn get_census(
             return Err(SnapshotError::STORAGE);
         }
         // SAFETY: the fresh descriptor is transferred exactly once to File.
-        let file = unsafe { File::from_raw_fd(fd) };
+        let file = unsafe {
+            File::from_raw_fd(fd)
+        };
+
         let metadata = file.metadata().map_err(|_| SnapshotError::STORAGE)?;
 
         if !metadata.is_file() || metadata.nlink() != 1 || metadata.dev() != endpoint.identity().device
             // SAFETY: geteuid has no arguments or retained memory.
-            || metadata.uid() != unsafe { libc::geteuid() } || metadata.mode() & 0o022 != 0
+            || metadata.uid() != unsafe {
+                libc::geteuid()
+            } || metadata.mode() & 0o022 != 0
         {
             return Err(SnapshotError::STORAGE);
         }

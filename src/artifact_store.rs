@@ -259,7 +259,9 @@ mod unix {
     > {
         let metadata = file.metadata()?;
         // geteuid reads only the current process identity and has no pointer arguments.
-        let owner = unsafe { libc::geteuid() };
+        let owner = unsafe {
+            libc::geteuid()
+        };
 
         if !metadata.is_file()
             || metadata.uid() != owner
@@ -310,7 +312,9 @@ mod unix {
                 .map_err(|_| ArtifactStoreError::WRONG_STORAGE)?;
             let metadata = endpoint.directory().metadata()?;
             // geteuid reads only the process identity and takes no arguments.
-            let owner = unsafe { libc::geteuid() };
+            let owner = unsafe {
+                libc::geteuid()
+            };
 
             if metadata.uid() != owner || metadata.mode() & 0o7777 != 0o700 {
                 return Err(ArtifactStoreError::INVALID);
@@ -391,7 +395,10 @@ mod unix {
             }
 
             // A successful openat returns a fresh descriptor, transferred exactly once to File.
-            let file = unsafe { File::from_raw_fd(descriptor) };
+            let file = unsafe {
+                File::from_raw_fd(descriptor)
+            };
+
             check_file(&file)?;
 
             Ok(file)

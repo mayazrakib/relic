@@ -123,7 +123,9 @@ fn get_stamp(file: &File) -> Result<
 > {
     let metadata = file.metadata().map_err(|_| ArchiveDiskError::STORAGE)?;
     // SAFETY: geteuid has no arguments and reads the current process identity.
-    let owner = unsafe { libc::geteuid() };
+    let owner = unsafe {
+        libc::geteuid()
+    };
 
     if !metadata.is_file()
         || metadata.uid() != owner
@@ -262,7 +264,9 @@ impl Storage {
             .metadata()
             .map_err(|_| ArchiveDiskError::STORAGE)?;
         // SAFETY: geteuid has no arguments and reads the current process identity.
-        if metadata.uid() != unsafe { libc::geteuid() } || metadata.mode() & 0o7777 != 0o700 {
+        if metadata.uid() != unsafe {
+            libc::geteuid()
+        } || metadata.mode() & 0o7777 != 0o700 {
             return Err(ArchiveDiskError::STORAGE);
         }
 
@@ -299,7 +303,10 @@ impl Storage {
 
             if fd >= 0 {
                 // SAFETY: the new descriptor is transferred exactly once to File.
-                let file = unsafe { File::from_raw_fd(fd) };
+                let file = unsafe {
+                    File::from_raw_fd(fd)
+                };
+
                 get_stamp(&file)?;
 
                 return Ok(file);
@@ -328,7 +335,10 @@ impl Storage {
                 return Err(ArchiveDiskError::STORAGE);
             }
             // SAFETY: openat returned a fresh descriptor owned by this File.
-            let pinned = unsafe { File::from_raw_fd(fd) };
+            let pinned = unsafe {
+                File::from_raw_fd(fd)
+            };
+
             let stamp = get_stamp(&pinned)?;
 
             let proc_path = CString::new(format!(
@@ -348,7 +358,9 @@ impl Storage {
                 return Err(ArchiveDiskError::STORAGE);
             }
             // SAFETY: the fresh read descriptor is transferred exactly once to File.
-            let file = unsafe { File::from_raw_fd(fd) };
+            let file = unsafe {
+                File::from_raw_fd(fd)
+            };
 
             if get_stamp(&file)? != stamp {
                 return Err(ArchiveDiskError::STORAGE);
@@ -372,7 +384,9 @@ impl Storage {
                 return Err(ArchiveDiskError::STORAGE);
             }
             // SAFETY: successful fstatat initialized metadata.
-            let metadata = unsafe { metadata.assume_init() };
+            let metadata = unsafe {
+                metadata.assume_init()
+            };
 
             if metadata.st_mode & libc::S_IFMT != libc::S_IFREG {
                 return Err(ArchiveDiskError::STORAGE);
@@ -391,7 +405,10 @@ impl Storage {
                 return Err(ArchiveDiskError::STORAGE);
             }
             // SAFETY: the fresh descriptor is transferred exactly once to File.
-            let file = unsafe { File::from_raw_fd(fd) };
+            let file = unsafe {
+                File::from_raw_fd(fd)
+            };
+
             let stamp = get_stamp(&file)?;
             #[allow(clippy::unnecessary_cast)]
             let device = metadata.st_dev as u64;

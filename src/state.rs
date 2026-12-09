@@ -466,7 +466,9 @@ impl StateStore {
         {
             use std::os::unix::fs::MetadataExt;
             // SAFETY: geteuid takes no arguments and has no memory safety preconditions.
-            let owner = unsafe { libc::geteuid() };
+            let owner = unsafe {
+                libc::geteuid()
+            };
 
             if metadata.dev() != canonical_metadata.dev()
                 || metadata.ino() != canonical_metadata.ino()
@@ -581,7 +583,9 @@ impl StateStore {
             use std::os::unix::fs::MetadataExt;
 
             // SAFETY: geteuid has no arguments and no memory safety preconditions.
-            if metadata.uid() != unsafe { libc::geteuid() } || metadata.mode() & 0o077 != 0 {
+            if metadata.uid() != unsafe {
+                libc::geteuid()
+            } || metadata.mode() & 0o077 != 0 {
                 return Err(StateError::InsecureDirectory);
             }
         }
@@ -639,7 +643,9 @@ impl StateStore {
             use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 
             // SAFETY: geteuid takes no arguments and has no memory safety preconditions.
-            let effective_user = unsafe { libc::geteuid() };
+            let effective_user = unsafe {
+                libc::geteuid()
+            };
 
             if metadata.uid() != effective_user || metadata.mode() & 0o077 != 0 {
                 return Err(StateError::InsecureDirectory);
@@ -5234,7 +5240,9 @@ fn validate_readonly_state_file(path: &Path) -> Result<
     {
         use std::os::unix::fs::MetadataExt;
         // SAFETY: geteuid takes no arguments and has no memory safety preconditions.
-        let owner = unsafe { libc::geteuid() };
+        let owner = unsafe {
+            libc::geteuid()
+        };
 
         if metadata.uid() != owner || metadata.mode() & 0o7777 != 0o600 || metadata.nlink() != 1 {
             return Err(StateError::InsecureDirectory);

@@ -25,7 +25,9 @@ pub fn get_readonly_state_paths(
     let directory = std::fs::canonicalize(configured_dir)?;
     let canonical = std::fs::metadata(&directory)?;
     // SAFETY: geteuid has no memory safety preconditions.
-    let owner = unsafe { libc::geteuid() };
+    let owner = unsafe {
+        libc::geteuid()
+    };
 
     if configured.dev() != canonical.dev()
         || configured.ino() != canonical.ino()

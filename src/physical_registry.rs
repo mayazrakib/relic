@@ -159,7 +159,9 @@ fn check_private(
         .metadata()
         .map_err(|_| PhysicalRegistryError::STORAGE)?; // SAFETY: geteuid reads only process identity.
 
-    if m.uid() != unsafe { libc::geteuid() }
+    if m.uid() != unsafe {
+        libc::geteuid()
+    }
         || m.mode() & 0o7777 != if is_directory {
             0o700
         } else {
@@ -196,7 +198,10 @@ fn open_lock(
 
         if fd >= 0 {
             // SAFETY: fd is newly owned.
-            let file = unsafe { File::from_raw_fd(fd) };
+            let file = unsafe {
+                File::from_raw_fd(fd)
+            };
+
             check_private(
                 &file,
                 false
@@ -227,7 +232,10 @@ fn open_lock(
         return Err(PhysicalRegistryError::STORAGE);
     } // SAFETY: fresh fd is uniquely owned.
 
-    let pin = unsafe { File::from_raw_fd(fd) };
+    let pin = unsafe {
+        File::from_raw_fd(fd)
+    };
+
     check_private(
         &pin,
         false

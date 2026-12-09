@@ -171,7 +171,9 @@ impl ManifestSpool {
             use std::os::unix::fs::MetadataExt;
 
             // SAFETY: geteuid takes no arguments and has no memory safety preconditions.
-            let effective_user = unsafe { libc::geteuid() };
+            let effective_user = unsafe {
+                libc::geteuid()
+            };
 
             if metadata.uid() != effective_user || metadata.mode() & 0o077 != 0 {
                 return Err(SpoolError::INSECURE_DIRECTORY);

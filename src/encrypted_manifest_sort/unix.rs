@@ -154,7 +154,9 @@ impl EncryptedManifestSort {
 
         let metadata = handle.metadata().map_err(SortError::IO)?;
         // geteuid has no arguments and reads only the current process identity.
-        let owner = unsafe { libc::geteuid() };
+        let owner = unsafe {
+            libc::geteuid()
+        };
 
         if !metadata.is_dir() || metadata.uid() != owner || metadata.mode() & 0o7777 != 0o700 {
             return Err(SortError::INVALID);
@@ -331,7 +333,10 @@ impl EncryptedManifestSort {
         }
 
         // A successful openat returns one descriptor transferred to File exactly once.
-        let file = unsafe { File::from_raw_fd(descriptor) };
+        let file = unsafe {
+            File::from_raw_fd(descriptor)
+        };
+
         let metadata = file.metadata().map_err(SortError::IO)?;
         self.runs.push(Run {
             name,
@@ -434,10 +439,15 @@ impl EncryptedManifestSort {
         }
 
         // The descriptor is newly owned and transferred exactly once.
-        let file = unsafe { File::from_raw_fd(descriptor) };
+        let file = unsafe {
+            File::from_raw_fd(descriptor)
+        };
+
         let metadata = file.metadata().map_err(SortError::IO)?;
         // geteuid reads only the current process identity.
-        let owner = unsafe { libc::geteuid() };
+        let owner = unsafe {
+            libc::geteuid()
+        };
 
         if !metadata.is_file()
             || metadata.mode() & 0o7777 != 0o600
@@ -708,7 +718,9 @@ impl EncryptedManifestSort {
         }
 
         // Successful fstatat initialized this stat buffer. dev_t differs across Unix targets.
-        let output = unsafe { output.assume_init() };
+        let output = unsafe {
+            output.assume_init()
+        };
 
         output.st_dev as u64 == run.device
             && output.st_ino as u64 == run.inode

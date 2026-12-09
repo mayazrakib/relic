@@ -49,7 +49,9 @@ fn open_path(path: &Path) -> io::Result<File> {
         return Err(io::Error::last_os_error());
     }
     // SAFETY: the newly returned descriptor is transferred exactly once to File.
-    Ok(unsafe { File::from_raw_fd(fd) })
+    Ok(unsafe {
+        File::from_raw_fd(fd)
+    })
 }
 
 fn add_rule(
@@ -284,7 +286,9 @@ impl WorkerSandbox {
             return Err(get_error());
         }
         // SAFETY: the fresh ruleset descriptor is transferred exactly once to File.
-        let ruleset = unsafe { File::from_raw_fd(fd as i32) };
+        let ruleset = unsafe {
+            File::from_raw_fd(fd as i32)
+        };
 
         for path in [
             "/usr",
@@ -343,7 +347,9 @@ impl WorkerSandbox {
                 && metadata.mode() & 0o7777 == 0o600
                 && metadata.nlink() == 1;
 
-            if (!is_directory && !is_read_file) || metadata.uid() != unsafe { libc::geteuid() } {
+            if (!is_directory && !is_read_file) || metadata.uid() != unsafe {
+                libc::geteuid()
+            } {
                 return Err(get_error());
             }
 
@@ -357,7 +363,9 @@ impl WorkerSandbox {
             }
             // SAFETY: successful fstatfs initialized info.
             if [CGROUP2_MAGIC, PROC_MAGIC, SYSFS_MAGIC]
-                .contains(&unsafe { info.assume_init() }.f_type)
+                .contains(&unsafe {
+                    info.assume_init()
+                }.f_type)
             {
                 return Err(get_error());
             }

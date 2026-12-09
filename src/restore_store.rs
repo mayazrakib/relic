@@ -174,7 +174,9 @@ mod unix {
     > {
         let metadata = file.metadata()?;
         // geteuid has no memory arguments and reads the process identity.
-        let owner = unsafe { libc::geteuid() };
+        let owner = unsafe {
+            libc::geteuid()
+        };
 
         let expected_mode = if is_directory {
             0o700
@@ -216,7 +218,10 @@ mod unix {
         }
 
         // A successful openat transfers one new descriptor to this File.
-        let file = unsafe { File::from_raw_fd(descriptor) };
+        let file = unsafe {
+            File::from_raw_fd(descriptor)
+        };
+
         check_private(
             &file,
             false
@@ -629,7 +634,9 @@ mod unix {
                 )?;
             } else if stat.st_mode & libc::S_IFMT == libc::S_IFREG && depth > 0 {
                 // geteuid takes no arguments and reads only the current identity.
-                let owner = unsafe { libc::geteuid() };
+                let owner = unsafe {
+                    libc::geteuid()
+                };
 
                 if stat.st_uid != owner || stat.st_mode & 0o7777 != 0o600 || stat.st_nlink != 1 {
                     return Err(RestoreStoreError::CHANGED);
@@ -1162,6 +1169,7 @@ mod unix {
                     libc::RENAME_NOREPLACE
                 )
             };
+
             #[cfg(target_os = "macos")]
             let result = unsafe {
                 libc::renameatx_np(

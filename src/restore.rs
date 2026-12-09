@@ -130,7 +130,10 @@ mod unix {
             }
 
             // A successful openat returns a new descriptor transferred once to File.
-            let child = unsafe { File::from_raw_fd(descriptor) };
+            let child = unsafe {
+                File::from_raw_fd(descriptor)
+            };
+
             let metadata = child.metadata().map_err(RestoreError::IO)?;
 
             if metadata.dev() != root_metadata.dev() {
@@ -139,7 +142,9 @@ mod unix {
 
             if is_created {
                 // geteuid has no pointer arguments and reads only the process identity.
-                let owner = unsafe { libc::geteuid() };
+                let owner = unsafe {
+                    libc::geteuid()
+                };
 
                 if metadata.uid() != owner || metadata.mode() & 0o7777 != 0o700 {
                     return Err(RestoreError::IO(std::io::Error::new(
@@ -203,7 +208,10 @@ mod unix {
                 }
 
                 // Successful fstatat initialized the stat structure.
-                let observed = unsafe { observed.assume_init() };
+                let observed = unsafe {
+                    observed.assume_init()
+                };
+
                 let pinned = self.directory.metadata()?;
 
                 // POSIX dev_t is signed on macOS and unsigned on Linux.
@@ -304,7 +312,9 @@ mod unix {
         }
 
         // openat returned a new owned descriptor, transferred exactly once to File.
-        let staging_directory = unsafe { File::from_raw_fd(descriptor) };
+        let staging_directory = unsafe {
+            File::from_raw_fd(descriptor)
+        };
 
         let mut staging = Staging {
             parent: directory,
@@ -316,7 +326,9 @@ mod unix {
 
         let metadata = staging.directory.metadata().map_err(RestoreError::IO)?;
         // geteuid has no pointer arguments and reads only the current process identity.
-        let owner = unsafe { libc::geteuid() };
+        let owner = unsafe {
+            libc::geteuid()
+        };
 
         if metadata.uid() != owner || metadata.mode() & 0o7777 != 0o700 {
             staging.remove().map_err(RestoreError::CLEANUP_FAILED)?;
@@ -345,7 +357,10 @@ mod unix {
         }
 
         // openat returned a new owned descriptor, transferred exactly once to File.
-        let mut file = unsafe { File::from_raw_fd(descriptor) };
+        let mut file = unsafe {
+            File::from_raw_fd(descriptor)
+        };
+
         staging.is_file_present = true;
 
         let result = (|| {
