@@ -251,7 +251,7 @@ fn read_execution(
             verify_attempts,
             verification_worker_identity
             FROM gateway_executions
-            WHERE admission_id=?1 AND ordinal=?2",
+            WHERE admission_id = ?1 AND ordinal = ?2",
         params![
             id,
             ordinal
@@ -429,7 +429,7 @@ impl StateStore {
 
         let layout_state: Option<String> = tx
             .query_row(
-                "SELECT effect_state FROM gateway_layouts WHERE resource_id=?1",
+                "SELECT effect_state FROM gateway_layouts WHERE resource_id = ?1",
                 [id],
                 |row| row.get(0)
             )
@@ -1743,8 +1743,8 @@ impl StateStore {
 
         let mut statement = self.connection.prepare(
             "SELECT a.admission_id
-            FROM gateway_admissions a JOIN publication_intents p ON p.commit_key=a.commit_key
-            WHERE a.resource_id=?1 AND a.admission_id>?2 AND p.effect_state!='verified'
+            FROM gateway_admissions a JOIN publication_intents p ON p.commit_key = a.commit_key
+            WHERE a.resource_id = ?1 AND a.admission_id>?2 AND p.effect_state!='verified'
             ORDER BY a.admission_id
             LIMIT ?3"
         )?;

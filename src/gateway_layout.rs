@@ -102,7 +102,7 @@ fn read_layout(
             launch_protocol,
             containment
             FROM gateway_layouts
-            WHERE resource_id=?1",
+            WHERE resource_id = ?1",
         [id],
         |row| Ok((
             row.get(0)?,

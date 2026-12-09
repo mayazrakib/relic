@@ -1270,13 +1270,13 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<
     }
 
     let is_missing: bool = tx.query_row(
-        "SELECT NOT EXISTS (SELECT 1 FROM physical_roots WHERE kind='state' AND owner_id='node')
-        OR EXISTS (SELECT 1 FROM manifest_artifacts a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='staging' AND r.owner_id=a.storage_endpoint_id AND r.physical_identity=a.storage_identity))
-        OR EXISTS (SELECT 1 FROM payload_artifacts a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='staging' AND r.owner_id=a.storage_endpoint_id AND r.physical_identity=a.storage_identity))
-        OR EXISTS (SELECT 1 FROM archive_stages a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='staging' AND r.owner_id=a.storage_endpoint_id AND r.physical_identity=a.storage_identity))
-        OR EXISTS (SELECT 1 FROM native_runs a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='staging' AND r.owner_id=a.storage_endpoint_id AND r.physical_identity=a.storage_identity))
-        OR EXISTS (SELECT 1 FROM restore_intents a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='restore' AND r.owner_id=a.target_endpoint_id AND r.physical_identity=a.target_identity))
-        OR EXISTS (SELECT 1 FROM gateway_resources a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='gateway' AND r.owner_id=a.resource_id AND r.physical_identity=a.storage_identity))",
+        "SELECT NOT EXISTS (SELECT 1 FROM physical_roots WHERE kind = 'state' AND owner_id = 'node')
+        OR EXISTS (SELECT 1 FROM manifest_artifacts a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind = 'staging' AND r.owner_id = a.storage_endpoint_id AND r.physical_identity = a.storage_identity))
+        OR EXISTS (SELECT 1 FROM payload_artifacts a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind = 'staging' AND r.owner_id = a.storage_endpoint_id AND r.physical_identity = a.storage_identity))
+        OR EXISTS (SELECT 1 FROM archive_stages a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind = 'staging' AND r.owner_id = a.storage_endpoint_id AND r.physical_identity = a.storage_identity))
+        OR EXISTS (SELECT 1 FROM native_runs a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind = 'staging' AND r.owner_id = a.storage_endpoint_id AND r.physical_identity = a.storage_identity))
+        OR EXISTS (SELECT 1 FROM restore_intents a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind = 'restore' AND r.owner_id = a.target_endpoint_id AND r.physical_identity = a.target_identity))
+        OR EXISTS (SELECT 1 FROM gateway_resources a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind = 'gateway' AND r.owner_id = a.resource_id AND r.physical_identity = a.storage_identity))",
         [],
         |row| row.get(0)
     ).map_err(|_| PhysicalRegistryError::STATE)?;
