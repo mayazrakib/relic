@@ -87,28 +87,36 @@ fn read_growth(
             id,
             ordinal
         ],
-        |r| Ok((r.get::<
-            _,
-            String
-        >(0)?,r.get::<
-            _,
-            String
-        >(1)?,r.get::<
-            _,
-            String
-        >(2)?,r.get::<
-            _,
-            String
-        >(3)?,r.get::<
-            _,
-            String
-        >(4)?,r.get::<
-            _,
-            i64
-        >(5)?,r.get::<
-            _,
-            String
-        >(6)?))
+        |row| Ok((
+            row.get::<
+                _,
+                String
+            >(0)?,
+            row.get::<
+                _,
+                String
+            >(1)?,
+            row.get::<
+                _,
+                String
+            >(2)?,
+            row.get::<
+                _,
+                String
+            >(3)?,
+            row.get::<
+                _,
+                String
+            >(4)?,
+            row.get::<
+                _,
+                i64
+            >(5)?,
+            row.get::<
+                _,
+                String
+            >(6)?
+        ))
     ).optional()?;
     row.map(
         |(
