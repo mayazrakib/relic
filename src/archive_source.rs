@@ -425,6 +425,7 @@ pub fn encrypt_archive_file<R: Read>(
             .write_all(&buffer[..count])
             .map_err(|_| ArchiveSourceError::CONTENT)?;
     }
+
     let digest: [u8; 32] = input.digest.finalize().into();
 
     if input.read_bytes != expected_bytes || digest != expected_digest {

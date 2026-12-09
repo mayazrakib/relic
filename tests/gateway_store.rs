@@ -87,6 +87,7 @@ fn creates_private_layout_and_replays_immutable_identities() {
         "ready"
     );
     let root = fixture.directory.path().join("target");
+
     for name in [".relic-owner.lock", ".relic-coordinator.lock"] {
         let metadata = fs::symlink_metadata(root.join(name)).unwrap();
         assert!(metadata.is_file());
@@ -103,6 +104,7 @@ fn creates_private_layout_and_replays_immutable_identities() {
             0
         );
     }
+
     let scratch = fs::symlink_metadata(root.join(".relic-scratch")).unwrap();
     assert!(scratch.is_dir());
     assert_eq!(
@@ -168,6 +170,7 @@ fn gateway_preparation_respects_registered_physical_roots() {
 
     let nested = fixture.directory.path().join("target/nested");
     let staging_nested = staging.join("nested");
+
     for path in [&nested, &staging_nested] {
         fs::create_dir(path).unwrap();
         fs::set_permissions(
@@ -175,7 +178,9 @@ fn gateway_preparation_respects_registered_physical_roots() {
             fs::Permissions::from_mode(0o700)
         ).unwrap();
     }
+
     let state_path = fixture.directory.path().join("state");
+
     for (id, path) in [
         ("nested_gateway", &nested),
         ("state_gateway", &state_path),
@@ -606,9 +611,11 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
     });
     bound_rx.recv_timeout(Duration::from_secs(5)).unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
+
     while !marker.exists() && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(10));
     }
+
     assert!(marker.exists());
     let pool = ResourcePool::new(
         ResourceClass::BALANCED,

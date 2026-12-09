@@ -65,9 +65,11 @@ fn parse_counter(value: &str) -> Result<
     StateError
 > {
     let result = value.parse::<u64>().map_err(|_| StateError::InvalidInput)?;
+
     if result == 0 || result.to_string() != value {
         return Err(StateError::InvalidInput);
     }
+
     Ok(result)
 }
 fn encode_canonical(value: &impl Serialize) -> Result<
@@ -91,6 +93,7 @@ fn check_epoch(
     {
         return Err(StateError::EffectConflict);
     }
+
     Ok(())
 }
 fn read_resource(
@@ -145,6 +148,7 @@ fn read_admission(
             if request_type != "publication" || admission_decision != "accepted" {
                 return Err(StateError::InvalidInput);
             }
+
             Ok(GatewayAdmissionRecord {
                 binding: serde_json::from_str(&binding)?,
                 receiver_epoch: parse_counter(&epoch)?,
@@ -255,7 +259,9 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let mut parts = binding.storage_identity.split(':');
+
         if parts.next() != Some("unix")
             || parts
                 .next()
@@ -267,6 +273,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -277,10 +284,12 @@ impl StateStore {
             if old.binding != *binding {
                 return Err(StateError::IdempotencyConflict);
             }
+
             tx.commit()?;
 
             return Ok(old);
         }
+
         tx.execute(
             "INSERT INTO gateway_resources(resource_id,storage_identity,binding,receiver_epoch,fence_generation,effect_state) VALUES(?1,?2,?3,'1','1','prepared')",
             params![
@@ -309,6 +318,7 @@ impl StateStore {
         if !is_identifier(repository_id) {
             return Err(StateError::InvalidInput);
         }
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -331,6 +341,7 @@ impl StateStore {
         if layout_state.is_some_and(|state| state != "initialized") {
             return Err(StateError::EffectConflict);
         }
+
         if old.effect_state == "ready" {
             if old.repository_id.as_deref() != Some(repository_id) {
                 return Err(StateError::IdempotencyConflict);
@@ -346,6 +357,7 @@ impl StateStore {
         } else {
             return Err(StateError::EffectConflict);
         }
+
         let result = read_resource(
             &tx,
             id
@@ -409,6 +421,7 @@ impl StateStore {
             epoch,
             fence
         )?;
+
         if new_epoch < epoch
             || new_fence <= fence
             || !matches!(
@@ -479,6 +492,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let policy = binding
             .effective_policy
             .as_object()
@@ -491,6 +505,7 @@ impl StateStore {
             "security_policy_revision",
             "verification"
         ];
+
         if policy.len() != fields.len()
             || fields.iter().any(|field| !policy.contains_key(*field))
             || !matches!(
@@ -514,6 +529,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let key = encode_canonical(&binding.commit_key)?;
         let encoded = encode_canonical(binding)?;
         let tx = self
@@ -528,6 +544,7 @@ impl StateStore {
             epoch,
             fence
         )?;
+
         if res.effect_state != "ready"
             || binding.commit_key["authority_id"] != res.binding.authority_id
             || binding.effective_policy["destination"]["repository_id"].as_str()
@@ -535,6 +552,7 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
+
         let prior: Option<(
             String,
             String
@@ -549,10 +567,12 @@ impl StateStore {
                 row.get(1)?
             ))
         ).optional()?;
+
         if let Some((id, old)) = prior {
             if id != binding.admission_id || old != encoded {
                 return Err(StateError::IdempotencyConflict);
             }
+
             let result = read_admission(
                 &tx,
                 &id
@@ -600,9 +620,11 @@ impl StateStore {
         {
             return Err(StateError::IdempotencyConflict);
         }
+
         if state != "prepared" {
             return Err(StateError::EffectConflict);
         }
+
         let run: Option<(
             String,
             String,
@@ -618,6 +640,7 @@ impl StateStore {
                 row.get(3)?
             ))
         ).optional()?;
+
         if run
             != Some((
                 "verified".into(),
@@ -628,6 +651,7 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
+
         tx.execute(
             "INSERT INTO gateway_admissions(admission_id,resource_id,commit_key,binding,receiver_epoch,fence_generation,request_type,admission_decision) VALUES(?1,?2,?3,?4,?5,?6,'publication','accepted')",
             params![
@@ -714,6 +738,7 @@ impl StateStore {
             epoch,
             fence
         )?;
+
         if res.effect_state != "ready" {
             return Err(StateError::EffectConflict);
         }
@@ -754,6 +779,7 @@ impl StateStore {
         {
             return Err(StateError::IdempotencyConflict);
         }
+
         tx.execute(
             "INSERT INTO gateway_executions(admission_id,ordinal,resource_id,receiver_epoch,fence_generation,effect_state) VALUES(?1,?2,?3,?4,?5,'active')",
             params![
@@ -764,6 +790,7 @@ impl StateStore {
                 fence.to_string()
             ]
         )?;
+
         if let Some((binding, capacity, available)) = growth {
             crate::volume_budget::reserve_growth_in_transaction(
                 &tx,
@@ -772,6 +799,7 @@ impl StateStore {
                 available
             )?;
         }
+
         let result = read_execution(
             &tx,
             id,
@@ -793,9 +821,11 @@ impl StateStore {
         StateError
     > {
         let encoded = serde_json::to_string(identity)?;
+
         if encoded.len() > 16384 {
             return Err(StateError::InvalidInput);
         }
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -813,12 +843,14 @@ impl StateStore {
             epoch,
             fence
         )?;
+
         if old.effect_state != "active"
             || old.receiver_epoch != epoch
             || old.fence_generation != fence
         {
             return Err(StateError::EffectConflict);
         }
+
         if let Some(previous) = &old.worker_identity {
             if previous != identity {
                 return Err(StateError::IdempotencyConflict);
@@ -833,6 +865,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         let result = read_execution(
             &tx,
             id,
@@ -872,6 +905,7 @@ impl StateStore {
             epoch,
             fence
         )?;
+
         if execution.receiver_epoch != epoch
             || execution.fence_generation != fence
             || !matches!(
@@ -886,6 +920,7 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
+
         tx.execute(
             "UPDATE gateway_executions SET verify_attempts=verify_attempts+1,verification_worker_identity=NULL WHERE admission_id=?1 AND ordinal=?2",
             params![
@@ -916,9 +951,11 @@ impl StateStore {
         StateError
     > {
         let encoded = serde_json::to_string(identity)?;
+
         if encoded.len() > 16384 || attempt == 0 {
             return Err(StateError::InvalidInput);
         }
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -937,6 +974,7 @@ impl StateStore {
             epoch,
             fence
         )?;
+
         if execution.receiver_epoch != epoch
             || execution.fence_generation != fence
             || !matches!(
@@ -951,6 +989,7 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
+
         if let Some(previous) = &execution.verification_worker_identity {
             if previous != identity {
                 return Err(StateError::IdempotencyConflict);
@@ -965,6 +1004,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         let result = read_execution(
             &tx,
             id,
@@ -1015,6 +1055,7 @@ impl StateStore {
         if next != "proven_unpublished" || native.is_some() {
             return Err(StateError::InvalidInput);
         }
+
         self.transition_gateway_execution_inner(
             id,
             ordinal,
@@ -1056,6 +1097,7 @@ impl StateStore {
             epoch,
             fence
         )?;
+
         if let Some(binding) = growth {
             if binding.operation_kind != "copy"
                 || binding.operation_id != id
@@ -1066,6 +1108,7 @@ impl StateStore {
             {
                 return Err(StateError::IdempotencyConflict);
             }
+
             if old.effect_state == "proven_unpublished" {
                 crate::volume_budget::release_growth_in_transaction(
                     &tx,
@@ -1076,6 +1119,7 @@ impl StateStore {
                 return Ok(old);
             }
         }
+
         if !matches!(
             (old.effect_state.as_str(), next),
             ("active", "unknown")
@@ -1086,11 +1130,13 @@ impl StateStore {
         ) {
             return Err(StateError::EffectConflict);
         }
+
         if (next == "published_unverified") != native.is_some()
             || native.is_some_and(|value| !is_identifier(value))
         {
             return Err(StateError::InvalidInput);
         }
+
         tx.execute(
             "UPDATE gateway_executions SET effect_state=?1,native_result_id=?2 WHERE admission_id=?3 AND ordinal=?4",
             params![
@@ -1109,12 +1155,14 @@ impl StateStore {
                 .binding
                 .commit_key
         )?;
+
         if next == "unknown" {
             tx.execute(
                 "UPDATE publication_intents SET effect_state='unknown' WHERE commit_key=?1 AND effect_state='admitted'",
                 [&key]
             )?;
         }
+
         if next == "published_unverified" {
             tx.execute(
                 "UPDATE publication_intents SET effect_state='published',native_result_id=?1 WHERE commit_key=?2 AND effect_state IN ('admitted','unknown')",
@@ -1124,12 +1172,14 @@ impl StateStore {
                 ]
             )?;
         }
+
         if let Some(binding) = growth {
             crate::volume_budget::release_growth_in_transaction(
                 &tx,
                 binding
             )?;
         }
+
         let result = read_execution(
             &tx,
             id,
@@ -1217,6 +1267,7 @@ impl StateStore {
             epoch,
             fence
         )?;
+
         if let Some(binding) = growth
             && (binding.operation_kind != "copy"
                 || binding.operation_id != id
@@ -1227,6 +1278,7 @@ impl StateStore {
         {
             return Err(StateError::IdempotencyConflict);
         }
+
         if old.effect_state == "verified" {
             let existing: Option<String> = tx.query_row(
                 "SELECT receipt FROM publication_intents WHERE commit_key=?1 AND effect_state='verified'",
@@ -1238,16 +1290,19 @@ impl StateStore {
             if existing != *receipt {
                 return Err(StateError::IdempotencyConflict);
             }
+
             if let Some(binding) = growth {
                 crate::volume_budget::release_growth_in_transaction(
                     &tx,
                     binding
                 )?;
             }
+
             tx.commit()?;
 
             return Ok(existing);
         }
+
         if old.effect_state != "published_unverified"
             || receipt["resource_id"] != old.resource_id
             || receipt["admission_id"] != id
@@ -1270,6 +1325,7 @@ impl StateStore {
         {
             return Err(StateError::IdempotencyConflict);
         }
+
         let key = encode_canonical(&item.binding.commit_key)?;
         let (binding,state,native):(String,String,Option<String>)=tx.query_row(
             "SELECT binding,effect_state,native_result_id FROM publication_intents WHERE commit_key=?1",
@@ -1281,6 +1337,7 @@ impl StateStore {
             ))
         )?;
         let binding: Value = serde_json::from_str(&binding)?;
+
         if state != "published"
             || native != old.native_result_id
             || [
@@ -1297,6 +1354,7 @@ impl StateStore {
         {
             return Err(StateError::IdempotencyConflict);
         }
+
         tx.execute(
             "UPDATE publication_intents SET effect_state='verified',receipt=?1 WHERE commit_key=?2",
             params![
@@ -1311,12 +1369,14 @@ impl StateStore {
                 ordinal
             ]
         )?;
+
         if let Some(binding) = growth {
             crate::volume_budget::release_growth_in_transaction(
                 &tx,
                 binding
             )?;
         }
+
         tx.commit()?;
         Ok(receipt.clone())
     }
@@ -1328,6 +1388,7 @@ impl StateStore {
         StateError
     > {
         let mut result = Vec::new();
+
         for ordinal in 1..=3 {
             if let Some(row) = read_execution(
                 &self.connection,
@@ -1337,6 +1398,7 @@ impl StateStore {
                 result.push(row);
             }
         }
+
         Ok(result)
     }
     pub fn list_gateway_pending(
@@ -1354,6 +1416,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let mut statement=self.connection.prepare("SELECT a.admission_id FROM gateway_admissions a JOIN publication_intents p ON p.commit_key=a.commit_key WHERE a.resource_id=?1 AND a.admission_id>?2 AND p.effect_state!='verified' ORDER BY a.admission_id LIMIT ?3")?;
         let rows = statement.query_map(
             params![
@@ -1369,6 +1432,7 @@ impl StateStore {
         }
         )?;
         let mut result = Vec::new();
+
         for row in rows {
             result
                 .push(read_admission(
@@ -1376,6 +1440,7 @@ impl StateStore {
                     &row?
                 )?.ok_or(StateError::EffectConflict)?);
         }
+
         Ok(result)
     }
 }

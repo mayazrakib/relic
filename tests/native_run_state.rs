@@ -338,6 +338,7 @@ fn caps_failed_reverification_and_does_not_repeat_creation() {
     ).unwrap();
     store.mark_native_unknown("run_1").unwrap();
     assert!(store.start_native_run("run_1", "create").is_err());
+
     for attempt in 1..=3 {
         let running = store.start_native_run(
             "run_1",
@@ -357,6 +358,7 @@ fn caps_failed_reverification_and_does_not_repeat_creation() {
             unknown
         );
     }
+
     assert!(store.start_native_run("run_1", "verify").is_err());
     assert_eq!(
         store.abandon_native_run("run_1").unwrap().effect_state,

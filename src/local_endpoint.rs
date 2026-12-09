@@ -130,9 +130,11 @@ mod unix {
         }
         // SAFETY: successful fstatat initialized value.
         let value = unsafe { value.assume_init() };
+
         if value.st_mode & libc::S_IFMT != libc::S_IFDIR {
             return Err(EndpointError::IDENTITY_CHANGED);
         }
+
         Ok(build_identity(&value))
     }
 
@@ -180,6 +182,7 @@ mod unix {
         }
         // SAFETY: successful statx initialized value.
         let value = unsafe { value.assume_init() };
+
         if value.stx_mask & libc::STATX_MNT_ID == 0 {
             None
         } else {
@@ -210,11 +213,13 @@ mod unix {
     > {
         let mut decoded = Vec::with_capacity(input.len());
         let mut index = 0;
+
         while index < input.len() {
             if input[index] == b'\\' {
                 if index + 3 >= input.len() {
                     return Err(EndpointError::AMBIGUOUS_SCOPE);
                 }
+
                 let escaped = &input[index + 1..index + 4];
                 decoded.push(match escaped {
                     b"040" => b' ',
@@ -228,23 +233,30 @@ mod unix {
                 if input[index] == 0 {
                     return Err(EndpointError::AMBIGUOUS_SCOPE);
                 }
+
                 decoded.push(input[index]);
                 index += 1;
             }
         }
+
         if decoded.first() != Some(&b'/') {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         let mut result = Vec::new();
+
         if decoded.len() == 1 {
             return Ok(result);
         }
+
         for component in decoded[1..].split(|byte| *byte == b'/') {
             if component.is_empty() || component == b"." || component == b".." {
                 return Err(EndpointError::AMBIGUOUS_SCOPE);
             }
+
             result.push(component.to_vec());
         }
+
         Ok(result)
     }
 
@@ -256,7 +268,9 @@ mod unix {
         if data.len() > 512 * 1024 {
             return Err(EndpointError::LIMIT_EXCEEDED);
         }
+
         let mut result = Vec::new();
+
         for line in data
             .split(|byte| *byte == b'\n')
             .filter(|line| !line.is_empty())
@@ -264,6 +278,7 @@ mod unix {
             if result.len() >= 4096 {
                 return Err(EndpointError::LIMIT_EXCEEDED);
             }
+
             let fields: Vec<&[u8]> = line.split(|byte| *byte == b' ').collect();
             let separator = fields
                 .iter()
@@ -275,6 +290,7 @@ mod unix {
             {
                 return Err(EndpointError::AMBIGUOUS_SCOPE);
             }
+
             let parse = |value: &[u8]| -> Result<
                 u64,
                 EndpointError
@@ -287,6 +303,7 @@ mod unix {
                 if n.to_string() != text {
                     return Err(EndpointError::AMBIGUOUS_SCOPE);
                 }
+
                 Ok(n)
             };
             let id = parse(fields[0])?;
@@ -303,6 +320,7 @@ mod unix {
             if id == 0 || result.iter().any(|entry: &MountEntry| entry.id == id) {
                 return Err(EndpointError::AMBIGUOUS_SCOPE);
             }
+
             result.push(MountEntry {
                 id,
                 major,
@@ -314,9 +332,11 @@ mod unix {
                     .to_owned()
             });
         }
+
         if result.is_empty() {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         Ok(result)
     }
 
@@ -335,6 +355,7 @@ mod unix {
         if result.len() > 512 * 1024 {
             return Err(EndpointError::LIMIT_EXCEEDED);
         }
+
         Ok(result)
     }
 
@@ -361,15 +382,18 @@ mod unix {
         {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         if !namespace.starts_with(&selected.mountpoint) {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         if mounts
             .iter()
             .any(|mount| mount.id != id && mount.mountpoint.starts_with(namespace))
         {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         let mut origin = selected.root.clone();
         origin.extend_from_slice(&namespace[selected.mountpoint.len()..]);
         Ok(origin)
@@ -387,10 +411,13 @@ mod unix {
         {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         if bytes == b"/" {
             return Ok(Vec::new());
         }
+
         let mut result = Vec::new();
+
         for component in bytes[1..].split(|byte| *byte == b'/') {
             if component.is_empty()
                 || component.len() > MAX_COMPONENT_BYTES
@@ -399,11 +426,14 @@ mod unix {
             {
                 return Err(EndpointError::AMBIGUOUS_SCOPE);
             }
+
             result.push(component.to_vec());
+
             if result.len() > MAX_DEPTH {
                 return Err(EndpointError::LIMIT_EXCEEDED);
             }
         }
+
         Ok(result)
     }
 
@@ -428,10 +458,13 @@ mod unix {
         if count < 0 {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         let count = usize::try_from(count).map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
+
         if count > MAX_PATH_BYTES {
             return Err(EndpointError::LIMIT_EXCEEDED);
         }
+
         bytes.truncate(count);
         split_native_path(&bytes)?;
         Ok(bytes)
@@ -481,9 +514,11 @@ mod unix {
             .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
         let value = value.trim();
         let parsed = uuid::Uuid::parse_str(value).map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
+
         if parsed.to_string() != value {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         Ok(value.to_owned())
     }
 
@@ -499,6 +534,7 @@ mod unix {
         if inode == 0 {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         Ok(inode)
     }
 
@@ -544,6 +580,7 @@ mod unix {
         if endpoint.identities.len() != namespace.len() + 1 {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         if get_kernel_path(endpoint)? != path
             || read_mountinfo()? != mount_snapshot
             || get_boot_id()? != boot_id
@@ -551,6 +588,7 @@ mod unix {
         {
             return Err(EndpointError::IDENTITY_CHANGED);
         }
+
         endpoint.revalidate()?;
         let observation = PhysicalScopeObservation {
             path_base64url: URL_SAFE_NO_PAD.encode(path),
@@ -580,15 +618,18 @@ mod unix {
         EndpointError
     > {
         use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+
         if value.len() > max_bytes.saturating_mul(4).div_ceil(3) {
             return Err(EndpointError::LIMIT_EXCEEDED);
         }
+
         let bytes = URL_SAFE_NO_PAD
             .decode(value)
             .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
         if bytes.len() > max_bytes || URL_SAFE_NO_PAD.encode(&bytes) != value {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         Ok(bytes)
     }
 
@@ -620,15 +661,18 @@ mod unix {
         {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         let boot =
             uuid::Uuid::parse_str(&value.boot_id).map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
         if boot.to_string() != value.boot_id {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         let path = split_native_path(&decode_component(
             &value.path_base64url,
             MAX_PATH_BYTES
         )?)?;
+
         if path.len() + 1 != value.ancestor_identities.len()
             || value.ancestor_identities.last()
                 != Some(&FileIdentity {
@@ -639,8 +683,10 @@ mod unix {
         {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         let mut total = value.path_base64url.len();
         let mut origins = Vec::with_capacity(value.origin_components_base64url.len());
+
         for encoded in &value.origin_components_base64url {
             total = total
                 .checked_add(encoded.len())
@@ -648,10 +694,12 @@ mod unix {
             if total > 256 * 1024 {
                 return Err(EndpointError::LIMIT_EXCEEDED);
             }
+
             let component = decode_component(
                 encoded,
                 MAX_COMPONENT_BYTES
             )?;
+
             if component.is_empty()
                 || component.contains(&0)
                 || component.contains(&b'/')
@@ -660,8 +708,10 @@ mod unix {
             {
                 return Err(EndpointError::AMBIGUOUS_SCOPE);
             }
+
             origins.push(component);
         }
+
         if serde_json::to_vec(value)
             .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?
             .len()
@@ -669,6 +719,7 @@ mod unix {
         {
             return Err(EndpointError::LIMIT_EXCEEDED);
         }
+
         Ok((path, origins))
     }
 
@@ -694,12 +745,14 @@ mod unix {
     > {
         let (left_path, left_origin) = validate_observation(left)?;
         let (right_path, right_origin) = validate_observation(right)?;
+
         if left.boot_id != right.boot_id
             || left.mount_namespace_inode != right.mount_namespace_inode
             || left.mountinfo_sha256 != right.mountinfo_sha256
         {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
+
         let left_id = FileIdentity {
             device: left.device,
             inode: left.inode
@@ -715,14 +768,17 @@ mod unix {
         {
             return Err(EndpointError::OVERLAP);
         }
+
         if left.device == right.device {
             if left.fs_type != right.fs_type {
                 return Err(EndpointError::AMBIGUOUS_SCOPE);
             }
+
             if left_origin.starts_with(&right_origin) || right_origin.starts_with(&left_origin) {
                 return Err(EndpointError::OVERLAP);
             }
         }
+
         Ok(())
     }
 
@@ -767,9 +823,11 @@ mod unix {
         > {
             #[cfg(not(target_os = "linux"))]
             let _ = readable;
+
             if !path.is_absolute() {
                 return Err(EndpointError::INVALID_PATH);
             }
+
             if path.as_os_str().as_bytes().len() > MAX_PATH_BYTES {
                 return Err(EndpointError::LIMIT_EXCEEDED);
             }
@@ -788,6 +846,7 @@ mod unix {
             let mut identities = vec![get_identity(root.as_raw_fd())?];
             let mut directories = vec![root];
             let mut names = Vec::new();
+
             for component in path.components() {
                 let name = match component {
                     Component::RootDir => continue,
@@ -797,9 +856,11 @@ mod unix {
                 if names.len() >= MAX_DEPTH {
                     return Err(EndpointError::LIMIT_EXCEEDED);
                 }
+
                 if name.as_bytes().len() > MAX_COMPONENT_BYTES {
                     return Err(EndpointError::LIMIT_EXCEEDED);
                 }
+
                 let name =
                     CString::new(name.as_bytes()).map_err(|_| EndpointError::INVALID_PATH)?;
                 let parent = directories.last().unwrap().as_raw_fd();
@@ -812,13 +873,16 @@ mod unix {
                     &name
                 )?;
                 let actual = get_identity(child.as_raw_fd())?;
+
                 if before != actual {
                     return Err(EndpointError::IDENTITY_CHANGED);
                 }
+
                 names.push(name);
                 directories.push(child);
                 identities.push(actual);
             }
+
             if identities.last().copied() != Some(expected) {
                 return Err(EndpointError::IDENTITY_CHANGED);
             }
@@ -882,6 +946,7 @@ mod unix {
                 if get_identity(file.as_raw_fd())? != self.identities[index] {
                     return Err(EndpointError::IDENTITY_CHANGED);
                 }
+
                 if index > 0
                     && get_entry_identity(
                         self.directories[index - 1].as_raw_fd(),
@@ -891,11 +956,13 @@ mod unix {
                     return Err(EndpointError::IDENTITY_CHANGED);
                 }
             }
+
             if self.mount_id.is_some()
                 && get_mount_id(self.directory().as_raw_fd()) != self.mount_id
             {
                 return Err(EndpointError::IDENTITY_CHANGED);
             }
+
             Ok(())
         }
 
@@ -926,6 +993,7 @@ mod unix {
             if block == 0 || available_bytes > capacity_bytes {
                 return Err(EndpointError::LIMIT_EXCEEDED);
             }
+
             self.revalidate()?;
             Ok(StorageCapacity {
                 available_bytes,
@@ -943,7 +1011,9 @@ mod unix {
         if endpoints.is_empty() || endpoints.len() > MAX_ENDPOINTS {
             return Err(EndpointError::LIMIT_EXCEEDED);
         }
+
         let mut descriptor_count = 0usize;
+
         for endpoint in endpoints {
             descriptor_count = descriptor_count
                 .checked_add(endpoint.directories.len())
@@ -951,8 +1021,10 @@ mod unix {
             if descriptor_count > 1024 {
                 return Err(EndpointError::LIMIT_EXCEEDED);
             }
+
             endpoint.revalidate()?;
         }
+
         for (index, left) in endpoints.iter().enumerate() {
             for right in &endpoints[index + 1..] {
                 if left.identities.contains(&right.identity())
@@ -988,6 +1060,7 @@ mod unix {
                     return Err(EndpointError::IDENTITY_CHANGED);
                 }
             }
+
             (snapshot, origins, paths)
         };
         for (index, left) in endpoints.iter().enumerate() {
@@ -997,6 +1070,7 @@ mod unix {
                     if left.identity().device == right.identity().device {
                         let a = &origins[index];
                         let b = &origins[index + 1 + offset];
+
                         if a.starts_with(b) || b.starts_with(a) {
                             return Err(EndpointError::OVERLAP);
                         }
@@ -1005,6 +1079,7 @@ mod unix {
                 #[cfg(not(target_os = "linux"))]
                 {
                     let _ = offset;
+
                     if left.mount_id.is_none() || left.mount_id != right.mount_id {
                         return Err(EndpointError::AMBIGUOUS_SCOPE);
                     }
@@ -1021,6 +1096,7 @@ mod unix {
                 return Err(EndpointError::IDENTITY_CHANGED);
             }
         }
+
         let scopes = endpoints
             .iter()
             .map(|endpoint| {
@@ -1038,6 +1114,7 @@ mod unix {
         for endpoint in endpoints {
             endpoint.revalidate()?;
         }
+
         Ok(scopes)
     }
     #[cfg(all(test, target_os = "linux"))]

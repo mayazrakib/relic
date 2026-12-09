@@ -142,6 +142,7 @@ fn seals_only_with_linked_manifest_and_persists_immutable_record() {
 fn validates_inputs_and_abandonment() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
+
     for id in ["one", "two"] {
         store.bind_capture(&capture(id)).unwrap();
         store.prepare_payload_artifact(&payload(
@@ -149,6 +150,7 @@ fn validates_inputs_and_abandonment() {
             id
         )).unwrap();
     }
+
     let page = store.list_pending_payloads(
         "",
         1

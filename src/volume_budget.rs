@@ -52,6 +52,7 @@ fn validate_binding(binding: &GrowthBinding) -> Result<
         .strip_prefix("unix:")
         .ok_or(StateError::InvalidInput)?;
     let (storage_device, inode) = storage.split_once(':').ok_or(StateError::InvalidInput)?;
+
     if !is_canonical_number(device)
         || device != storage_device
         || !is_canonical_number(inode)
@@ -68,6 +69,7 @@ fn validate_binding(binding: &GrowthBinding) -> Result<
     {
         return Err(StateError::InvalidInput);
     }
+
     Ok(())
 }
 
@@ -131,6 +133,7 @@ fn read_growth(
             if !is_canonical_number(&epoch) || !is_canonical_number(&fence) {
                 return Err(StateError::EffectConflict);
             }
+
             let binding = GrowthBinding {
                 operation_kind: kind.into(),
                 operation_id: id.into(),
@@ -143,9 +146,11 @@ fn read_growth(
                 max_bytes: u64::try_from(max_bytes).map_err(|_| StateError::EffectConflict)?
             };
             validate_binding(&binding)?;
+
             if effect_state != "held" && effect_state != "released" {
                 return Err(StateError::EffectConflict);
             }
+
             Ok(GrowthRecord {
                 binding,
                 effect_state
@@ -167,15 +172,19 @@ fn get_sum(
     let mut rows = statement.query(rusqlite::params_from_iter(volume))?;
     let mut sum = 0u64;
     let mut count = 0u64;
+
     while let Some(row) = rows.next()? {
         count = count.checked_add(1).ok_or(StateError::QuotaExceeded)?;
+
         if count > MAX_GROWTH_RECORDS {
             return Err(StateError::QuotaExceeded);
         }
+
         let value: i64 = row.get(0)?;
         let value = u64::try_from(value).map_err(|_| StateError::EffectConflict)?;
         sum = sum.checked_add(value).ok_or(StateError::QuotaExceeded)?;
     }
+
     Ok(sum)
 }
 
@@ -242,6 +251,7 @@ fn check_journal(
     if !is_match {
         return Err(StateError::EffectConflict);
     }
+
     Ok(())
 }
 
@@ -314,14 +324,17 @@ impl StateStore {
             [],
             |row| row.get(0)
         )?;
+
         if is_ready {
             return Err(StateError::EffectConflict);
         }
+
         check_journal(
             &tx,
             binding,
             JournalCheck::INVENTORY
         )?;
+
         if let Some(saved) = read_growth(
             &tx,
             &binding.operation_kind,
@@ -331,10 +344,12 @@ impl StateStore {
             if saved.binding != *binding || saved.effect_state != "held" {
                 return Err(StateError::IdempotencyConflict);
             }
+
             tx.commit()?;
 
             return Ok(saved);
         }
+
         let count: i64 =
             tx.query_row(
                 "SELECT count(*) FROM destination_growth",
@@ -344,6 +359,7 @@ impl StateStore {
         if count < 0 || count as u64 >= MAX_GROWTH_RECORDS {
             return Err(StateError::QuotaExceeded);
         }
+
         tx.execute(
             "INSERT INTO destination_growth(operation_kind,operation_id,ordinal,resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,'held')",
             params![
@@ -379,9 +395,11 @@ impl StateStore {
             [],
             |row| row.get(0)
         )?;
+
         if !is_staging_ready {
             return Err(StateError::InventoryRequired);
         }
+
         let count: i64 =
             tx.query_row(
                 "SELECT count(*) FROM destination_growth",
@@ -391,9 +409,11 @@ impl StateStore {
         if count < 0 || count as u64 > MAX_GROWTH_RECORDS {
             return Err(StateError::QuotaExceeded);
         }
+
         {
             let mut statement = tx.prepare("SELECT operation_kind,operation_id,ordinal FROM destination_growth ORDER BY operation_kind,operation_id,ordinal")?;
             let mut rows = statement.query([])?;
+
             while let Some(row) = rows.next()? {
                 let kind: String = row.get(0)?;
                 let id: String = row.get(1)?;
@@ -416,9 +436,11 @@ impl StateStore {
             [],
             |row| row.get(0)
         )?;
+
         if is_init_missing || is_copy_missing {
             return Err(StateError::InventoryRequired);
         }
+
         get_total_held_growth(&tx)?;
         tx.execute(
             "UPDATE destination_growth_metadata SET inventory_complete=1 WHERE singleton=1",
@@ -440,9 +462,11 @@ pub(crate) fn reserve_growth_in_transaction(
     StateError
 > {
     validate_binding(binding)?;
+
     if capacity == 0 || available > capacity {
         return Err(StateError::InvalidInput);
     }
+
     let is_ready: bool = tx.query_row(
         "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
         [],
@@ -453,9 +477,11 @@ pub(crate) fn reserve_growth_in_transaction(
         [],
         |row| row.get(0)
     )?;
+
     if !is_ready || !is_staging_ready {
         return Err(StateError::InventoryRequired);
     }
+
     check_journal(
         tx,
         binding,
@@ -467,20 +493,24 @@ pub(crate) fn reserve_growth_in_transaction(
         &binding.operation_id,
         binding.ordinal
     )?;
+
     if previous
         .as_ref()
         .is_some_and(|reservation| reservation.binding != *binding || reservation.effect_state != "held")
     {
         return Err(StateError::IdempotencyConflict);
     }
+
     let count: i64 = tx.query_row(
         "SELECT count(*) FROM destination_growth",
         [],
         |row| row.get(0)
     )?;
+
     if previous.is_none() && (count < 0 || count as u64 >= MAX_GROWTH_RECORDS) {
         return Err(StateError::QuotaExceeded);
     }
+
     let staging = get_sum(
         tx,
         "SELECT max_bytes FROM staging_quota",
@@ -500,9 +530,11 @@ pub(crate) fn reserve_growth_in_transaction(
     if required > available {
         return Err(StateError::QuotaExceeded);
     }
+
     if let Some(record) = previous {
         return Ok(record);
     }
+
     tx.execute(
         "INSERT INTO destination_growth(operation_kind,operation_id,ordinal,resource_id,storage_identity,volume_identity,receiver_epoch,fence_generation,max_bytes,effect_state) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,'held')",
         params![
@@ -547,9 +579,11 @@ pub(crate) fn release_growth_in_transaction(
     if record.binding != *binding {
         return Err(StateError::IdempotencyConflict);
     }
+
     if record.effect_state == "released" {
         return Ok(());
     }
+
     let changed = tx.execute(
         "UPDATE destination_growth SET effect_state='released' WHERE operation_kind=?1 AND operation_id=?2 AND ordinal=?3 AND effect_state='held'",
         params![
@@ -558,8 +592,10 @@ pub(crate) fn release_growth_in_transaction(
             binding.ordinal
         ]
     )?;
+
     if changed != 1 {
         return Err(StateError::EffectConflict);
     }
+
     Ok(())
 }

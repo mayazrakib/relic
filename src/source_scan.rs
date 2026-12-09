@@ -160,6 +160,7 @@ mod unix {
             let fd = file.into_raw_fd();
             // SAFETY: fd is owned and valid; fdopendir takes ownership only on success.
             let directory = unsafe { libc::fdopendir(fd) };
+
             if directory.is_null() {
                 // SAFETY: fd remains owned here when fdopendir fails.
                 unsafe {
@@ -168,6 +169,7 @@ mod unix {
 
                 return Err(io::Error::last_os_error().into());
             }
+
             Ok(Self(directory))
         }
 
@@ -186,6 +188,7 @@ mod unix {
             }
             // SAFETY: self owns a live directory stream and access is exclusive.
             let entry = unsafe { libc::readdir(self.0) };
+
             if entry.is_null() {
                 let error = io::Error::last_os_error();
 
@@ -303,6 +306,7 @@ mod unix {
             name.as_ptr(),
             flags
         ) };
+
         if opened < 0 {
             return Err(io::Error::last_os_error().into());
         }
@@ -393,6 +397,7 @@ mod unix {
             if self.entries > self.limits.max_entries {
                 return Err(ScanError::LIMIT_EXCEEDED);
             }
+
             self.spool.append_entry(&ManifestEntry {
                 source_id: self.source_id.to_owned(),
                 path_encoding: "unix_bytes".to_owned(),
@@ -422,6 +427,7 @@ mod unix {
             if size > self.limits.max_file_bytes || total > self.limits.max_total_bytes {
                 return Err(ScanError::LIMIT_EXCEEDED);
             }
+
             let mut hasher = Sha256::new();
             let mut buffer = Zeroizing::new([0u8; 65_536]);
             let mut read_bytes = 0u64;
@@ -430,27 +436,33 @@ mod unix {
                 &self.path,
                 size
             )?;
+
             loop {
                 self.guard.check()?;
                 let length = file.read(&mut buffer[..])?;
+
                 if length == 0 {
                     break;
                 }
+
                 read_bytes = read_bytes
                     .checked_add(length as u64)
                     .ok_or(ScanError::LIMIT_EXCEEDED)?;
                 if read_bytes > size {
                     return Err(ScanError::CHANGED);
                 }
+
                 hasher.update(&buffer[..length]);
                 self.spool.write_file_chunk(&buffer[..length])?;
             }
+
             if read_bytes != size || !matches_stat(
                 before,
                 &get_stat(file.as_raw_fd())?
             ) {
                 return Err(ScanError::CHANGED);
             }
+
             self.total_bytes = total;
             let hex: String = hasher
                 .finalize()
@@ -480,14 +492,18 @@ mod unix {
                 None
             )?;
             let mut directory = Directory::open(file)?;
+
             while let Some(name) = directory.next()? {
                 self.guard.check()?;
+
                 if name == b"." || name == b".." {
                     continue;
                 }
+
                 if depth >= self.limits.max_depth || self.entries >= self.limits.max_entries {
                     return Err(ScanError::LIMIT_EXCEEDED);
                 }
+
                 let name_c =
                     CString::new(name.clone()).map_err(|_| ScanError::UNSUPPORTED_ENTRY)?;
                 let initial = get_entry_stat(
@@ -500,22 +516,27 @@ mod unix {
                 }
 
                 let kind = initial.st_mode & libc::S_IFMT;
+
                 if kind != libc::S_IFREG && kind != libc::S_IFDIR {
                     return Err(ScanError::UNSUPPORTED_ENTRY);
                 }
+
                 let child = open_at(
                     directory.fd(),
                     &name_c,
                     kind == libc::S_IFDIR
                 )?;
                 let opened = get_stat(child.as_raw_fd())?;
+
                 if !matches_stat(
                     &initial,
                     &opened
                 ) {
                     return Err(ScanError::CHANGED);
                 }
+
                 self.path.push(URL_SAFE_NO_PAD.encode(&name));
+
                 if kind == libc::S_IFDIR {
                     self.scan_directory(
                         child,
@@ -528,7 +549,9 @@ mod unix {
                         &opened
                     )?;
                 }
+
                 self.path.pop();
+
                 if !matches_stat(
                     &opened,
                     &get_entry_stat(
@@ -539,12 +562,14 @@ mod unix {
                     return Err(ScanError::CHANGED);
                 }
             }
+
             if !matches_stat(
                 before,
                 &get_stat(directory.fd())?
             ) {
                 return Err(ScanError::CHANGED);
             }
+
             Ok(())
         }
     }
@@ -567,6 +592,7 @@ mod unix {
         {
             return Err(ScanError::INVALID_LIMITS);
         }
+
         guard.check()?;
         endpoint.revalidate().map_err(|_| ScanError::ENDPOINT)?;
         let file = open_at(
@@ -576,12 +602,14 @@ mod unix {
         )?;
         let before = get_stat(file.as_raw_fd())?;
         let pinned = get_stat(endpoint.directory().as_raw_fd())?;
+
         if !matches_stat(
             &before,
             &pinned
         ) {
             return Err(ScanError::CHANGED);
         }
+
         let mut scanner = Scanner {
             source_id,
             spool: &mut sink,
@@ -598,12 +626,14 @@ mod unix {
             0
         )?;
         let count = scanner.entries;
+
         if !matches_stat(
             &before,
             &get_stat(endpoint.directory().as_raw_fd())?
         ) {
             return Err(ScanError::CHANGED);
         }
+
         endpoint.revalidate().map_err(|_| ScanError::ENDPOINT)?;
         guard.check()?;
         Ok((sink, count))
@@ -627,6 +657,7 @@ mod unix {
         {
             return Err(ScanError::INVALID_LIMITS);
         }
+
         guard.check()?;
         let path =
             CString::new(root.as_os_str().as_bytes()).map_err(|_| ScanError::UNSUPPORTED_ENTRY)?;
@@ -662,6 +693,7 @@ mod unix {
             &before,
             0
         )?;
+
         if !matches_stat(
             &before,
             &get_entry_stat(
@@ -671,6 +703,7 @@ mod unix {
         ) {
             return Err(ScanError::CHANGED);
         }
+
         guard.check()?;
         Ok(spool)
     }

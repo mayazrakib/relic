@@ -75,6 +75,7 @@ fn scans_unsorted_names_and_hashes_file_bytes() {
             if entry.kind == "file" {
                 files.push((entry.path.clone(), entry.content_digest.clone()));
             }
+
             Ok(())
         })
         .unwrap();
@@ -135,6 +136,7 @@ fn rejects_symlinks_limits_and_cancellation_without_returning_spool() {
         ).unwrap();
         let mut limits = get_limits();
         let guard = StageGuard::default();
+
         match scenario {
             "link" => symlink(
                 "child",
@@ -146,6 +148,7 @@ fn rejects_symlinks_limits_and_cancellation_without_returning_spool() {
             "cancel" => guard.cancellation.cancel(),
             _ => unreachable!()
         }
+
         let result = scan_source(
             &root,
             "source_1",
@@ -157,6 +160,7 @@ fn rejects_symlinks_limits_and_cancellation_without_returning_spool() {
             result.is_err(),
             "accepted {scenario}"
         );
+
         if scenario == "link" {
             assert!(matches!(result, Err(ScanError::UNSUPPORTED_ENTRY)));
         }

@@ -22,9 +22,11 @@ fn parse_counter(value: &str) -> Result<
     StateError
 > {
     let number = value.parse::<u64>().map_err(|_| StateError::InvalidInput)?;
+
     if number == 0 || number.to_string() != value {
         return Err(StateError::InvalidInput);
     }
+
     Ok(number)
 }
 fn parse_identity(value: &str) -> Result<
@@ -32,25 +34,31 @@ fn parse_identity(value: &str) -> Result<
     StateError
 > {
     let mut parts = value.split(':');
+
     if parts.next() != Some("unix") {
         return Err(StateError::InvalidInput);
     }
+
     let parse = |s: Option<&str>| -> Result<
         u64,
         StateError
     > {
         let s = s.ok_or(StateError::InvalidInput)?;
         let n = s.parse::<u64>().map_err(|_| StateError::InvalidInput)?;
+
         if n.to_string() != s {
             return Err(StateError::InvalidInput);
         }
+
         Ok(n)
     };
     let device = parse(parts.next())?;
     let inode = parse(parts.next())?;
+
     if parts.next().is_some() {
         return Err(StateError::InvalidInput);
     }
+
     Ok((device, inode))
 }
 fn read_layout(
@@ -164,6 +172,7 @@ fn check_authority(
     if epoch == 0 || fence == 0 || epoch != resource.epoch || fence != resource.fence {
         return Err(StateError::EffectConflict);
     }
+
     Ok(())
 }
 impl StateStore {
@@ -177,6 +186,7 @@ impl StateStore {
         if !valid_identifier_text(id) {
             return Err(StateError::InvalidInput);
         }
+
         read_layout(
             &self.connection,
             id
@@ -192,6 +202,7 @@ impl StateStore {
         if !valid_identifier_text(id) {
             return Err(StateError::InvalidInput);
         }
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -199,6 +210,7 @@ impl StateStore {
             &tx,
             id
         )?;
+
         if let Some(record) = read_layout(
             &tx,
             id
@@ -207,9 +219,11 @@ impl StateStore {
 
             return Ok(record);
         }
+
         if resource.state != "prepared" || resource.repository_id.is_some() {
             return Err(StateError::EffectConflict);
         }
+
         tx.execute(
             "INSERT INTO gateway_layouts(resource_id,effect_state) VALUES(?1,'prepared')",
             [id]
@@ -271,9 +285,11 @@ impl StateStore {
             id
         )?.ok_or(StateError::EffectConflict)?;
         let root = parse_identity(&resource.binding.storage_identity)?;
+
         if physical.0 != root.0 || physical == root {
             return Err(StateError::InvalidInput);
         }
+
         let previous = if is_scratch {
             &record.scratch_identity
         } else {
@@ -283,13 +299,16 @@ impl StateStore {
             if previous != identity {
                 return Err(StateError::IdempotencyConflict);
             }
+
             tx.commit()?;
 
             return Ok(record);
         }
+
         if resource.state != "prepared" || record.effect_state != "prepared" {
             return Err(StateError::EffectConflict);
         }
+
         if is_scratch {
             let owner = record
                 .owner_identity
@@ -298,6 +317,7 @@ impl StateStore {
             if parse_identity(owner)? == physical {
                 return Err(StateError::InvalidInput);
             }
+
             tx.execute(
                 "UPDATE gateway_layouts SET scratch_identity=?1 WHERE resource_id=?2",
                 params![
@@ -314,6 +334,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         let result = read_layout(
             &tx,
             id
@@ -339,17 +360,20 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         if record.effect_state != "prepared" {
             tx.commit()?;
 
             return Ok(record);
         }
+
         if resource.state != "prepared"
             || record.owner_identity.is_none()
             || record.scratch_identity.is_none()
         {
             return Err(StateError::EffectConflict);
         }
+
         tx.execute(
             "UPDATE gateway_layouts SET effect_state='ready' WHERE resource_id=?1",
             [id]
@@ -418,6 +442,7 @@ impl StateStore {
         {
             return Err(StateError::IdempotencyConflict);
         }
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -434,6 +459,7 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         if resource.state != "prepared"
             || resource.repository_id.is_some()
             || record.effect_state != "ready"
@@ -441,6 +467,7 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
+
         tx.execute(
             "UPDATE gateway_layouts SET effect_state='initializing',initialization_attempts=1,launch_protocol=1,initialization_epoch=?1,initialization_fence=?2 WHERE resource_id=?3",
             params![
@@ -449,6 +476,7 @@ impl StateStore {
                 id
             ]
         )?;
+
         if let Some((binding, capacity, available)) = growth {
             crate::volume_budget::reserve_growth_in_transaction(
                 &tx,
@@ -457,6 +485,7 @@ impl StateStore {
                 available
             )?;
         }
+
         let result = read_layout(
             &tx,
             id
@@ -476,9 +505,11 @@ impl StateStore {
         StateError
     > {
         let encoded = serde_json::to_string(identity)?;
+
         if encoded.len() > 16384 {
             return Err(StateError::InvalidInput);
         }
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -495,6 +526,7 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         if record.effect_state != "initializing"
             || record.launch_protocol != 1
             || record.initialization_epoch != Some(epoch)
@@ -502,6 +534,7 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
+
         if let Some(previous) = &record.containment {
             if previous != identity {
                 return Err(StateError::IdempotencyConflict);
@@ -515,6 +548,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         let result = read_layout(
             &tx,
             id
@@ -549,6 +583,7 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         if record.launch_protocol != 1
             || record.containment.is_some()
             || record.initialization_epoch != Some(epoch)
@@ -560,6 +595,7 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
+
         tx.execute(
             "UPDATE gateway_layouts SET effect_state='unknown' WHERE resource_id=?1",
             [id]
@@ -597,6 +633,7 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         if !matches!(
             resource.state.as_str(),
             "prepared" | "blocked"
@@ -606,14 +643,17 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
+
         if record.effect_state == "unknown" {
             tx.commit()?;
 
             return Ok(record);
         }
+
         if record.effect_state != "initializing" {
             return Err(StateError::EffectConflict);
         }
+
         tx.execute(
             "UPDATE gateway_layouts SET effect_state='unknown' WHERE resource_id=?1",
             [id]
@@ -685,6 +725,7 @@ impl StateStore {
         {
             return Err(StateError::IdempotencyConflict);
         }
+
         if repository_id.len() != 64
             || !repository_id
                 .bytes()
@@ -692,6 +733,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -708,10 +750,12 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         if record.initialization_epoch != Some(epoch) || record.initialization_fence != Some(fence)
         {
             return Err(StateError::EffectConflict);
         }
+
         if record.effect_state == "initialized" {
             if !matches!(
                 resource.state.as_str(),
@@ -721,16 +765,19 @@ impl StateStore {
             {
                 return Err(StateError::IdempotencyConflict);
             }
+
             if let Some(binding) = growth {
                 crate::volume_budget::release_growth_in_transaction(
                     &tx,
                     binding
                 )?;
             }
+
             tx.commit()?;
 
             return Ok(record);
         }
+
         if !matches!(
             resource.state.as_str(),
             "prepared" | "blocked"
@@ -743,6 +790,7 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
+
         let changed=tx.execute(
             "UPDATE gateway_resources SET effect_state=CASE WHEN effect_state='blocked' THEN 'blocked' ELSE 'ready' END,repository_id=?1 WHERE resource_id=?2 AND effect_state IN ('prepared','blocked') AND repository_id IS NULL",
             params![
@@ -750,19 +798,23 @@ impl StateStore {
                 id
             ]
         )?;
+
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }
+
         tx.execute(
             "UPDATE gateway_layouts SET effect_state='initialized' WHERE resource_id=?1",
             [id]
         )?;
+
         if let Some(binding) = growth {
             crate::volume_budget::release_growth_in_transaction(
                 &tx,
                 binding
             )?;
         }
+
         let result = read_layout(
             &tx,
             id

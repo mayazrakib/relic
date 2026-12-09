@@ -47,9 +47,11 @@ fn scoped_access_checks_registered_owner_and_staging_ancestry() {
     let staging = root.path().join("staging");
     let other = root.path().join("other");
     let sibling = root.path().join("sibling");
+
     for path in [&staging, &other, &sibling] {
         create_directory(path);
     }
+
     let child = staging.join("child");
     create_directory(&child);
     let staging_endpoint = get_endpoint(&staging);
@@ -372,6 +374,7 @@ fn simultaneous_controllers_cannot_register_nested_writers() {
     drop(state);
     let barrier = Arc::new(Barrier::new(3));
     let mut workers = Vec::new();
+
     for (index, target) in [(0, parent), (1, child)] {
         let path = path.clone();
         let barrier = barrier.clone();
@@ -392,6 +395,7 @@ fn simultaneous_controllers_cannot_register_nested_writers() {
             .is_ok()
         }));
     }
+
     barrier.wait();
     assert_eq!(
         workers

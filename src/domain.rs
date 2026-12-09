@@ -138,6 +138,7 @@ impl DestinationRun {
         DomainError
     > {
         use DestinationState::*;
+
         if !matches!(
             target,
             WAITING | PAUSED | RECOVERING
@@ -245,6 +246,7 @@ impl Attempt {
         DomainError
     > {
         use AttemptState::*;
+
         if !matches!(
             (self.state, target),
             (PREPARING, TRANSFERRING) | (TRANSFERRING, VERIFYING) | (VERIFYING, COMMITTING)
@@ -392,6 +394,7 @@ impl Occurrence {
         DomainError
     > {
         let destination = &binding.commit_key.destination_id;
+
         if self.state != OccurrenceState::ACTIVE {
             return Err(DomainError::InvalidTransition);
         }

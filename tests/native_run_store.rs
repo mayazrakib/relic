@@ -378,6 +378,7 @@ fn rejects_replaced_owner_and_extra_layout_entries() {
             )
             .unwrap();
         let container = native.join("native_run_1");
+
         match scenario {
             "owner" => {
                 let original = container.join("owner.lock");
@@ -412,6 +413,7 @@ fn rejects_replaced_owner_and_extra_layout_entries() {
             }
             _ => unreachable!()
         }
+
         assert!(
             store
                 .prepare(&mut state, &binding, &StageGuard::default())
@@ -421,6 +423,7 @@ fn rejects_replaced_owner_and_extra_layout_entries() {
             state.get_native_run("run_1").unwrap().unwrap().effect_state,
             "ready"
         );
+
         if scenario == "extra" {
             assert_eq!(
                 fs::read(container.join("unexpected")).unwrap(),
@@ -599,6 +602,7 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
     let marker = native.join("native_run_1/scratch/membership");
     let observer = std::thread::spawn(move || {
         let deadline = Instant::now() + Duration::from_secs(3);
+
         loop {
             if let Ok(member) = fs::read_to_string(&marker) {
                 let control = Path::new("/sys/fs/cgroup")
@@ -621,6 +625,7 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
 
                 return control;
             }
+
             assert!(
                 Instant::now() < deadline,
                 "worker did not report its membership"
@@ -739,9 +744,11 @@ fn legacy_unrecorded_running_and_unknown_runs_require_reconciliation() {
             "run_1",
             "create"
         ).unwrap();
+
         if initial == "unknown" {
             state.mark_native_unknown("run_1").unwrap();
         }
+
         let db = rusqlite::Connection::open(state_path.join("state.sqlite3")).unwrap();
         db.execute(
             "UPDATE native_runs SET scope_protocol=0,operation_token=NULL,worker_identity=NULL WHERE run_id='run_1'",
@@ -925,9 +932,11 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
     });
     let identity = bound_rx.recv_timeout(Duration::from_secs(5)).unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
+
     while !marker.exists() && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(10));
     }
+
     assert!(marker.exists());
     let pool = ResourcePool::new(
         ResourceClass::BALANCED,

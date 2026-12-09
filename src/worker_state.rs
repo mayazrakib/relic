@@ -17,13 +17,16 @@ pub fn get_readonly_state_paths(
     use std::os::unix::fs::MetadataExt;
 
     let configured = std::fs::symlink_metadata(configured_dir)?;
+
     if !configured.is_dir() || configured.file_type().is_symlink() {
         return Err(StateError::InsecureDirectory);
     }
+
     let directory = std::fs::canonicalize(configured_dir)?;
     let canonical = std::fs::metadata(&directory)?;
     // SAFETY: geteuid has no memory safety preconditions.
     let owner = unsafe { libc::geteuid() };
+
     if configured.dev() != canonical.dev()
         || configured.ino() != canonical.ino()
         || configured.uid() != owner
@@ -31,14 +34,18 @@ pub fn get_readonly_state_paths(
     {
         return Err(StateError::InsecureDirectory);
     }
+
     let actual = state.connection.path().ok_or(StateError::InvalidInput)?;
     let database = std::fs::canonicalize(actual)?;
+
     if database.parent() != Some(directory.as_path())
         || database.file_name() != Some(std::ffi::OsStr::new("state.sqlite3"))
     {
         return Err(StateError::InsecureDirectory);
     }
+
     let mut paths = Vec::with_capacity(3);
+
     for (index, name) in ["state.sqlite3", "state.sqlite3-wal", "state.sqlite3-shm"]
         .iter()
         .enumerate()
@@ -57,8 +64,10 @@ pub fn get_readonly_state_paths(
         {
             return Err(StateError::InsecureDirectory);
         }
+
         paths.push(path);
     }
+
     Ok(paths)
 }
 

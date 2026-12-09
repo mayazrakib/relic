@@ -37,6 +37,7 @@ pub fn reserve_owned_staging_quota(
         .revalidate()
         .map_err(|_| StateError::EffectConflict)?;
     let identity = endpoint.identity();
+
     if binding.storage_identity != format!(
         "unix:{}:{}",
         identity.device,
@@ -69,11 +70,13 @@ pub fn reserve_owned_staging_quota(
             _ => StateError::EffectConflict
         })?;
     }
+
     if !state.has_staging_quota_storage(&binding.storage_identity)? && !is_empty(endpoint)? {
         state.require_staging_quota_inventory()?;
 
         return Err(StateError::EffectConflict);
     }
+
     endpoint
         .revalidate()
         .map_err(|_| StateError::EffectConflict)?;
@@ -154,6 +157,7 @@ fn is_empty(
     }
     // SAFETY: fd is an owned readable directory descriptor; ownership transfers on success.
     let stream = unsafe { libc::fdopendir(fd) };
+
     if stream.is_null() {
         let error = std::io::Error::last_os_error();
         // SAFETY: fdopendir failed, so fd remains owned here.
@@ -163,7 +167,9 @@ fn is_empty(
 
         return Err(StateError::Io(error));
     }
+
     let stream = Directory(stream);
+
     for _ in 0..3 {
         #[cfg(any(target_os = "linux", target_os = "android"))]
         // SAFETY: errno is thread-local and reset immediately before readdir.
@@ -177,6 +183,7 @@ fn is_empty(
         }
         // SAFETY: the stream is live and accessed only by this function.
         let entry = unsafe { libc::readdir(stream.0) };
+
         if entry.is_null() {
             let error = std::io::Error::last_os_error();
 
@@ -188,10 +195,12 @@ fn is_empty(
         }
         // SAFETY: readdir supplies a valid NUL-terminated d_name until the next call.
         let name = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) }.to_bytes();
+
         if name != b"." && name != b".." {
             return Ok(false);
         }
     }
+
     Err(StateError::EffectConflict)
 }
 

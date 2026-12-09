@@ -125,6 +125,7 @@ mod linux {
         WorkerError
     > {
         let mut found = None;
+
         for line in text.lines() {
             if let Some((name, value)) = line.split_once(' ')
                 && name == key
@@ -132,9 +133,11 @@ mod linux {
                 if found.is_some() {
                     return Err(WorkerError::UNSUPPORTED);
                 }
+
                 found = Some(value.parse::<u64>().map_err(|_| WorkerError::UNSUPPORTED)?);
             }
         }
+
         found.ok_or(WorkerError::UNSUPPORTED)
     }
 
@@ -150,6 +153,7 @@ mod linux {
         if count == bytes.len() {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         std::str::from_utf8(&bytes[..count])
             .map_err(|_| WorkerError::UNSUPPORTED)?
             .trim()
@@ -167,6 +171,7 @@ mod linux {
             .find_map(|line| line.strip_prefix("0::"))
             .ok_or(WorkerError::UNSUPPORTED)?;
         let path = Path::new(membership);
+
         if !path.is_absolute()
             || path
                 .components()
@@ -177,6 +182,7 @@ mod linux {
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let path = Path::new("/sys/fs/cgroup").join(
             path.strip_prefix("/")
                 .map_err(|_| WorkerError::UNSUPPORTED)?
@@ -194,6 +200,7 @@ mod linux {
         if unsafe { info.assume_init() }.f_type != CGROUP2_MAGIC {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         Ok(path)
     }
 
@@ -212,7 +219,9 @@ mod linux {
         if input.len() != 32 && !(input.len() == 33 && input[32] == b'\n') {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let id = &input[..32];
+
         if !id
             .iter()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(byte))
@@ -220,6 +229,7 @@ mod linux {
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let mut digest = Sha256::new();
         digest.update(b"relic/worker-host/v1\0");
         digest.update(id);
@@ -239,9 +249,11 @@ mod linux {
             .map_err(|_| WorkerError::UNSUPPORTED)?;
         let text = value.trim();
         let parsed = uuid::Uuid::parse_str(text).map_err(|_| WorkerError::UNSUPPORTED)?;
+
         if parsed.to_string() != text {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         Ok(text.to_owned())
     }
 
@@ -255,6 +267,7 @@ mod linux {
         if value == 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         Ok(value)
     }
 
@@ -266,6 +279,7 @@ mod linux {
             .strip_prefix("/sys/fs/cgroup")
             .map_err(|_| WorkerError::UNSUPPORTED)?;
         let path = Path::new("/").join(relative);
+
         if path
             .components()
             .any(|part| !matches!(
@@ -275,6 +289,7 @@ mod linux {
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         path.to_str()
             .map(str::to_owned)
             .ok_or(WorkerError::UNSUPPORTED)
@@ -289,14 +304,18 @@ mod linux {
     > {
         let group = Path::new(group);
         let parent = Path::new(parent);
+
         for path in [group, parent] {
             let mut canonical = PathBuf::new();
+
             for component in path.components() {
                 canonical.push(component.as_os_str());
             }
+
             if canonical.as_os_str() != path.as_os_str() {
                 return Err(WorkerError::UNSUPPORTED);
             }
+
             if !path.is_absolute()
                 || path
                     .components()
@@ -309,9 +328,11 @@ mod linux {
                 return Err(WorkerError::UNSUPPORTED);
             }
         }
+
         if group.parent() != Some(parent) {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let name = group
             .file_name()
             .and_then(|name| name.to_str())
@@ -326,6 +347,7 @@ mod linux {
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         Ok(())
     }
 
@@ -338,6 +360,7 @@ mod linux {
         if !metadata.is_dir() || metadata.uid() != unsafe { libc::geteuid() } {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
         // SAFETY: directory is live and info is writable.
         if unsafe { libc::fstatfs(
@@ -350,6 +373,7 @@ mod linux {
         if unsafe { info.assume_init() }.f_type != CGROUP2_MAGIC {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         Ok(())
     }
 
@@ -389,6 +413,7 @@ mod linux {
             &parent_path
         )?;
         let membership = get_membership()?;
+
         if membership != path
             && !(membership
                 .file_name()
@@ -397,6 +422,7 @@ mod linux {
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let group = open_directory_nofollow(path)?;
         let parent = open_directory_nofollow(parent)?;
         Ok(WorkerIdentity {
@@ -430,6 +456,7 @@ mod linux {
         if &get_current_worker_identity()? != expected {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         Ok(())
     }
 
@@ -444,6 +471,7 @@ mod linux {
     > {
         let is_offline = if let Some(events) = events {
             let mut probe = [0u8; 1];
+
             match events.read_at(
                 &mut probe,
                 0
@@ -462,6 +490,7 @@ mod linux {
         if !is_offline {
             return Ok(false);
         }
+
         let mut slot = std::mem::MaybeUninit::<libc::stat>::uninit();
         // SAFETY: parent, single component and output storage are live.
         if unsafe {
@@ -476,6 +505,7 @@ mod linux {
             // Any replacement or unexpected surviving name is not proof of absence.
             return Err(WorkerError::UNSUPPORTED);
         }
+
         match std::io::Error::last_os_error().kind() {
             std::io::ErrorKind::NotFound => Ok(true),
             _ => Err(WorkerError::UNSUPPORTED)
@@ -499,38 +529,49 @@ mod linux {
             &identity.group_path,
             &identity.parent_path
         )?;
+
         if identity.group_inode == 0
             || identity.parent_inode == 0
             || identity.cgroup_namespace_inode == 0
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let recorded_boot =
             uuid::Uuid::parse_str(&identity.boot_id).map_err(|_| WorkerError::UNSUPPORTED)?;
         if recorded_boot.to_string() != identity.boot_id {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         guard.check().map_err(|_| WorkerError::CANCELED)?;
+
         if get_host_id()? != identity.host_id {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         if get_boot_id()? != identity.boot_id {
             return Ok(true);
         }
+
         if get_namespace_inode()? != identity.cgroup_namespace_inode {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let membership = get_membership()?;
+
         if membership
             .file_name()
             .is_none_or(|name| name != "supervisor")
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let parent_path = membership.parent().ok_or(WorkerError::UNSUPPORTED)?;
+
         if get_cgroup_relative(parent_path)? != identity.parent_path {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let parent = open_directory_nofollow(parent_path)?;
         let name = Path::new(&identity.group_path)
             .file_name()
@@ -557,6 +598,7 @@ mod linux {
         check_cgroup_directory(&group)?;
         let group_metadata = group.metadata().map_err(|_| WorkerError::UNSUPPORTED)?;
         let parent_metadata = parent.metadata().map_err(|_| WorkerError::UNSUPPORTED)?;
+
         if parent_metadata.ino() != identity.parent_inode
             || group_metadata.ino() != identity.group_inode
             || group_metadata.dev() != parent_metadata.dev()
@@ -596,6 +638,7 @@ mod linux {
         };
         if kill_fd < 0 {
             let error = std::io::Error::last_os_error();
+
             if error.kind() == std::io::ErrorKind::NotFound
                 || error.raw_os_error() == Some(libc::ENODEV)
             {
@@ -611,6 +654,7 @@ mod linux {
         }
         // SAFETY: kill_fd is newly owned.
         let mut kill = unsafe { File::from_raw_fd(kill_fd) };
+
         if let Err(error) = kill.write_all(b"1") {
             if error.kind() == std::io::ErrorKind::NotFound
                 || error.raw_os_error() == Some(libc::ENODEV)
@@ -625,7 +669,9 @@ mod linux {
 
             return Ok(false);
         }
+
         let deadline = Instant::now() + REAP_TIMEOUT;
+
         loop {
             guard.check().map_err(|_| WorkerError::CANCELED)?;
             let mut bytes = [0u8; 512];
@@ -647,6 +693,7 @@ mod linux {
             if count == bytes.len() {
                 return Err(WorkerError::UNSUPPORTED);
             }
+
             let text =
                 std::str::from_utf8(&bytes[..count]).map_err(|_| WorkerError::UNSUPPORTED)?;
             match parse_event_counter(
@@ -659,6 +706,7 @@ mod linux {
                 _ => return Err(WorkerError::UNSUPPORTED)
             }
         }
+
         let mut slot = std::mem::MaybeUninit::<libc::stat>::uninit();
         // SAFETY: parent, component and writable output storage are live.
         if unsafe {
@@ -683,6 +731,7 @@ mod linux {
         }
         // SAFETY: successful fstatat initialized slot.
         let slot = unsafe { slot.assume_init() };
+
         if slot.st_ino != identity.group_inode
             || slot.st_dev != parent_metadata.dev()
             || slot.st_mode & libc::S_IFMT != libc::S_IFDIR
@@ -706,6 +755,7 @@ mod linux {
 
             return Ok(false);
         }
+
         let mut removed_slot = std::mem::MaybeUninit::<libc::stat>::uninit();
         // SAFETY: parent, component and output storage remain live.
         if unsafe {
@@ -719,9 +769,11 @@ mod linux {
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         if std::io::Error::last_os_error().kind() != std::io::ErrorKind::NotFound {
             return Ok(false);
         }
+
         Ok(true)
     }
 
@@ -735,6 +787,7 @@ mod linux {
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let controllers = fs::read_to_string(path.join("cgroup.subtree_control"))
             .map_err(|_| WorkerError::UNSUPPORTED)?;
         if !["cpu", "memory", "pids"]
@@ -743,6 +796,7 @@ mod linux {
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         Ok(())
     }
 
@@ -753,7 +807,9 @@ mod linux {
         if !(MIN_WORKER_MEMORY_BYTES..=MAX_WORKER_MEMORY_BYTES).contains(&memory_max_bytes) {
             return Err(WorkerError::INVALID);
         }
+
         let path = get_membership()?;
+
         if !path
             .file_name()
             .is_some_and(|name| name.as_encoded_bytes().starts_with(b"worker_"))
@@ -764,7 +820,9 @@ mod linux {
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let cpu = fs::read_to_string(path.join("cpu.max")).map_err(|_| WorkerError::UNSUPPORTED)?;
+
         if cpu.trim() != "100000 100000" {
             return Err(WorkerError::UNSUPPORTED);
         }
@@ -780,6 +838,7 @@ mod linux {
         {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         let mut core = std::mem::MaybeUninit::<libc::rlimit>::uninit();
         // SAFETY: core is writable rlimit storage for this synchronous query.
         if unsafe { libc::getrlimit(
@@ -790,9 +849,11 @@ mod linux {
         }
         // SAFETY: successful getrlimit initialized core.
         let core = unsafe { core.assume_init() };
+
         if core.rlim_cur != 0 || core.rlim_max != 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         check_parent(path.parent().ok_or(WorkerError::UNSUPPORTED)?)
     }
 
@@ -812,6 +873,7 @@ mod linux {
         ) } != 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
+
         Ok(())
     }
 
@@ -827,12 +889,14 @@ mod linux {
             WorkerError
         > {
             let membership = get_membership()?;
+
             if membership
                 .file_name()
                 .is_none_or(|name| name != "supervisor")
             {
                 return Err(WorkerError::UNSUPPORTED);
             }
+
             let parent = membership.parent().ok_or(WorkerError::UNSUPPORTED)?;
             check_parent(parent)?;
             let path = parent.join(format!(
@@ -884,6 +948,7 @@ mod linux {
                     return Err(WorkerError::UNSUPPORTED);
                 }
             }
+
             fs::write(
                 group.path.join("cpu.max"),
                 "100000 100000"
@@ -908,6 +973,7 @@ mod linux {
             if count == bytes.len() {
                 return Err(WorkerError::UNSUPPORTED);
             }
+
             let text =
                 std::str::from_utf8(&bytes[..count]).map_err(|_| WorkerError::UNSUPPORTED)?;
             match parse_event_counter(
@@ -987,12 +1053,14 @@ mod linux {
             ) {
                 self.kill();
             }
+
             if matches!(
                 self.is_populated(),
                 Ok(false)
             ) {
                 let pinned = self.directory.metadata();
                 let slot = fs::symlink_metadata(&self.path);
+
                 if let (Ok(pinned), Ok(slot)) = (pinned, slot)
                     && slot.is_dir()
                     && !slot.file_type().is_symlink()
@@ -1011,6 +1079,7 @@ mod linux {
             fd,
             libc::F_GETFL
         ) };
+
         if flags < 0 {
             return Err(io::Error::last_os_error());
         }
@@ -1022,6 +1091,7 @@ mod linux {
         ) } < 0 {
             return Err(io::Error::last_os_error());
         }
+
         Ok(())
     }
 
@@ -1074,15 +1144,19 @@ mod linux {
                 let mut bytes = [0_u8; 16];
                 let mut value = pid;
                 let mut position = bytes.len();
+
                 loop {
                     position -= 1;
                     bytes[position] = b'0' + (value % 10) as u8;
                     value /= 10;
+
                     if value == 0 {
                         break;
                     }
                 }
+
                 let length = bytes.len() - position;
+
                 if libc::write(
                     procs_fd,
                     bytes[position..].as_ptr().cast(),
@@ -1092,6 +1166,7 @@ mod linux {
                 {
                     return Err(io::Error::from_raw_os_error(libc::EIO));
                 }
+
                 if libc::prctl(
                     libc::PR_SET_PDEATHSIG,
                     libc::SIGKILL
@@ -1100,6 +1175,7 @@ mod linux {
                 {
                     return Err(io::Error::from_raw_os_error(libc::ECHILD));
                 }
+
                 let descriptor_limit = libc::rlimit {
                     rlim_cur: limits.max_open_files,
                     rlim_max: limits.max_open_files
@@ -1110,6 +1186,7 @@ mod linux {
                 ) != 0 {
                     return Err(io::Error::last_os_error());
                 }
+
                 let core_limit = libc::rlimit {
                     rlim_cur: 0,
                     rlim_max: 0
@@ -1128,6 +1205,7 @@ mod linux {
                 {
                     return Err(io::Error::last_os_error());
                 }
+
                 let header = CapabilityHeader {
                     version: 0x20080522,
                     pid: 0
@@ -1144,6 +1222,7 @@ mod linux {
                         inheritable: 0
                     }
                 ];
+
                 if libc::syscall(
                     libc::SYS_capset,
                     &header,
@@ -1159,6 +1238,7 @@ mod linux {
                 {
                     return Err(io::Error::last_os_error());
                 }
+
                 sandbox.apply()?;
                 Ok(())
             });
@@ -1200,12 +1280,15 @@ mod linux {
         pub fn try_reap(&mut self) -> bool {
             self.group.kill();
             let deadline = Instant::now() + REAP_TIMEOUT;
+
             while Instant::now() < deadline {
                 if self.has_ended() {
                     return true;
                 }
+
                 thread::sleep(POLL_INTERVAL);
             }
+
             self.has_ended()
         }
     }
@@ -1224,13 +1307,16 @@ mod linux {
     ) -> WorkerError {
         group.kill();
         let deadline = Instant::now() + REAP_TIMEOUT;
+
         while Instant::now() < deadline {
             let is_reaped = child.try_wait().ok().flatten().is_some();
+
             if is_reaped && matches!(
                 group.is_populated(),
                 Ok(false)
             ) {
                 let mut error = group.get_stop(reason);
+
                 if let WorkerError::OUTCOME_UNKNOWN(stop) = &mut error {
                     stop.exit_code = child
                         .try_wait()
@@ -1241,12 +1327,16 @@ mod linux {
 
                 return error;
             }
+
             thread::sleep(POLL_INTERVAL);
         }
+
         let mut error = group.get_stop(WorkerStopReason::UNREAPED);
+
         if let WorkerError::OUTCOME_UNKNOWN(stop) = &mut error {
             stop.recovery = Some(Box::new(PendingWorker { child, group }));
         }
+
         error
     }
 
@@ -1261,6 +1351,7 @@ mod linux {
         WorkerStopReason
     > {
         let mut buffer = Zeroizing::new([0; 4096]);
+
         match input.read(&mut buffer[..]) {
             Ok(0) => Ok(true),
             Ok(count) => {
@@ -1270,9 +1361,11 @@ mod linux {
                 if *total_bytes > maximum_bytes {
                     return Err(WorkerStopReason::OUTPUT_LIMIT);
                 }
+
                 if should_retain {
                     output.extend_from_slice(&buffer[..count]);
                 }
+
                 Ok(false)
             }
             Err(error)
@@ -1309,9 +1402,11 @@ mod linux {
                 Err(_) => return Err(WorkerStopReason::PIPE_FAILURE)
             }
         }
+
         if *position == bytes.len() {
             input.take();
         }
+
         Ok(())
     }
 
@@ -1338,6 +1433,7 @@ mod linux {
         {
             return Err(WorkerError::INVALID);
         }
+
         Ok(())
     }
 
@@ -1442,6 +1538,7 @@ mod linux {
                 WorkerStopReason::PIPE_FAILURE
             ));
         }
+
         let mut stdin = Some(stdin);
         let mut input_position = 0;
         let mut output = Vec::new();
@@ -1450,6 +1547,7 @@ mod linux {
         let mut stderr_bytes = 0;
         let mut is_stdout_closed = false;
         let mut is_stderr_closed = false;
+
         loop {
             if let Err(error) = guard.check() {
                 let reason = if error == ResourceError::DEADLINE_EXCEEDED {
@@ -1464,6 +1562,7 @@ mod linux {
                     reason
                 ));
             }
+
             if started.elapsed() >= limits.max_runtime {
                 return Err(stop_worker(
                     child,
@@ -1471,6 +1570,7 @@ mod linux {
                     WorkerStopReason::DEADLINE
                 ));
             }
+
             if let Err(reason) = write_input(
                 &mut stdin,
                 input,
@@ -1482,6 +1582,7 @@ mod linux {
                     reason
                 ));
             }
+
             if !is_stdout_closed {
                 match read_pipe(
                     &mut stdout,
@@ -1498,6 +1599,7 @@ mod linux {
                     ))
                 }
             }
+
             if !is_stderr_closed {
                 match read_pipe(
                     &mut stderr,
@@ -1514,6 +1616,7 @@ mod linux {
                     ))
                 }
             }
+
             match child.try_wait() {
                 Ok(Some(status)) => {
                     if !status.success() {
@@ -1523,6 +1626,7 @@ mod linux {
                             WorkerStopReason::PROCESS_FAILURE
                         ));
                     }
+
                     if !matches!(
                         group.is_populated(),
                         Ok(false)
@@ -1533,6 +1637,7 @@ mod linux {
                             WorkerStopReason::PROCESS_FAILURE
                         ));
                     }
+
                     if is_stdout_closed && is_stderr_closed && stdin.is_none() {
                         let (Ok(peak), Ok(events)) =
                             (group.get_peak_bytes(), group.get_memory_events())
@@ -1559,6 +1664,7 @@ mod linux {
                     ));
                 }
             }
+
             thread::sleep(POLL_INTERVAL);
         }
     }
@@ -1587,6 +1693,7 @@ mod linux {
                 "a".repeat(32)
             );
             assert!(validate_worker_path(&format!("/scope/{name}"), "/scope").is_ok());
+
             for group in [
                 format!("/scope/./{name}"),
                 format!("/scope//{name}"),
@@ -1599,6 +1706,7 @@ mod linux {
             ] {
                 assert!(validate_worker_path(&group, "/scope").is_err());
             }
+
             assert!(validate_worker_path(&format!("/scope/{name}"), "/other").is_err());
         }
 
@@ -1612,6 +1720,7 @@ mod linux {
                 parse_event_counter("oom 1\noom_kill 2\n", "oom_kill").unwrap(),
                 2
             );
+
             for text in [
                 "",
                 "other 0",

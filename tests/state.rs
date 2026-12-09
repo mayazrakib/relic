@@ -280,6 +280,7 @@ fn rejects_invalid_publication_and_lists_recovery_in_pages() {
     );
     let mut other = binding.clone();
     other["commit_key"]["destination_id"] = json!("second");
+
     for value in [&binding, &other] {
         store.bind_publication(value).unwrap();
         store
@@ -291,6 +292,7 @@ fn rejects_invalid_publication_and_lists_recovery_in_pages() {
             )
             .unwrap();
     }
+
     let first = store.list_recoverable(
         "",
         1

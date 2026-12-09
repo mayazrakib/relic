@@ -98,12 +98,14 @@ fn check_slot(
     }
     // SAFETY: successful fstatat initialized the output.
     let actual = unsafe { actual.assume_init() };
+
     if actual.st_dev != expected.dev()
         || actual.st_ino != expected.ino()
         || actual.st_mode & libc::S_IFMT != expected.mode() & libc::S_IFMT
     {
         return Err(SnapshotError::STORAGE);
     }
+
     Ok(())
 }
 
@@ -126,6 +128,7 @@ fn get_census(
 > {
     guard.check().map_err(|_| SnapshotError::RESOURCE)?;
     endpoint.revalidate().map_err(|_| SnapshotError::STORAGE)?;
+
     if limits.max_snapshots == 0
         || limits.max_snapshots > 1024
         || limits.max_ciphertext_bytes == 0
@@ -156,6 +159,7 @@ fn get_census(
     {
         return Err(SnapshotError::STORAGE);
     }
+
     check_slot(
         endpoint.directory(),
         c"snapshots",
@@ -164,6 +168,7 @@ fn get_census(
     let directory_stamp = get_stamp(&metadata);
     let mut files = BTreeMap::new();
     let mut total_bytes = 0u64;
+
     for entry in fs::read_dir(format!(
         "/proc/self/fd/{}",
         directory.as_raw_fd()
@@ -172,9 +177,11 @@ fn get_census(
     {
         guard.check().map_err(|_| SnapshotError::RESOURCE)?;
         let entry = entry.map_err(|_| SnapshotError::STORAGE)?;
+
         if files.len() >= limits.max_snapshots {
             return Err(SnapshotError::LIMIT);
         }
+
         let name = entry
             .file_name()
             .into_string()
@@ -186,6 +193,7 @@ fn get_census(
         {
             return Err(SnapshotError::STORAGE);
         }
+
         let component =
             std::ffi::CString::new(name.as_str()).map_err(|_| SnapshotError::STORAGE)?;
         // SAFETY: O_PATH pins the entry without opening a potential device node.
@@ -202,26 +210,31 @@ fn get_census(
         // SAFETY: the fresh descriptor is transferred exactly once to File.
         let file = unsafe { File::from_raw_fd(fd) };
         let metadata = file.metadata().map_err(|_| SnapshotError::STORAGE)?;
+
         if !metadata.is_file() || metadata.nlink() != 1 || metadata.dev() != endpoint.identity().device
             // SAFETY: geteuid has no arguments or retained memory.
             || metadata.uid() != unsafe { libc::geteuid() } || metadata.mode() & 0o022 != 0
         {
             return Err(SnapshotError::STORAGE);
         }
+
         if metadata.len() == 0 || metadata.len() > limits.max_ciphertext_bytes {
             return Err(SnapshotError::LIMIT);
         }
+
         total_bytes = total_bytes
             .checked_add(metadata.len())
             .ok_or(SnapshotError::LIMIT)?;
         if total_bytes > limits.max_ciphertext_bytes {
             return Err(SnapshotError::LIMIT);
         }
+
         check_slot(
             &directory,
             &component,
             &metadata
         )?;
+
         if files.insert(
             name,
             get_stamp(&metadata)
@@ -229,9 +242,11 @@ fn get_census(
             return Err(SnapshotError::STORAGE);
         }
     }
+
     if get_stamp(&directory.metadata().map_err(|_| SnapshotError::STORAGE)?) != directory_stamp {
         return Err(SnapshotError::STORAGE);
     }
+
     check_slot(
         endpoint.directory(),
         c"snapshots",
@@ -262,13 +277,16 @@ impl std::io::Write for MetadataCounter<'_> {
 
             return Err(std::io::Error::other("snapshot guard stopped"));
         }
+
         let size = u64::try_from(bytes.len()).ok();
         let next = size.and_then(|size| self.used.checked_add(size));
+
         if next.is_none_or(|next| next > self.limit) {
             self.failure = Some(SnapshotError::LIMIT);
 
             return Err(std::io::Error::other("snapshot metadata limit exceeded"));
         }
+
         self.used = next.ok_or_else(|| std::io::Error::other("snapshot metadata overflow"))?;
         Ok(bytes.len())
     }
@@ -291,6 +309,7 @@ fn count_metadata<T: serde::Serialize>(
     ).is_err() {
         return Err(counter.failure.take().unwrap_or(SnapshotError::ENGINE));
     }
+
     Ok(())
 }
 
@@ -330,17 +349,20 @@ pub fn get_snapshots_checked<S: Open>(
         if snapshot.id.to_hex().as_str() != id {
             return Err(SnapshotError::ENGINE);
         }
+
         count_metadata(
             &snapshot,
             &mut metadata
         )?;
         snapshots.push(snapshot);
     }
+
     let after = get_census(
         endpoint,
         limits,
         guard
     )?;
+
     if before.files != after.files
         || before.directory_stamp != after.directory_stamp
         || get_stamp(
@@ -352,6 +374,7 @@ pub fn get_snapshots_checked<S: Open>(
     {
         return Err(SnapshotError::STORAGE);
     }
+
     guard.check().map_err(|_| SnapshotError::RESOURCE)?;
     Ok(snapshots)
 }
@@ -503,12 +526,14 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         create_snapshots(root.path());
         let endpoint = create_endpoint(root.path());
+
         for value in ['a', 'b', 'c'] {
             fs::write(
                 root.path().join("snapshots").join(get_name(value)),
                 b"x"
             ).unwrap();
         }
+
         let guard = StageGuard::default();
         assert_eq!(
             get_error(&endpoint, &guard),
@@ -545,6 +570,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         create_snapshots(root.path());
         let endpoint = create_endpoint(root.path());
+
         for value in ['a', 'b'] {
             fs::write(
                 root.path().join("snapshots").join(get_name(value)),
@@ -552,6 +578,7 @@ mod tests {
             )
             .unwrap();
         }
+
         assert_eq!(
             get_error(&endpoint, &StageGuard::default()),
             Some(SnapshotError::LIMIT)

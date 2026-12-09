@@ -117,9 +117,11 @@ fn live_worker_is_killed_only_for_matching_recorded_scope() {
     });
     let identity = identity_rx.recv_timeout(Duration::from_secs(5)).unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
+
     while !marker.exists() && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(10));
     }
+
     assert!(marker.exists());
     let path = get_scope_path(&identity.group_path);
     let mut foreign = identity.clone();

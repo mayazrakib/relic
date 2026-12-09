@@ -254,6 +254,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         .visit_sorted(
             &binding.capture_id,
             |entry| {
+
             if entry.kind == "file" {
                 assert_eq!(
                     entry.size_bytes.as_deref(),
@@ -265,6 +266,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
                 );
                 has_seen_file = true;
             }
+
             Ok(())
         }
         )
@@ -302,6 +304,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
                 .any(|value| value == b"Y29uZmlkZW50aWFsX25hbWU")
         );
     }
+
     let committed = artifacts
         .commit(
             stage,

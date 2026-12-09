@@ -59,8 +59,10 @@ async fn serves_authenticated_requests_and_persists_disabled_jobs() {
         if path.join("relic.sock").exists() {
             break;
         }
+
         sleep(Duration::from_millis(10)).await;
     }
+
     assert!(path.join("relic.sock").exists());
     let status = request(
         &path,

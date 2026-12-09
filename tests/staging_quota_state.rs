@@ -215,6 +215,7 @@ fn separate_connections_cannot_admit_more_than_global_cap() {
     );
     let barrier = Arc::new(Barrier::new(3));
     let mut workers = Vec::new();
+
     for (suffix, alias, inode) in [("a", "alias_a", 11), ("b", "alias_b", 22)] {
         let path = path.clone();
         let barrier = barrier.clone();
@@ -235,6 +236,7 @@ fn separate_connections_cannot_admit_more_than_global_cap() {
                 .is_ok()
         }));
     }
+
     barrier.wait();
     let successes = workers
         .into_iter()
@@ -358,6 +360,7 @@ fn validates_owner_and_pages_without_unbounded_results() {
         store.reserve_staging_quota(&invalid, MAX_STAGING_BYTES * 2, MAX_STAGING_BYTES * 2),
         Err(StateError::InvalidInput)
     ));
+
     for binding in [
         get_binding(
             "a",
@@ -380,6 +383,7 @@ fn validates_owner_and_pages_without_unbounded_results() {
             )
             .unwrap();
     }
+
     let first = store.list_staging_quota(
         "",
         "",

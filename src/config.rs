@@ -517,6 +517,7 @@ pub fn validate_job(document: &Value) -> Result<
     }
 
     let objectives = &document["recovery_objectives"];
+
     for destination in document["destinations"].as_array().unwrap() {
         for field in [
             "rpo_seconds",
@@ -574,6 +575,7 @@ pub fn validate_job(document: &Value) -> Result<
         }
 
         let source = &sources[0];
+
         if source.get("repository_id").is_none()
             || source.get("snapshot_id").is_some() == source.get("snapshot_selector").is_some()
             || source

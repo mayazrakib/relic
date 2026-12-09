@@ -138,6 +138,7 @@ impl ManifestSpool {
         SpoolError
     > {
         let max_pages = limits.max_spool_bytes / PAGE_BYTES;
+
         if limits.max_entries == 0
             || limits.max_frame_bytes == 0
             || limits.max_frame_bytes > MAX_FRAME_BYTES
@@ -249,6 +250,7 @@ impl ManifestSpool {
         if self.is_poisoned {
             return Err(SpoolError::POISONED);
         }
+
         if self.count >= self.limits.max_entries {
             return Err(SpoolError::ENTRY_LIMIT);
         }
@@ -262,6 +264,7 @@ impl ManifestSpool {
         validator.add_entry(entry)?;
         validator.finish()?;
         let frame = serde_jcs::to_vec(entry)?;
+
         if frame.len() > self.limits.max_frame_bytes {
             return Err(SpoolError::FRAME_LIMIT);
         }
@@ -367,6 +370,7 @@ impl ManifestSpool {
         >,
     {
         guard.check()?;
+
         if self.is_poisoned {
             return Err(SpoolError::POISONED);
         }
@@ -375,6 +379,7 @@ impl ManifestSpool {
             .connection
             .prepare("SELECT frame FROM entries ORDER BY sort_key")?;
         let mut rows = statement.query([])?;
+
         loop {
             guard.check()?;
             let Some(row) = rows.next()? else {
@@ -412,6 +417,7 @@ fn encode_sort_key(entry: &ManifestEntry) -> Result<
             key.push(1);
             key.push(byte);
         }
+
         key.push(0);
     }
 

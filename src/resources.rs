@@ -367,11 +367,13 @@ impl ResourcePool {
         {
             return Err(ResourceError::EXHAUSTED);
         }
+
         state.global = global;
         state.jobs.insert(
             job_id.to_owned(),
             job
         );
+
         if let (Some(id), Some(value)) = (endpoint_id, endpoint) {
             state.endpoints.insert(
                 id.to_owned(),
@@ -443,6 +445,7 @@ impl ResourcePool {
         if total > self.0.caps.control_bytes {
             return Err(ResourceError::EXHAUSTED);
         }
+
         state.control_bytes = total;
         Ok(ControlReservation {
             pool: self.0.clone(),

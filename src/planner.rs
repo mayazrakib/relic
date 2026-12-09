@@ -201,9 +201,11 @@ fn check_endpoint(
     {
         return Err(PlanError::INVALID_INPUT);
     }
+
     if endpoint.expected_revision != endpoint.observed_revision {
         return Err(PlanError::REVISION_CONFLICT);
     }
+
     if endpoint.grant.is_revoked
         || endpoint.grant.node_id != *node
         || endpoint.grant.endpoint_id != endpoint.identity
@@ -212,12 +214,14 @@ fn check_endpoint(
     {
         return Err(PlanError::GRANT_DENIED);
     }
+
     if !endpoint.methods.contains(method)
         || !metadata.is_subset(&endpoint.metadata)
         || !endpoint.can_enforce_budget
     {
         return Err(PlanError::UNSUPPORTED_CAPABILITY);
     }
+
     Ok(())
 }
 
@@ -229,6 +233,7 @@ pub fn plan_job(
     PlanError
 > {
     let encoded = serde_json::to_vec(job).map_err(|_| PlanError::INVALID_INPUT)?;
+
     if encoded.len() > MAX_INPUT_BYTES
         || config::normalize_job(job).map_err(|_| PlanError::INVALID_INPUT)? != *job
         || !is_id(&evidence.node_id.0)
@@ -241,21 +246,26 @@ pub fn plan_job(
     {
         return Err(PlanError::INVALID_INPUT);
     }
+
     if job["job_id"] != evidence.job_id.0
         || job["revision"].as_u64() != Some(u64::from(evidence.expected_job_revision))
     {
         return Err(PlanError::REVISION_CONFLICT);
     }
+
     if !evidence.are_secrets_resolved || evidence.secret_refs.iter().any(|value| !is_id(value)) {
         return Err(PlanError::GRANT_DENIED);
     }
+
     if job["security"]["policy_revision"]
         .as_u64()
         .is_some_and(|revision| revision != evidence.security_policy_revision)
     {
         return Err(PlanError::REVISION_CONFLICT);
     }
+
     let mut evidence_bytes = 0usize;
+
     for endpoint in evidence
         .sources
         .iter()
@@ -277,25 +287,32 @@ pub fn plan_job(
             }
         }
     }
+
     if evidence.required_metadata.iter().any(|item| !is_id(item)) {
         return Err(PlanError::INVALID_INPUT);
     }
+
     let mut secrets = evidence.secret_refs.clone();
     secrets.sort();
+
     if secrets.windows(2).any(|pair| pair[0] == pair[1]) {
         return Err(PlanError::INVALID_INPUT);
     }
+
     if let Some(reference) = job["security"]["credential_ref"].as_str()
         && secrets.binary_search(&reference.to_owned()).is_err()
     {
         return Err(PlanError::GRANT_DENIED);
     }
+
     let reserve = MIN_FREE_RESERVE.max(evidence.spool_capacity_bytes.div_ceil(20));
     let budget = evidence.requested_budget;
     let resources = &job["resources"];
+
     if evidence.available_parallelism == 0 {
         return Err(PlanError::INVALID_INPUT);
     }
+
     let class = match resources["class"].as_str().unwrap_or("balanced") {
         "balanced" => ResourceClass::BALANCED,
         "low" => ResourceClass::LOW,
@@ -306,6 +323,7 @@ pub fn plan_job(
         class,
         evidence.available_parallelism
     );
+
     if !fits_budget(
         budget,
         class_caps.global
@@ -315,6 +333,7 @@ pub fn plan_job(
     ) {
         return Err(PlanError::RESOURCE_EXHAUSTED);
     }
+
     for endpoint in evidence
         .sources
         .iter()
@@ -329,6 +348,7 @@ pub fn plan_job(
             return Err(PlanError::RESOURCE_EXHAUSTED);
         }
     }
+
     let memory = budget
         .data_bytes
         .checked_add(budget.cache_bytes)
@@ -365,6 +385,7 @@ pub fn plan_job(
     {
         return Err(PlanError::RESOURCE_EXHAUSTED);
     }
+
     if !fits_budget(
         evidence.requested_budget,
         evidence.hard_budget
@@ -378,6 +399,7 @@ pub fn plan_job(
     {
         return Err(PlanError::RESOURCE_EXHAUSTED);
     }
+
     let sources = job["sources"].as_array().ok_or(PlanError::INVALID_INPUT)?;
     let destinations = job["destinations"]
         .as_array()
@@ -386,10 +408,12 @@ pub fn plan_job(
     {
         return Err(PlanError::INVALID_INPUT);
     }
+
     let method = job["method"].as_str().ok_or(PlanError::INVALID_INPUT)?;
     let mut source_bindings = Vec::new();
     let mut snapshots = Vec::new();
     let mut used_sources = BTreeSet::new();
+
     for source in sources {
         let id = source["source_id"]
             .as_str()
@@ -402,6 +426,7 @@ pub fn plan_job(
         if matches.len() != 1 || !used_sources.insert(id) {
             return Err(PlanError::INVALID_INPUT);
         }
+
         let selected = matches[0];
         check_endpoint(
             &selected.endpoint,
@@ -428,6 +453,7 @@ pub fn plan_job(
         if !has_consistency {
             return Err(PlanError::UNSUPPORTED_CAPABILITY);
         }
+
         if method == "replicate" {
             let snapshot = selected
                 .resolved_snapshot_id
@@ -440,14 +466,17 @@ pub fn plan_job(
             if exact.is_some_and(|value| value != snapshot.as_str()) {
                 return Err(PlanError::REVISION_CONFLICT);
             }
+
             snapshots.push((SourceId(id.to_owned()), snapshot.clone()));
         }
+
         source_bindings.push(json!({
             "source_id": id,
             "endpoint_identity": selected.endpoint.identity.0,
             "endpoint_revision": selected.endpoint.observed_revision.to_string()
         }));
     }
+
     source_bindings
         .sort_by(|left, right| left["source_id"].as_str().cmp(&right["source_id"].as_str()));
     let publication = job["verification"]["publication"]
@@ -455,6 +484,7 @@ pub fn plan_job(
         .ok_or(PlanError::INVALID_INPUT)?;
     let mut policies = Vec::new();
     let mut used_destinations = BTreeSet::new();
+
     for destination in destinations {
         let id = destination["destination_id"]
             .as_str()
@@ -467,6 +497,7 @@ pub fn plan_job(
         if matches.len() != 1 || !used_destinations.insert(id) {
             return Err(PlanError::INVALID_INPUT);
         }
+
         let selected = matches[0];
         check_endpoint(
             &selected.endpoint,
@@ -478,9 +509,11 @@ pub fn plan_job(
             method,
             &evidence.required_metadata
         )?;
+
         if !selected.endpoint.verification.contains(publication) {
             return Err(PlanError::UNSUPPORTED_CAPABILITY);
         }
+
         if evidence
             .sources
             .iter()
@@ -491,6 +524,7 @@ pub fn plan_job(
         {
             return Err(PlanError::OVERLAP);
         }
+
         if evidence.destinations.iter().any(|other| {
             other.destination_id.0 != id
                 && does_overlap(
@@ -500,6 +534,7 @@ pub fn plan_job(
         }) {
             return Err(PlanError::OVERLAP);
         }
+
         let mut binding_destination = json!({
             "destination_id": id,
             "endpoint": destination["endpoint"],
@@ -513,6 +548,7 @@ pub fn plan_job(
         } else if destination.get("repository_id").is_some() {
             return Err(PlanError::INVALID_INPUT);
         }
+
         let binding = json!({
             "job": job,
             "destination": binding_destination,
@@ -532,6 +568,7 @@ pub fn plan_job(
             digest
         });
     }
+
     Ok(ExecutionPlan {
         job_id: evidence.job_id.clone(),
         revision: evidence.expected_job_revision,

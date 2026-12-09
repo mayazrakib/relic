@@ -93,6 +93,7 @@ fn sibling_scopes_are_emitted_only_with_sufficient_mount_evidence() {
         &right,
         get_identity(&right)
     ).unwrap();
+
     match get_disjoint_scope_evidence(&[&left_endpoint, &right_endpoint]) {
         Ok(scopes) => {
             assert!(left_endpoint.mount_id().is_some());
@@ -136,6 +137,7 @@ fn native_temp_and_test_binary_directory_can_be_proven_disjoint() {
         binary_dir,
         get_identity(binary_dir)
     ).unwrap();
+
     if is_supported(&left)
         && is_supported(&right)
         && left.mount_id().is_some()

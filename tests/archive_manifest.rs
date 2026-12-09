@@ -408,6 +408,7 @@ fn rejects_wrong_mapping_metadata_expectation_limits_and_cancellation() {
     );
     let binding = get_binding();
     let guard = StageGuard::default();
+
     for wrong_sources in [
         BTreeMap::from([("other_source".to_owned(), "unix_bytes".to_owned())]),
         BTreeMap::from([
@@ -561,6 +562,7 @@ impl rustic_core::ReadSource for MalformedNativeSource {
 
     fn entries(&self) -> Self::Iter {
         let mut entries = Vec::new();
+
         for (path, name, kind, size, content) in [
             ("sources", "sources", "dir", 0, None),
             ("sources/documents", "documents", "dir", 0, None),
@@ -646,6 +648,7 @@ fn create_malformed_snapshot(
 #[test]
 fn rejects_native_nodes_with_inconsistent_declared_and_stored_sizes() {
     let content = b"native bytes";
+
     for declared_bytes in [0, 4, 20] {
         let directory = tempfile::tempdir().unwrap();
         let source = MalformedNativeSource {

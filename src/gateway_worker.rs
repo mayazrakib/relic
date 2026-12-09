@@ -114,14 +114,17 @@ pub fn read_request(mut reader: impl Read) -> Result<
         .read_exact(&mut header)
         .map_err(|_| GatewayWorkerError::IO)?;
     let length = u32::from_be_bytes(header) as usize;
+
     if length == 0 || length > MAX_REQUEST_BYTES {
         return Err(GatewayWorkerError::INVALID);
     }
+
     let mut bytes = Zeroizing::new(vec![0; length]);
     reader
         .read_exact(&mut bytes)
         .map_err(|_| GatewayWorkerError::IO)?;
     let mut trailing = [0u8; 1];
+
     if reader
         .read(&mut trailing)
         .map_err(|_| GatewayWorkerError::IO)?
@@ -129,6 +132,7 @@ pub fn read_request(mut reader: impl Read) -> Result<
     {
         return Err(GatewayWorkerError::INVALID);
     }
+
     let mut value =
         crate::config::parse_json_bytes(&bytes).map_err(|_| GatewayWorkerError::INVALID)?;
     let result = serde_json::from_slice(&bytes).map_err(|_| GatewayWorkerError::INVALID);
@@ -153,9 +157,11 @@ pub fn write_report(
     GatewayWorkerError
 > {
     let bytes = serde_json::to_vec(report).map_err(|_| GatewayWorkerError::INVALID)?;
+
     if bytes.len() > MAX_REPORT_BYTES {
         return Err(GatewayWorkerError::INVALID);
     }
+
     writer
         .write_all(&(bytes.len() as u32).to_be_bytes())
         .map_err(|_| GatewayWorkerError::IO)?;
@@ -212,6 +218,7 @@ mod linux {
         {
             return Err(Error::INVALID);
         }
+
         let metadata = fs::symlink_metadata(path).map_err(|_| Error::IO)?;
         // SAFETY: geteuid reads only the process identity.
         if !metadata.is_dir()
@@ -220,6 +227,7 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         LocalEndpoint::resolve(
             path,
             FileIdentity {
@@ -277,15 +285,18 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         let reopened =
             File::open(format!(
                 "/proc/self/fd/{}",
                 file.as_raw_fd()
             )).map_err(|_| Error::IO)?;
         let actual = reopened.metadata().map_err(|_| Error::IO)?;
+
         if actual.dev() != metadata.dev() || actual.ino() != metadata.ino() {
             return Err(Error::STATE);
         }
+
         reopened.try_lock().map_err(|_| Error::STATE)?;
         let file = reopened;
         let mut slot = std::mem::MaybeUninit::<libc::stat>::uninit();
@@ -303,12 +314,14 @@ mod linux {
         }
         // SAFETY: successful fstatat initialized slot.
         let slot = unsafe { slot.assume_init() };
+
         if slot.st_dev != metadata.dev()
             || slot.st_ino != metadata.ino()
             || slot.st_mode & libc::S_IFMT != libc::S_IFREG
         {
             return Err(Error::STATE);
         }
+
         Ok(file)
     }
 
@@ -330,23 +343,28 @@ mod linux {
         if fd < 0 {
             return Err(Error::IO);
         }
+
         let pinned = unsafe { fs::File::from_raw_fd(fd) };
         let expected = pinned.metadata().map_err(|_| Error::IO)?;
+
         if !expected.is_file()
             || expected.nlink() != 1
             || expected.uid() != unsafe { libc::geteuid() }
         {
             return Err(Error::IO);
         }
+
         let file = fs::File::open(format!(
             "/proc/self/fd/{}",
             pinned.as_raw_fd()
         ))
             .map_err(|_| Error::IO)?;
         let actual = file.metadata().map_err(|_| Error::IO)?;
+
         if actual.dev() != expected.dev() || actual.ino() != expected.ino() {
             return Err(Error::IO);
         }
+
         Ok(file)
     }
 
@@ -377,6 +395,7 @@ mod linux {
             {
                 return Err(Error::IO);
             }
+
             Ok(())
         }
         fn check_entry(
@@ -402,12 +421,14 @@ mod linux {
             }
             // SAFETY: successful fstatat initialized the output.
             let value = unsafe { value.assume_init() };
+
             if value.st_dev != expected.dev()
                 || value.st_ino != expected.ino()
                 || value.st_mode & libc::S_IFMT != expected.mode() & libc::S_IFMT
             {
                 return Err(Error::IO);
             }
+
             Ok(())
         }
         fn visit(
@@ -425,6 +446,7 @@ mod linux {
             if depth > 4 {
                 return Err(Error::RESOURCE);
             }
+
             let directory_before = directory.metadata().map_err(|_| Error::IO)?;
             let entries = fs::read_dir(format!(
                 "/proc/self/fd/{}",
@@ -438,9 +460,11 @@ mod linux {
                 if *count > 10_000 {
                     return Err(Error::RESOURCE);
                 }
+
                 let name = entry.file_name();
                 let name = std::ffi::CString::new(name.as_bytes()).map_err(|_| Error::IO)?;
                 let kind = entry.file_type().map_err(|_| Error::IO)?;
+
                 if kind.is_dir() {
                     // SAFETY: the directory descriptor and component are valid and no-follow.
                     let fd = unsafe {
@@ -461,9 +485,11 @@ mod linux {
                         &name,
                         &metadata
                     )?;
+
                     if metadata.dev() != device {
                         return Err(Error::IO);
                     }
+
                     visit(
                         &child,
                         device,
@@ -489,6 +515,7 @@ mod linux {
                         &name,
                         &before
                     )?;
+
                     if before.dev() != device {
                         return Err(Error::IO);
                     }
@@ -498,6 +525,7 @@ mod linux {
                     if *total_bytes > maximum_bytes {
                         return Err(Error::RESOURCE);
                     }
+
                     file.sync_all().map_err(|_| Error::IO)?;
                     let after = file.metadata().map_err(|_| Error::IO)?;
                     check_generation(
@@ -513,6 +541,7 @@ mod linux {
                     return Err(Error::IO);
                 }
             }
+
             directory.sync_all().map_err(|_| Error::IO)?;
             check_generation(
                 &directory_before,
@@ -558,6 +587,7 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         Ok(())
     }
 
@@ -584,9 +614,11 @@ mod linux {
             .parse::<u64>()
             .map_err(|_| Error::STATE)?;
         let bytes = run.payload_bytes.parse::<u64>().map_err(|_| Error::STATE)?;
+
         if count == 0 || count > 10_000 {
             return Err(Error::RESOURCE);
         }
+
         let node = repository
             .node_from_snapshot_and_path(
                 snapshot,
@@ -596,6 +628,7 @@ mod linux {
         let mut options = rustic_core::LsOptions::default();
         options.recursive = false;
         let mut encodings = BTreeMap::new();
+
         for item in repository
             .ls(
                 &node,
@@ -604,13 +637,17 @@ mod linux {
             .map_err(|_| Error::VERIFICATION)?
         {
             let (path, node) = item.map_err(|_| Error::VERIFICATION)?;
+
             if path.as_os_str().is_empty() {
                 continue;
             }
+
             if !node.is_dir() || path.components().count() != 1 || encodings.len() >= 1024 {
                 return Err(Error::VERIFICATION);
             }
+
             let id = path.to_str().ok_or(Error::VERIFICATION)?;
+
             if !crate::state::valid_identifier_text(id)
                 || encodings
                     .insert(
@@ -622,6 +659,7 @@ mod linux {
                 return Err(Error::VERIFICATION);
             }
         }
+
         let retained = sync_repository(
             scratch,
             8 * 1024 * 1024,
@@ -645,6 +683,7 @@ mod linux {
         {
             return Err(Error::IO);
         }
+
         let mut key = zeroize::Zeroizing::new([0u8; 32]);
         getrandom::fill(key.as_mut()).map_err(|_| Error::RESOURCE)?;
         let mut sorter = EncryptedManifestSort::create(
@@ -691,6 +730,7 @@ mod linux {
         {
             return Err(Error::VERIFICATION);
         }
+
         Ok(result)
     }
 
@@ -729,11 +769,13 @@ mod linux {
             )
         ];
         let mut result = None;
+
         for (index, snapshot) in snapshots.iter().enumerate() {
             if snapshot.tags.contains(&tags[0]) {
                 if result.is_some() || tags.iter().any(|tag| !snapshot.tags.contains(tag)) {
                     return Err(Error::VERIFICATION);
                 }
+
                 for tag in snapshot.tags.iter() {
                     if [
                         "relic-admission-",
@@ -750,9 +792,11 @@ mod linux {
                         return Err(Error::VERIFICATION);
                     }
                 }
+
                 result = Some(index);
             }
         }
+
         Ok(result)
     }
 
@@ -800,6 +844,7 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         let guard = StageGuard {
             deadline: Instant::now().checked_add(Duration::from_secs(request.timeout_seconds)),
             ..StageGuard::default()
@@ -848,11 +893,13 @@ mod linux {
             .open(&credentials)
             .map_err(|_| Error::ENGINE)?;
         let repository_id = opened.config().id.to_hex().to_string();
+
         if opened.config().version != 2
             || resource.repository_id.as_deref() != Some(repository_id.as_str())
         {
             return Err(Error::STATE);
         }
+
         let before = get_snapshots_checked(
             &opened,
             root,
@@ -869,11 +916,13 @@ mod linux {
             &admission,
             &execution
         )?;
+
         if !can_write && existing.is_none() {
             if execution.native_result_id.is_some() {
                 // A previously reported snapshot disappearing is corruption, not safe absence.
                 return Err(Error::VERIFICATION);
             }
+
             let repository_bytes = sync_repository(
                 root,
                 request.repository_max_bytes,
@@ -886,6 +935,7 @@ mod linux {
             )?;
             root.revalidate().map_err(|_| Error::STATE)?;
             scratch.revalidate().map_err(|_| Error::STATE)?;
+
             if state
                 .get_gateway_resource(&request.resource_id)
                 .map_err(|_| Error::STATE)?
@@ -906,6 +956,7 @@ mod linux {
             {
                 return Err(Error::STATE);
             }
+
             guard.check().map_err(|_| Error::RESOURCE)?;
 
             return Ok(GatewayWorkerReport {
@@ -924,6 +975,7 @@ mod linux {
                 repository_bytes
             });
         }
+
         let before_ids: BTreeSet<String> = before
             .iter()
             .map(|snapshot| snapshot.id.to_hex().to_string())
@@ -931,9 +983,11 @@ mod linux {
         if before_ids.len() != before.len() {
             return Err(Error::VERIFICATION);
         }
+
         let mut source_owner = None;
         let mut source_parent = None;
         let mut source_endpoint = None;
+
         if can_write {
             let source_path = request
                 .source_repository_dir
@@ -945,6 +999,7 @@ mod linux {
             {
                 return Err(Error::STATE);
             }
+
             let password = request
                 .source_password
                 .as_deref()
@@ -952,6 +1007,7 @@ mod linux {
                 .ok_or(Error::INVALID)?;
             let parent = get_endpoint(source_path.parent().ok_or(Error::INVALID)?)?;
             let source = get_endpoint(source_path)?;
+
             if run.container_identity.as_deref()
                 != Some(
                     format!(
@@ -973,6 +1029,7 @@ mod linux {
             {
                 return Err(Error::STATE);
             }
+
             get_disjoint_scope_evidence(&[&state_endpoint, root, &parent])
                 .map_err(|_| Error::STATE)?;
             let source_lock = open_regular(
@@ -980,6 +1037,7 @@ mod linux {
                 c"owner.lock"
             )?;
             let lock_metadata = source_lock.metadata().map_err(|_| Error::IO)?;
+
             if lock_metadata.mode() & 0o7777 != 0o600
                 || lock_metadata.len() != 0
                 || run.owner_lock_identity.as_deref()
@@ -993,6 +1051,7 @@ mod linux {
             {
                 return Err(Error::STATE);
             }
+
             source_lock.try_lock().map_err(|_| Error::STATE)?;
             crate::physical_registry::check_registered_access(
                 state,
@@ -1054,6 +1113,7 @@ mod linux {
             {
                 return Err(Error::VERIFICATION);
             }
+
             verify_projection(
                 &source_repo,
                 &snapshot,
@@ -1063,8 +1123,10 @@ mod linux {
                 &request.target_dir.join(".relic-scratch"),
                 &guard
             )?;
+
             if existing.is_none() {
                 let mut tagged = snapshot.clone();
+
                 if tagged.tags.iter().any(|tag| {
                     [
                         "relic-admission-",
@@ -1079,6 +1141,7 @@ mod linux {
                 }) {
                     return Err(Error::VERIFICATION);
                 }
+
                 for tag in [
                     format!(
                         "relic-admission-{}",
@@ -1107,6 +1170,7 @@ mod linux {
                 ] {
                     tagged.tags.add(tag);
                 }
+
                 check_lock_slot(
                     root,
                     c".relic-owner.lock",
@@ -1117,6 +1181,7 @@ mod linux {
                     c"owner.lock",
                     &source_lock
                 )?;
+
                 if state
                     .get_gateway_resource(&request.resource_id)
                     .map_err(|_| Error::STATE)?
@@ -1137,6 +1202,7 @@ mod linux {
                 {
                     return Err(Error::STATE);
                 }
+
                 let target = opened.to_indexed_ids().map_err(|_| Error::ENGINE)?;
                 source_repo
                     .copy(
@@ -1145,6 +1211,7 @@ mod linux {
                     )
                     .map_err(|_| Error::ENGINE)?;
             }
+
             source_owner = Some(source_lock);
             source_parent = Some(parent);
             source_endpoint = Some(source);
@@ -1163,6 +1230,7 @@ mod linux {
         if target.config().id.to_hex().as_str() != repository_id {
             return Err(Error::STATE);
         }
+
         let after = get_snapshots_checked(
             &target,
             root,
@@ -1185,6 +1253,7 @@ mod linux {
         {
             return Err(Error::VERIFICATION);
         }
+
         let candidate =
             get_snapshot_candidate(
                 &after,
@@ -1193,6 +1262,7 @@ mod linux {
             )?.ok_or(Error::VERIFICATION)?;
         let snapshot = &after[candidate];
         let snapshot_id = snapshot.id.to_hex().to_string();
+
         if execution
             .native_result_id
             .as_deref()
@@ -1200,6 +1270,7 @@ mod linux {
         {
             return Err(Error::VERIFICATION);
         }
+
         let verified = verify_projection(
             &target,
             snapshot,
@@ -1233,6 +1304,7 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         if let (Some(lock), Some(parent), Some(source)) =
             (&source_owner, &source_parent, &source_endpoint)
         {
@@ -1253,6 +1325,7 @@ mod linux {
                 return Err(Error::STATE);
             }
         }
+
         if state
             .get_gateway_resource(&request.resource_id)
             .map_err(|_| Error::STATE)?
@@ -1278,6 +1351,7 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         guard.check().map_err(|_| Error::RESOURCE)?;
         Ok(GatewayWorkerReport {
             protocol_version: 1,
@@ -1320,7 +1394,9 @@ mod linux {
         {
             return Err(Error::INVALID);
         }
+
         let root = get_endpoint(&request.target_dir)?;
+
         if root.identity()
             != (FileIdentity {
                 device: request.target_identity.device,
@@ -1329,7 +1405,9 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         let scratch = get_endpoint(&request.target_dir.join(".relic-scratch"))?;
+
         if scratch.identity()
             != (FileIdentity {
                 device: request.scratch_identity.device,
@@ -1338,6 +1416,7 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         let _owner = acquire_owner(
             &root,
             request
@@ -1359,6 +1438,7 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         let (growth_kind, growth_id, growth_ordinal) = match request.operation {
             Operation::INITIALIZE | Operation::INSPECT_INITIALIZATION => {
                 ("initialization", request.resource_id.as_str(), 0)
@@ -1396,6 +1476,7 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         let layout = state
             .get_gateway_layout(&request.resource_id)
             .map_err(|_| Error::STATE)?
@@ -1429,6 +1510,7 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         if matches!(
             request.operation,
             Operation::INITIALIZE | Operation::INSPECT_INITIALIZATION
@@ -1440,10 +1522,12 @@ mod linux {
             {
                 return Err(Error::STATE);
             }
+
             if request.operation == Operation::INITIALIZE {
                 if layout.effect_state != "initializing" {
                     return Err(Error::STATE);
                 }
+
                 crate::worker_runtime::verify_current_worker_identity(
                     layout.containment.as_ref().ok_or(Error::STATE)?
                 )
@@ -1457,6 +1541,7 @@ mod linux {
         } else if layout.effect_state != "initialized" {
             return Err(Error::STATE);
         }
+
         match request.operation {
             Operation::INITIALIZE | Operation::INSPECT_INITIALIZATION => {
                 if !matches!(
@@ -1477,6 +1562,7 @@ mod linux {
                 ) {
                     return Err(Error::STATE);
                 }
+
                 let id = request.admission_id.as_deref().ok_or(Error::INVALID)?;
                 let ordinal = request.execution_ordinal.ok_or(Error::INVALID)?;
                 let admission = state
@@ -1502,6 +1588,7 @@ mod linux {
                 {
                     return Err(Error::STATE);
                 }
+
                 if request.operation == Operation::COPY {
                     crate::worker_runtime::verify_current_worker_identity(
                         execution.worker_identity.as_ref().ok_or(Error::STATE)?
@@ -1516,6 +1603,7 @@ mod linux {
                     )
                     .map_err(|_| Error::ENVELOPE)?;
                 }
+
                 let run = state
                     .get_native_run(&admission.binding.native_run_id)
                     .map_err(|_| Error::STATE)?
@@ -1530,6 +1618,7 @@ mod linux {
                 }
             }
         }
+
         if matches!(
             request.operation,
             Operation::COPY | Operation::VERIFY
@@ -1543,6 +1632,7 @@ mod linux {
                 &_owner
             );
         }
+
         use crate::archive_backend::ArchiveBudgetBackend;
         use crate::archive_snapshot::{SnapshotLimits, get_snapshots_checked};
         use crate::local_endpoint::get_disjoint_scope_evidence;
@@ -1560,9 +1650,11 @@ mod linux {
             ..StageGuard::default()
         };
         let is_initialize = request.operation == Operation::INITIALIZE;
+
         if is_initialize {
             let mut has_seen_owner = false;
             let mut has_seen_scratch = false;
+
             for entry in fs::read_dir(format!(
                 "/proc/self/fd/{}",
                 root.directory().as_raw_fd()
@@ -1571,6 +1663,7 @@ mod linux {
             {
                 guard.check().map_err(|_| Error::RESOURCE)?;
                 let entry = entry.map_err(|_| Error::IO)?;
+
                 match entry.file_name().to_str() {
                     Some(".relic-owner.lock") if !has_seen_owner => has_seen_owner = true,
                     Some(".relic-scratch") if !has_seen_scratch => has_seen_scratch = true,
@@ -1580,6 +1673,7 @@ mod linux {
                             c".relic-coordinator.lock"
                         )?;
                         let metadata = file.metadata().map_err(|_| Error::IO)?;
+
                         if metadata.len() != 0
                             || metadata.nlink() != 1
                             || metadata.mode() & 0o7777 != 0o600
@@ -1590,10 +1684,12 @@ mod linux {
                     _ => return Err(Error::STATE)
                 }
             }
+
             if !has_seen_owner || !has_seen_scratch {
                 return Err(Error::STATE);
             }
         }
+
         root.revalidate().map_err(|_| Error::STATE)?;
         scratch.revalidate().map_err(|_| Error::STATE)?;
         let repository_path = request.target_dir.to_str().ok_or(Error::INVALID)?;
@@ -1614,6 +1710,7 @@ mod linux {
         );
         let options = RepositoryOptions::default().no_cache(true);
         let credentials = Credentials::password(request.target_password.as_str());
+
         if is_initialize {
             Repository::new(
                 &options,
@@ -1627,6 +1724,7 @@ mod linux {
                 )
                 .map_err(|_| Error::ENGINE)?;
         }
+
         let repository = Repository::new(
             &options,
             &backends
@@ -1639,6 +1737,7 @@ mod linux {
         if repository.config().version != 2 {
             return Err(Error::VERIFICATION);
         }
+
         let repository_id = repository.config().id.to_hex().to_string();
         let snapshots = get_snapshots_checked(
             &repository,
@@ -1654,6 +1753,7 @@ mod linux {
         if !snapshots.is_empty() {
             return Err(Error::VERIFICATION);
         }
+
         drop(repository);
         let repository_bytes = sync_repository(
             &root,
@@ -1678,6 +1778,7 @@ mod linux {
         }
         // SAFETY: successful fstatat initialized slot.
         let slot = unsafe { slot.assume_init() };
+
         if slot.st_dev != request.owner_identity.device
             || slot.st_ino != request.owner_identity.inode
             || slot.st_mode & libc::S_IFMT != libc::S_IFREG
@@ -1691,6 +1792,7 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         if state
             .get_gateway_resource(&request.resource_id)
             .map_err(|_| Error::STATE)?
@@ -1699,6 +1801,7 @@ mod linux {
         {
             return Err(Error::STATE);
         }
+
         guard.check().map_err(|_| Error::RESOURCE)?;
         Ok(GatewayWorkerReport {
             protocol_version: 1,

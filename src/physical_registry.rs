@@ -117,9 +117,11 @@ fn check_guard(
     PhysicalRegistryError
 > {
     guard.check().map_err(|_| PhysicalRegistryError::RESOURCE)?;
+
     if Instant::now() >= deadline {
         return Err(PhysicalRegistryError::RESOURCE);
     }
+
     Ok(())
 }
 fn get_identity_text(value: FileIdentity) -> String {
@@ -153,6 +155,7 @@ fn check_private(
     {
         return Err(PhysicalRegistryError::STORAGE);
     }
+
     Ok(())
 }
 fn open_lock(
@@ -187,6 +190,7 @@ fn open_lock(
 
             return Ok(file);
         }
+
         if io::Error::last_os_error().raw_os_error() != Some(libc::EEXIST) {
             return Err(PhysicalRegistryError::STORAGE);
         }
@@ -202,6 +206,7 @@ fn open_lock(
     if fd < 0 {
         return Err(PhysicalRegistryError::STORAGE);
     } // SAFETY: fresh fd is uniquely owned.
+
     let pin = unsafe { File::from_raw_fd(fd) };
     check_private(
         &pin,
@@ -215,6 +220,7 @@ fn open_lock(
     if get_identity_text(get_file_identity(&file)?) != get_identity_text(get_file_identity(&pin)?) {
         return Err(PhysicalRegistryError::STORAGE);
     }
+
     Ok(file)
 }
 fn get_file_identity(file: &File) -> Result<
@@ -240,9 +246,11 @@ fn check_lock_slot(
         parent,
         false
     )?;
+
     if get_file_identity(lock)? != get_file_identity(&current)? {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     Ok(())
 }
 fn get_state_endpoint(state: &StateStore) -> Result<
@@ -330,6 +338,7 @@ fn read_page(
         )
         .map_err(|_| PhysicalRegistryError::STATE)?;
     let mut result = Vec::new();
+
     for row in rows {
         let (root_id, kind, owner_id, text, physical_identity) =
             row.map_err(|_| PhysicalRegistryError::STATE)?;
@@ -339,6 +348,7 @@ fn read_page(
         validate_physical_scope_observation(&observation)
             .map_err(|_| PhysicalRegistryError::DRIFT)?;
         let kind = PhysicalRootKind::parse(&kind)?;
+
         if !crate::state::valid_identifier_text(&owner_id)
             || (kind == PhysicalRootKind::STATE && owner_id != "node")
             || physical_identity
@@ -354,6 +364,7 @@ fn read_page(
         {
             return Err(PhysicalRegistryError::DRIFT);
         }
+
         result.push(PhysicalRootRecord {
             root_id,
             kind,
@@ -361,6 +372,7 @@ fn read_page(
             observation
         });
     }
+
     Ok(result)
 }
 fn get_fresh_record(
@@ -388,16 +400,19 @@ fn get_fresh_record(
             true
         )?;
     }
+
     let fresh =
         get_physical_scope_observation(&endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?;
     let mut prior = record.observation.clone();
     prior.mountinfo_sha256 = fresh.mountinfo_sha256.clone();
+
     if prior != fresh || ensure_same_snapshot(
         &fresh,
         anchor
     ).is_err() {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     Ok(fresh)
 }
 fn check_overlap(
@@ -412,10 +427,13 @@ fn check_overlap(
     if left_kind.is_read_only() && right_kind.is_read_only() {
         return Ok(());
     }
+
     let same = left.device == right.device && left.inode == right.inode;
+
     if same && left_kind == PhysicalRootKind::STAGING && right_kind == PhysicalRootKind::STAGING {
         return Ok(());
     }
+
     match compare_physical_scope_observations(
         left,
         right
@@ -436,11 +454,13 @@ fn get_lock(
         state_endpoint.directory(),
         stored.is_none()
     )?;
+
     match file.try_lock() {
         Ok(()) => {}
         Err(fs::TryLockError::WouldBlock) => return Err(PhysicalRegistryError::BUSY),
         Err(_) => return Err(PhysicalRegistryError::STORAGE)
     }
+
     check_lock_slot(
         state_endpoint.directory(),
         &file
@@ -474,6 +494,7 @@ fn ensure_same_snapshot(
     {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     Ok(())
 }
 fn validate_claim(claim: &PhysicalRootClaim<'_>) -> Result<
@@ -485,12 +506,14 @@ fn validate_claim(claim: &PhysicalRootClaim<'_>) -> Result<
     {
         return Err(PhysicalRegistryError::INVALID);
     }
+
     if !claim.kind.is_read_only() {
         check_private(
             claim.endpoint.directory(),
             true
         )?;
     }
+
     Ok(())
 }
 fn read_meta(
@@ -520,6 +543,7 @@ fn compare_claims(
     {
         return Err(PhysicalRegistryError::CONFLICT);
     }
+
     if left.root_id == right.root_id {
         if left != right {
             return Err(PhysicalRegistryError::CONFLICT);
@@ -527,6 +551,7 @@ fn compare_claims(
 
         return Ok(());
     }
+
     check_overlap(
         left.kind,
         &left.observation,
@@ -547,9 +572,11 @@ fn register_internal(
     if claims.len() > MAX_CLAIMS {
         return Err(PhysicalRegistryError::LIMIT);
     }
+
     for claim in claims {
         validate_claim(claim)?;
     }
+
     let deadline = Instant::now()
         .checked_add(Duration::from_secs(MAX_SECONDS))
         .ok_or(PhysicalRegistryError::RESOURCE)?;
@@ -569,18 +596,22 @@ fn register_internal(
         .transaction_with_behavior(TransactionBehavior::Deferred)
         .map_err(|_| PhysicalRegistryError::STATE)?;
     let (generation, ready, saved_coordinator) = read_meta(&snapshot)?;
+
     if saved_coordinator
         .as_ref()
         .is_some_and(|value| value != &coordinator_id)
     {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     if !is_inventory && !ready {
         return Err(PhysicalRegistryError::INVENTORY_REQUIRED);
     }
+
     if is_inventory && ready {
         return Err(PhysicalRegistryError::INVALID);
     }
+
     let state_observation =
         get_physical_scope_observation(&endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?;
     let mut candidates = vec![PhysicalRootRecord {
@@ -611,6 +642,7 @@ fn register_internal(
             observation
         });
     }
+
     for (index, left) in candidates.iter().enumerate() {
         for right in &candidates[index + 1..] {
             compare_claims(
@@ -619,26 +651,32 @@ fn register_internal(
             )?;
         }
     }
+
     let mut replay = vec![None; candidates.len()];
     let mut after = String::new();
     let mut count = 0u64;
+
     loop {
         let page = read_page(
             &snapshot,
             &after
         )?;
+
         if page.is_empty() {
             break;
         }
+
         for prior in &page {
             check_guard(
                 guard,
                 deadline
             )?;
             count = count.checked_add(1).ok_or(PhysicalRegistryError::LIMIT)?;
+
             if count > MAX_ROOTS {
                 return Err(PhysicalRegistryError::LIMIT);
             }
+
             let fresh = get_fresh_record(
                 prior,
                 &state_observation
@@ -652,22 +690,26 @@ fn register_internal(
                     &current,
                     candidate
                 )?;
+
                 if prior.root_id == candidate.root_id {
                     replay[index] = Some(prior.clone());
                 }
             }
         }
+
         after = page
             .last()
             .ok_or(PhysicalRegistryError::STATE)?
             .root_id
             .clone();
     }
+
     for (claim, candidate) in claims.iter().zip(candidates.iter().skip(1)) {
         check_guard(
             guard,
             deadline
         )?;
+
         if get_physical_scope_observation(claim.endpoint)
             .map_err(|_| PhysicalRegistryError::DRIFT)?
             != candidate.observation
@@ -675,11 +717,13 @@ fn register_internal(
             return Err(PhysicalRegistryError::DRIFT);
         }
     }
+
     if get_physical_scope_observation(&endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?
         != state_observation
     {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     check_lock_slot(
         endpoint.directory(),
         &coordinator
@@ -698,19 +742,24 @@ fn register_internal(
     if read_meta(&tx)? != (generation, ready, saved_coordinator.clone()) {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     let mut inserted = std::collections::BTreeSet::new();
     let mut result = Vec::with_capacity(claims.len());
+
     for (index, candidate) in candidates.iter().enumerate() {
         if replay[index].is_none() && inserted.insert(candidate.root_id.clone()) {
             count = count.checked_add(1).ok_or(PhysicalRegistryError::LIMIT)?;
+
             if count > MAX_ROOTS {
                 return Err(PhysicalRegistryError::LIMIT);
             }
+
             let text = serde_json::to_string(&candidate.observation)
                 .map_err(|_| PhysicalRegistryError::STATE)?;
             if text.len() > 256 * 1024 {
                 return Err(PhysicalRegistryError::LIMIT);
             }
+
             tx.execute(
                 "INSERT INTO physical_roots(root_id,kind,owner_id,physical_identity,observation) VALUES(?1,?2,?3,?4,?5)",
                 params![
@@ -722,10 +771,12 @@ fn register_internal(
                 ]
             ).map_err(|_|PhysicalRegistryError::STATE)?;
         }
+
         if index > 0 {
             result.push(replay[index].clone().unwrap_or_else(|| candidate.clone()));
         }
     }
+
     if !inserted.is_empty() || saved_coordinator.is_none() {
         let next = generation
             .checked_add(1)
@@ -738,10 +789,12 @@ fn register_internal(
                 generation
             ]
         ).map_err(|_|PhysicalRegistryError::STATE)?;
+
         if changed != 1 {
             return Err(PhysicalRegistryError::DRIFT);
         }
     }
+
     tx.commit().map_err(|_| PhysicalRegistryError::STATE)?;
     Ok(result)
 }
@@ -760,6 +813,7 @@ pub fn check_registered_roots(
     if claims.len() > MAX_CLAIMS {
         return Err(PhysicalRegistryError::LIMIT);
     }
+
     let deadline = Instant::now()
         .checked_add(Duration::from_secs(MAX_SECONDS))
         .ok_or(PhysicalRegistryError::RESOURCE)?;
@@ -767,13 +821,17 @@ pub fn check_registered_roots(
         guard,
         deadline
     )?;
+
     for claim in claims {
         validate_claim(claim)?;
     }
+
     let initial = read_meta(&state.connection)?;
+
     if !initial.1 {
         return Err(PhysicalRegistryError::INVENTORY_REQUIRED);
     }
+
     let saved = initial
         .2
         .as_deref()
@@ -783,9 +841,11 @@ pub fn check_registered_roots(
         &endpoint,
         Some(saved)
     )?;
+
     if get_identity_text(get_file_identity(&coordinator)?) != saved {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     let snapshot = state
         .connection
         .unchecked_transaction()
@@ -793,6 +853,7 @@ pub fn check_registered_roots(
     if read_meta(&snapshot)? != initial {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     let anchor =
         get_physical_scope_observation(&endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?;
     let mut candidates = vec![PhysicalRootRecord {
@@ -823,6 +884,7 @@ pub fn check_registered_roots(
             observation
         });
     }
+
     for (index, left) in candidates.iter().enumerate() {
         for right in &candidates[index + 1..] {
             compare_claims(
@@ -831,26 +893,32 @@ pub fn check_registered_roots(
             )?;
         }
     }
+
     let mut found = vec![false; candidates.len()];
     let mut after = String::new();
     let mut count = 0u64;
+
     loop {
         let page = read_page(
             &snapshot,
             &after
         )?;
+
         if page.is_empty() {
             break;
         }
+
         for prior in &page {
             check_guard(
                 guard,
                 deadline
             )?;
             count = count.checked_add(1).ok_or(PhysicalRegistryError::LIMIT)?;
+
             if count > MAX_ROOTS {
                 return Err(PhysicalRegistryError::LIMIT);
             }
+
             let current = PhysicalRootRecord {
                 observation: get_fresh_record(
                     prior,
@@ -863,25 +931,30 @@ pub fn check_registered_roots(
                     &current,
                     candidate
                 )?;
+
                 if current.root_id == candidate.root_id {
                     found[index] = true;
                 }
             }
         }
+
         after = page
             .last()
             .ok_or(PhysicalRegistryError::STATE)?
             .root_id
             .clone();
     }
+
     if found.iter().any(|found| !found) {
         return Err(PhysicalRegistryError::CONFLICT);
     }
+
     for (claim, candidate) in claims.iter().zip(candidates.iter().skip(1)) {
         check_guard(
             guard,
             deadline
         )?;
+
         if get_physical_scope_observation(claim.endpoint)
             .map_err(|_| PhysicalRegistryError::DRIFT)?
             != candidate.observation
@@ -889,11 +962,13 @@ pub fn check_registered_roots(
             return Err(PhysicalRegistryError::DRIFT);
         }
     }
+
     if get_physical_scope_observation(&endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?
         != anchor
     {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     check_lock_slot(
         endpoint.directory(),
         &coordinator
@@ -908,6 +983,7 @@ pub fn check_registered_roots(
     if read_meta(&state.connection)? != initial {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     Ok(())
 }
 
@@ -938,37 +1014,47 @@ pub fn check_registered_access(
         .unchecked_transaction()
         .map_err(|_| PhysicalRegistryError::STATE)?;
     let (_, ready, coordinator) = read_meta(&snapshot)?;
+
     if !ready || coordinator.is_none() {
         return Err(PhysicalRegistryError::INVENTORY_REQUIRED);
     }
+
     let mut after = String::new();
     let mut count = 0u64;
     let mut has_found = false;
+
     loop {
         let page = read_page(
             &snapshot,
             &after
         )?;
+
         if page.is_empty() {
             break;
         }
+
         for record in &page {
             check_guard(
                 guard,
                 deadline
             )?;
             count = count.checked_add(1).ok_or(PhysicalRegistryError::LIMIT)?;
+
             if count > MAX_ROOTS {
                 return Err(PhysicalRegistryError::LIMIT);
             }
+
             if record.kind != kind || record.owner_id != owner_id {
                 continue;
             }
+
             let saved = &record.observation;
             let same = saved.device == fresh.device && saved.inode == fresh.inode;
+
             if kind == PhysicalRootKind::SOURCE && !same {
                 continue;
             }
+
             let descendant = kind == PhysicalRootKind::STAGING
                 && fresh.ancestor_identities.contains(&FileIdentity {
                     device: saved.device,
@@ -986,21 +1072,26 @@ pub fn check_registered_access(
             {
                 return Err(PhysicalRegistryError::DRIFT);
             }
+
             has_found = true;
         }
+
         after = page
             .last()
             .ok_or(PhysicalRegistryError::STATE)?
             .root_id
             .clone();
     }
+
     if !has_found {
         return Err(PhysicalRegistryError::CONFLICT);
     }
+
     if get_physical_scope_observation(endpoint).map_err(|_| PhysicalRegistryError::DRIFT)? != fresh
     {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     snapshot
         .commit()
         .map_err(|_| PhysicalRegistryError::STATE)?;
@@ -1063,6 +1154,7 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<
             return Err(PhysicalRegistryError::LIMIT);
         }
     }
+
     let is_missing: bool = tx.query_row(
         "SELECT NOT EXISTS (SELECT 1 FROM physical_roots WHERE kind='state' AND owner_id='node')
         OR EXISTS (SELECT 1 FROM manifest_artifacts a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='staging' AND r.owner_id=a.storage_endpoint_id AND r.physical_identity=a.storage_identity))
@@ -1074,9 +1166,11 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<
         [],
         |row| row.get(0)
     ).map_err(|_| PhysicalRegistryError::STATE)?;
+
     if is_missing {
         return Err(PhysicalRegistryError::INVENTORY_REQUIRED);
     }
+
     Ok(())
 }
 
@@ -1090,6 +1184,7 @@ pub fn complete_inventory(
     PhysicalRegistryError
 > {
     let (_, ready, _) = read_meta(&state.connection)?;
+
     if ready {
         register_roots(
             state,
@@ -1103,6 +1198,7 @@ pub fn complete_inventory(
             guard
         )?;
     }
+
     let deadline = Instant::now()
         .checked_add(Duration::from_secs(MAX_SECONDS))
         .ok_or(PhysicalRegistryError::RESOURCE)?;
@@ -1121,46 +1217,56 @@ pub fn complete_inventory(
         .transaction_with_behavior(TransactionBehavior::Deferred)
         .map_err(|_| PhysicalRegistryError::STATE)?;
     let (generation, ready, saved_coordinator) = read_meta(&snapshot)?;
+
     if saved_coordinator.as_deref() != Some(coordinator_id.as_str()) {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     let anchor =
         get_physical_scope_observation(&endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?;
     let mut after = String::new();
     let mut count = 0u64;
+
     loop {
         let page = read_page(
             &snapshot,
             &after
         )?;
+
         if page.is_empty() {
             break;
         }
+
         for record in &page {
             check_guard(
                 guard,
                 deadline
             )?;
             count = count.checked_add(1).ok_or(PhysicalRegistryError::LIMIT)?;
+
             if count > MAX_ROOTS {
                 return Err(PhysicalRegistryError::LIMIT);
             }
+
             get_fresh_record(
                 record,
                 &anchor
             )?;
         }
+
         after = page
             .last()
             .ok_or(PhysicalRegistryError::STATE)?
             .root_id
             .clone();
     }
+
     if get_physical_scope_observation(&endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?
         != anchor
     {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     check_lock_slot(
         endpoint.directory(),
         &coordinator
@@ -1179,7 +1285,9 @@ pub fn complete_inventory(
     if read_meta(&tx)? != (generation, ready, saved_coordinator) {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     check_coverage(&tx)?;
+
     if !ready {
         let next = generation
             .checked_add(1)
@@ -1191,10 +1299,12 @@ pub fn complete_inventory(
                 generation
             ]
         ).map_err(|_|PhysicalRegistryError::STATE)?;
+
         if changed != 1 {
             return Err(PhysicalRegistryError::DRIFT);
         }
     }
+
     tx.commit().map_err(|_| PhysicalRegistryError::STATE)
 }
 
@@ -1220,15 +1330,19 @@ impl CapacityGuard {
             self.deadline
         )?;
         let (_, ready, saved) = read_meta(&state.connection)?;
+
         if !ready || saved.as_deref() != Some(self.coordinator_identity.as_str()) {
             return Err(PhysicalRegistryError::INVENTORY_REQUIRED);
         }
+
         let current_state = get_state_endpoint(state)?;
+
         if current_state.identity() != self.endpoint.identity()
             || get_identity_text(get_file_identity(&self.coordinator)?) != self.coordinator_identity
         {
             return Err(PhysicalRegistryError::DRIFT);
         }
+
         check_lock_slot(
             self.endpoint.directory(),
             &self.coordinator
@@ -1256,17 +1370,21 @@ pub fn acquire_capacity_guard(
     )?;
     let (_, ready, saved) = read_meta(&state.connection)?;
     let saved = saved.ok_or(PhysicalRegistryError::INVENTORY_REQUIRED)?;
+
     if !ready {
         return Err(PhysicalRegistryError::INVENTORY_REQUIRED);
     }
+
     let endpoint = get_state_endpoint(state)?;
     let coordinator = get_lock(
         &endpoint,
         Some(&saved)
     )?;
+
     if get_identity_text(get_file_identity(&coordinator)?) != saved {
         return Err(PhysicalRegistryError::DRIFT);
     }
+
     check_registered_access(
         state,
         PhysicalRootKind::STATE,

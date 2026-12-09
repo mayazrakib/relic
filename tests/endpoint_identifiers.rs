@@ -33,6 +33,7 @@ fn constructors_accept_opaque_colon_and_reject_invalid_endpoint_ids() {
     ).unwrap();
     assert!(ArtifactStore::new(endpoint(directory.path()), "files:primary").is_ok());
     assert!(RestoreStore::new(endpoint(directory.path()), "files:primary").is_ok());
+
     for invalid in ["", ":leading", "bad/name", "bad space"] {
         assert!(matches!(
             ArtifactStore::new(endpoint(directory.path()), invalid),
@@ -43,6 +44,7 @@ fn constructors_accept_opaque_colon_and_reject_invalid_endpoint_ids() {
             Err(RestoreStoreError::INVALID)
         ));
     }
+
     let long = "a".repeat(129);
     assert!(matches!(
         ArtifactStore::new(endpoint(directory.path()), &long),

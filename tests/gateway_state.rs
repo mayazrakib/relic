@@ -314,6 +314,7 @@ fn authority_and_execution_history_are_bound() {
         preserved.admission_decision,
         "accepted"
     );
+
     for ordinal in 2..=3 {
         let item = store.start_gateway_execution(
             "admission",
@@ -339,6 +340,7 @@ fn authority_and_execution_history_are_bound() {
             )
             .unwrap();
     }
+
     assert!(store.start_gateway_execution("admission", 2, 2).is_err());
     assert_eq!(
         store.list_gateway_executions("admission").unwrap().len(),
@@ -498,6 +500,7 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
             .record_gateway_receipt("admission", 1, 1, 1, &changed)
             .is_err()
     );
+
     for (field, value) in [
         ("native_result_id", json!("wrong_snapshot")),
         ("fence_generation", json!("2")),
@@ -522,6 +525,7 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
             "published_unverified"
         );
     }
+
     assert!(store.record_receipt(&receipt).is_err());
     assert_eq!(
         store
@@ -637,6 +641,7 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
     drop(store);
     let barrier = std::sync::Arc::new(std::sync::Barrier::new(3));
     let mut threads = Vec::new();
+
     for id in ["first", "second"] {
         let mut candidate = binding.clone();
         candidate.admission_id = id.into();
@@ -660,6 +665,7 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
             (accepted, started)
         }));
     }
+
     barrier.wait();
     let outcomes: Vec<_> = threads
         .into_iter()

@@ -31,6 +31,7 @@ impl LocalGatewayStore {
         if expected.is_some_and(|binding| *binding != admission.binding) {
             return Err(GatewayStoreError::STATE);
         }
+
         let resource = state
             .get_gateway_resource(&admission.binding.resource_id)
             .map_err(|_| GatewayStoreError::STATE)?
@@ -40,6 +41,7 @@ impl LocalGatewayStore {
         {
             return Err(GatewayStoreError::STORAGE);
         }
+
         if !state
             .list_gateway_executions(admission_id)
             .map_err(|_| GatewayStoreError::STATE)?
@@ -48,6 +50,7 @@ impl LocalGatewayStore {
         {
             return Ok(None);
         }
+
         state
             .get_publication(&admission.binding.commit_key)
             .map_err(|_| GatewayStoreError::STATE)?
@@ -68,6 +71,7 @@ impl LocalGatewayStore {
     > {
         let scratch = resolve_endpoint(&self.root.join(".relic-scratch"))?;
         let identity = scratch.identity();
+
         if layout.scratch_identity.as_deref()
             != Some(format!(
                 "unix:{}:{}",
@@ -77,6 +81,7 @@ impl LocalGatewayStore {
         {
             return Err(GatewayStoreError::STORAGE);
         }
+
         let binding = StagingQuotaBinding {
             object_kind: "gateway_scratch".into(),
             object_id: resource.binding.resource_id.clone(),
@@ -128,6 +133,7 @@ impl LocalGatewayStore {
                 }
             )?;
         }
+
         Ok(())
     }
 
@@ -148,6 +154,7 @@ impl LocalGatewayStore {
         if source.repository_key_ref != run.binding.repository_key_ref {
             return Err(GatewayStoreError::WRONG_KEY_REFERENCE);
         }
+
         if source.repository_password.is_empty()
             || source.repository_password.len() > 4096
             || source.repository_dir.file_name().and_then(|value| value.to_str()) != Some("repository")
@@ -158,6 +165,7 @@ impl LocalGatewayStore {
         {
             return Err(GatewayStoreError::INVALID);
         }
+
         let parent = resolve_endpoint(
             source
                 .repository_dir
@@ -167,6 +175,7 @@ impl LocalGatewayStore {
         let repository = resolve_endpoint(source.repository_dir)?;
         let parent_identity = parent.identity();
         let repository_identity = repository.identity();
+
         if run.container_identity.as_deref()
             != Some(format!(
                 "unix:{}:{}",
@@ -185,6 +194,7 @@ impl LocalGatewayStore {
         {
             return Err(GatewayStoreError::STORAGE);
         }
+
         let state_endpoint = resolve_endpoint(context.state_dir)?;
         get_disjoint_scope_evidence(&[&self.endpoint, &parent, &state_endpoint])
             .map_err(|_| GatewayStoreError::STORAGE)?;
@@ -193,9 +203,11 @@ impl LocalGatewayStore {
             c"owner.lock",
             false
         )?;
+
         if run.owner_lock_identity.as_deref() != Some(get_identity(&owner)?.as_str()) {
             return Err(GatewayStoreError::STORAGE);
         }
+
         acquire_file_lock(&owner)?;
         check_slot(
             parent.directory(),
@@ -226,13 +238,16 @@ impl LocalGatewayStore {
             // Replay acknowledges the recorded effect; it does not claim current repository health.
             return Ok(receipt);
         }
+
         let id = &binding.resource_id;
+
         if !self.reap_pending(
             id,
             context.guard
         )? {
             return Err(GatewayStoreError::BUSY);
         }
+
         let resource = state
             .get_gateway_resource(id)
             .map_err(|_| GatewayStoreError::STATE)?
@@ -251,8 +266,10 @@ impl LocalGatewayStore {
         if layout.effect_state != "initialized" || resource.effect_state != "ready" {
             return Err(GatewayStoreError::RECONCILIATION_REQUIRED);
         }
+
         let (owner, _scratch) = self.open_bound_layout(&layout)?;
         acquire_file_lock(&owner)?;
+
         if state
             .get_gateway_admission(&binding.admission_id)
             .map_err(|_| GatewayStoreError::STATE)?
@@ -269,6 +286,7 @@ impl LocalGatewayStore {
                 .and_then(|publication| publication.receipt)
                 .ok_or(GatewayStoreError::STATE);
         }
+
         self.check_source(
             state,
             binding,
@@ -300,10 +318,12 @@ impl LocalGatewayStore {
                     .and_then(|publication| publication.receipt)
                     .ok_or(GatewayStoreError::STATE);
             }
+
             if previous.effect_state != "proven_unpublished" {
                 return Err(GatewayStoreError::RECONCILIATION_REQUIRED);
             }
         }
+
         self.check_coordinator(&coordinator)?;
         context
             .guard
@@ -388,17 +408,20 @@ impl LocalGatewayStore {
         )? {
             return Ok(Some(receipt));
         }
+
         let admission = state
             .get_gateway_admission(admission_id)
             .map_err(|_| GatewayStoreError::STATE)?
             .ok_or(GatewayStoreError::STATE)?;
         let id = &admission.binding.resource_id;
+
         if !self.reap_pending(
             id,
             context.guard
         )? {
             return Err(GatewayStoreError::BUSY);
         }
+
         let resource = state
             .get_gateway_resource(id)
             .map_err(|_| GatewayStoreError::STATE)?
@@ -415,9 +438,11 @@ impl LocalGatewayStore {
             .map_err(|_| GatewayStoreError::STATE)?
             .ok_or(GatewayStoreError::STATE)?;
         self.open_bound_layout(&layout)?;
+
         if layout.effect_state != "initialized" {
             return Err(GatewayStoreError::RECONCILIATION_REQUIRED);
         }
+
         let mut execution = state
             .list_gateway_executions(admission_id)
             .map_err(|_| GatewayStoreError::STATE)?
@@ -431,9 +456,11 @@ impl LocalGatewayStore {
                 .map(Some)
                 .ok_or(GatewayStoreError::STATE);
         }
+
         if execution.effect_state == "proven_unpublished" {
             return Ok(None);
         }
+
         if execution.effect_state == "active" {
             execution = state
                 .transition_gateway_execution(
@@ -446,6 +473,7 @@ impl LocalGatewayStore {
                 )
                 .map_err(|_| GatewayStoreError::STATE)?;
         }
+
         for identity in [
             &execution.worker_identity,
             &execution.verification_worker_identity
@@ -462,6 +490,7 @@ impl LocalGatewayStore {
                 return Err(GatewayStoreError::BUSY);
             }
         }
+
         let (owner, _scratch) = self.open_bound_layout(&layout)?;
         acquire_file_lock(&owner)?;
         self.reserve_scratch(
@@ -578,9 +607,11 @@ impl LocalGatewayStore {
             let body = Zeroizing::new(
                 serde_json::to_vec(&request).map_err(|_| GatewayStoreError::INVALID)?
             );
+
             if body.len() > 65536 {
                 return Err(GatewayStoreError::INVALID);
             }
+
             let mut input = Zeroizing::new((body.len() as u32).to_be_bytes().to_vec());
             input.extend_from_slice(&body);
             let mut reads = crate::worker_state::get_readonly_state_paths(
@@ -589,6 +620,7 @@ impl LocalGatewayStore {
             )
                 .map_err(|_| GatewayStoreError::STATE)?;
             reads.push(self.root.clone());
+
             if let Some(source) = source {
                 reads.push(
                     source
@@ -598,6 +630,7 @@ impl LocalGatewayStore {
                         .to_path_buf()
                 );
             }
+
             let writes = vec![if source.is_some() {
                 self.root.clone()
             } else {
@@ -657,20 +690,25 @@ impl LocalGatewayStore {
                         Err(_) => drop(pending)
                     }
                 }
+
                 GatewayStoreError::OUTCOME_UNKNOWN
             })?;
             let stdout = Zeroizing::new(output.stdout);
+
             if stdout.len() < 4 {
                 return Err(GatewayStoreError::OUTCOME_UNKNOWN);
             }
+
             let size = u32::from_be_bytes(
                 stdout[..4]
                     .try_into()
                     .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?
             ) as usize;
+
             if size > 16384 || size != stdout.len() - 4 {
                 return Err(GatewayStoreError::OUTCOME_UNKNOWN);
             }
+
             let value = crate::config::parse_json_bytes(&stdout[4..])
                 .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?;
             let report: GatewayWorkerReport =
@@ -693,6 +731,7 @@ impl LocalGatewayStore {
             {
                 return Err(GatewayStoreError::OUTCOME_UNKNOWN);
             }
+
             let latest = state
                 .list_gateway_executions(&admission.binding.admission_id)
                 .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?
@@ -715,6 +754,7 @@ impl LocalGatewayStore {
                     return Err(GatewayStoreError::OUTCOME_UNKNOWN);
                 }
             }
+
             if report.native_snapshot_id.is_none() {
                 if source.is_some()
                     || execution.native_result_id.is_some()
@@ -725,6 +765,7 @@ impl LocalGatewayStore {
                 {
                     return Err(GatewayStoreError::OUTCOME_UNKNOWN);
                 }
+
                 let capacity_guard =
                     crate::physical_registry::acquire_capacity_guard(
                         state,
@@ -751,6 +792,7 @@ impl LocalGatewayStore {
 
                 return Ok(None);
             }
+
             let native = report
                 .native_snapshot_id
                 .as_deref()
@@ -775,6 +817,7 @@ impl LocalGatewayStore {
             {
                 return Err(GatewayStoreError::OUTCOME_UNKNOWN);
             }
+
             if execution.effect_state != "published_unverified" {
                 state
                     .transition_gateway_execution(
@@ -787,6 +830,7 @@ impl LocalGatewayStore {
                     )
                     .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?;
             }
+
             let publication = state
                 .get_publication(&admission.binding.commit_key)
                 .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?
@@ -852,6 +896,7 @@ impl LocalGatewayStore {
                     .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?;
             }
         }
+
         outcome
     }
 }

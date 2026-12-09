@@ -119,9 +119,11 @@ impl Fixture {
         let artifacts_path = root.join("artifacts");
         let disk_path = root.join("disk");
         let runs = root.join("capture_runs");
+
         for path in [&source, &artifacts_path, &disk_path, &runs] {
             create_private_directory(path);
         }
+
         create_private_directory(&source.join("folder"));
         fs::write(
             source.join("empty"),
@@ -134,11 +136,13 @@ impl Fixture {
         let mut file = File::create(source.join("data.bin")).unwrap();
         let buffer = [0x5a; CHUNK_BYTES];
         let mut remaining_bytes = data_bytes;
+
         while remaining_bytes > 0 {
             let count = remaining_bytes.min(CHUNK_BYTES as u64) as usize;
             file.write_all(&buffer[..count]).unwrap();
             remaining_bytes -= count as u64;
         }
+
         drop(file);
         let endpoint = get_endpoint(&source);
         let artifacts =
@@ -460,12 +464,16 @@ fn assert_ciphertext_markers_absent(path: &Path) {
     let mut file = File::open(path).unwrap();
     let mut buffer = [0; CHUNK_BYTES];
     let mut window = Vec::with_capacity(CHUNK_BYTES + 32);
+
     loop {
         let count = file.read(&mut buffer).unwrap();
+
         if count == 0 {
             break;
         }
+
         window.extend_from_slice(&buffer[..count]);
+
         for marker in [
             b"nested content".as_slice(),
             b"documents".as_slice(),
@@ -473,6 +481,7 @@ fn assert_ciphertext_markers_absent(path: &Path) {
         ] {
             assert!(!window.windows(marker.len()).any(|bytes| bytes == marker));
         }
+
         let keep_bytes = window.len().min(32);
         window.drain(..window.len() - keep_bytes);
     }
@@ -522,12 +531,14 @@ fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
         fixture.pool.usage().unwrap().0.data_bytes,
         16 * 1024 * 1024
     );
+
     for path in fs::read_dir(fixture.root.join("disk"))
         .unwrap()
         .map(|entry| entry.unwrap().path())
     {
         assert_ciphertext_markers_absent(&path);
     }
+
     let mut total_bytes = 0;
     let mut buffer = [0; CHUNK_BYTES];
     let open = source
@@ -538,14 +549,18 @@ fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
         .open
         .unwrap();
     let mut reader = open.open().unwrap();
+
     loop {
         let count = reader.read(&mut buffer).unwrap();
+
         if count == 0 {
             break;
         }
+
         assert!(buffer[..count].iter().all(|byte| *byte == 0x5a));
         total_bytes += count as u64;
     }
+
     assert_eq!(
         total_bytes,
         fixture.data_bytes
@@ -586,6 +601,7 @@ fn bounds_simultaneous_readers_and_retains_job_lease_until_the_last_reader() {
         &guard
     ).unwrap();
     let mut readers = Vec::new();
+
     for _ in 0..4 {
         let open = source
             .entries()
@@ -596,6 +612,7 @@ fn bounds_simultaneous_readers_and_retains_job_lease_until_the_last_reader() {
             .unwrap();
         readers.push(open.open().unwrap());
     }
+
     let open = source
         .entries()
         .map(Result::unwrap)
@@ -604,11 +621,13 @@ fn bounds_simultaneous_readers_and_retains_job_lease_until_the_last_reader() {
         .open
         .unwrap();
     assert!(open.open().is_err());
+
     for (index, reader) in readers.iter_mut().enumerate() {
         let mut bytes = vec![0; 31 + index];
         reader.read_exact(&mut bytes).unwrap();
         assert!(bytes.iter().all(|byte| *byte == 0x5a));
     }
+
     drop(source);
     drop(fixture.job);
     assert_eq!(
@@ -650,6 +669,7 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
             &guard
         ).unwrap();
         drop(source);
+
         match fault {
             "wrong_key" => {
                 let key = Zeroizing::new([8; 32]);
@@ -732,6 +752,7 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                     "stage_1",
                     &guard
                 ).unwrap();
+
                 for row in fixture.state.list_archive_files(
                     "stage_1",
                     "",
@@ -746,13 +767,16 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                         ));
                     corrupt_final_byte(&path);
                 }
+
                 let mut has_seen_failure = false;
+
                 for entry in source.entries().map(Result::unwrap) {
                     if let Some(open) = entry.open {
                         let mut reader = open.open().unwrap();
                         has_seen_failure |= reader.read_to_end(&mut Vec::new()).is_err();
                     }
                 }
+
                 assert!(has_seen_failure);
             }
             "catalog_tamper" => {
@@ -793,6 +817,7 @@ fn reconciles_complete_process_effects_and_preserves_corrupt_partial_stages() {
         drop(source);
         fixture.simulate_catalog_commit_crash("stage_1");
         assert!(fixture.reopen_source("stage_1", &guard).is_err());
+
         if is_corrupt {
             let path = fixture.get_spool_path("stage_1");
             fs::OpenOptions::new()
@@ -832,6 +857,7 @@ fn reconciles_complete_process_effects_and_preserves_corrupt_partial_stages() {
                 "sealed"
             );
         }
+
         assert!(fixture.root.join("disk/archive_stage_1.catalog").exists());
     }
 }
@@ -841,6 +867,7 @@ fn prevents_catalog_admission_after_source_corruption_and_quota_failure() {
     for fault in ["payload", "catalog_quota"] {
         let mut fixture = Fixture::create(131_089);
         let guard = StageGuard::default();
+
         if fault == "payload" {
             let path = fixture.root.join("artifacts/payload_payload_1.sealed");
             corrupt_final_byte(&path);
@@ -883,6 +910,7 @@ fn prevents_catalog_admission_after_source_corruption_and_quota_failure() {
                     .is_err()
             );
         }
+
         assert_eq!(
             fixture
                 .state
@@ -1320,6 +1348,7 @@ fn persists_combined_capture_and_source_quota_after_leases_end() {
                 .unwrap()
         );
     }
+
     let held = fixture.state.get_staging_quota_usage().unwrap();
     assert_eq!(
         held,

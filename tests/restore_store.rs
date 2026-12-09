@@ -129,9 +129,11 @@ impl Fixture {
         let source = root.join("source");
         let storage = root.join("storage");
         let target = root.join("target");
+
         for path in [&runs, &source, &storage, &target] {
             create_private_directory(path);
         }
+
         create_private_directory(&source.join("nested"));
         fs::write(
             source.join("nested/data"),
@@ -386,6 +388,7 @@ fn restores_real_payload_and_recovers_verified_and_renamed_staging() {
             .unwrap()
         } else {
             drop(stage);
+
             if scenario == "renamed" {
                 fs::rename(
                     fixture.get_pending_tree("restore_1"),
@@ -393,6 +396,7 @@ fn restores_real_payload_and_recovers_verified_and_renamed_staging() {
                 )
                 .unwrap();
             }
+
             run_with_verifier(
                 &fixture.runs,
                 &fixture.key,
@@ -510,6 +514,7 @@ fn refuses_existing_targets_and_live_owner() {
     for kind in ["file", "directory", "symlink"] {
         let mut fixture = Fixture::new();
         let output = fixture.get_output_path("restore_1");
+
         match kind {
             "file" => fs::write(
                 &output,
@@ -522,6 +527,7 @@ fn refuses_existing_targets_and_live_owner() {
             ).unwrap(),
             _ => unreachable!()
         }
+
         let binding = fixture.get_binding("restore_1");
         assert!(matches!(
             fixture.restore.begin(
@@ -533,6 +539,7 @@ fn refuses_existing_targets_and_live_owner() {
             Err(RestoreStoreError::CONFLICT)
         ));
         assert!(fs::symlink_metadata(&output).is_ok());
+
         if kind == "file" {
             assert_eq!(
                 fs::read(output).unwrap(),
@@ -540,6 +547,7 @@ fn refuses_existing_targets_and_live_owner() {
             );
         }
     }
+
     let mut fixture = Fixture::new();
     let binding = fixture.get_binding("restore_1");
     let stage = fixture
@@ -592,6 +600,7 @@ fn refuses_mutated_or_extra_staged_content() {
         )
         .unwrap();
         let tree = fixture.get_pending_tree("restore_1");
+
         match mutation {
             "file" => fs::write(
                 tree.join("source_1/nested/data"),
@@ -638,6 +647,7 @@ fn refuses_mutated_or_extra_staged_content() {
             }
             _ => unreachable!()
         }
+
         assert!(
             run_with_verifier(
                 &fixture.runs,
@@ -662,6 +672,7 @@ fn refuses_wrong_key_corrupt_payload_cancellation_and_limits() {
     for scenario in ["wrong_key", "corrupt", "cancel", "limits"] {
         let mut fixture = Fixture::new();
         let binding = fixture.get_binding("restore_1");
+
         if scenario == "limits" {
             let limits = RestoreLimits {
                 max_payload_bytes: 1,
@@ -676,6 +687,7 @@ fn refuses_wrong_key_corrupt_payload_cancellation_and_limits() {
             assert!(!fixture.get_output_path("restore_1").exists());
             continue;
         }
+
         let mut stage = fixture
             .restore
             .begin(
@@ -687,6 +699,7 @@ fn refuses_wrong_key_corrupt_payload_cancellation_and_limits() {
             .unwrap();
         let other_guard = StageGuard::default();
         let wrong_key = Zeroizing::new([8; 32]);
+
         if scenario == "corrupt" {
             fs::write(
                 fixture.root.join("storage/payload_payload_1.sealed"),
@@ -694,9 +707,11 @@ fn refuses_wrong_key_corrupt_payload_cancellation_and_limits() {
             )
             .unwrap();
         }
+
         if scenario == "cancel" {
             fixture.guard.cancellation.cancel();
         }
+
         let key = if scenario == "wrong_key" {
             &wrong_key
         } else {

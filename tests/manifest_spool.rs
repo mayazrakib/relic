@@ -120,6 +120,7 @@ fn orders_same_source_by_decoded_components_and_prefix() {
         item.path = path.into_iter().map(str::to_owned).collect();
         spool.add_entry(&item).unwrap();
     }
+
     let mut paths = Vec::new();
     spool
         .visit_sorted(|item| {
@@ -161,6 +162,7 @@ fn disk_exhaustion_poisoning_prevents_finalization() {
         }
         result => panic!("expected SQLITE_FULL, received {result:?}")
     }
+
     assert!(matches!(
         spool.finish("capture_1"),
         Err(SpoolError::POISONED)

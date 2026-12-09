@@ -317,6 +317,7 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
     let (result_tx, result_rx) = mpsc::channel();
     let mut starts = Vec::new();
     let mut threads = Vec::new();
+
     for binding in [first, second] {
         let (start_tx, start_rx) = mpsc::channel();
         starts.push(start_tx);
@@ -343,19 +344,24 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
             result.send((binding.resource_id, status)).unwrap();
         }));
     }
+
     for _ in 0..2 {
         ready_rx.recv_timeout(Duration::from_secs(5)).unwrap();
     }
+
     for start in starts {
         start.send(()).unwrap();
     }
+
     let outcomes = [
         result_rx.recv_timeout(Duration::from_secs(10)).unwrap(),
         result_rx.recv_timeout(Duration::from_secs(10)).unwrap()
     ];
+
     for thread in threads {
         thread.join().unwrap();
     }
+
     assert_eq!(
         outcomes
             .iter()
@@ -375,6 +381,7 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
         state.get_total_held_destination_growth().unwrap(),
         budget
     );
+
     for (id, status) in outcomes {
         let layout = state.get_gateway_layout(&id).unwrap().unwrap();
         let hold = state
@@ -504,6 +511,7 @@ fn legacy_inventory_requires_every_obligation_and_preserves_charges() {
         2,
         20
     );
+
     for id in ["old_one", "old_two"] {
         state.start_gateway_initialization(
             id,
@@ -516,6 +524,7 @@ fn legacy_inventory_requires_every_obligation_and_preserves_charges() {
             1
         ).unwrap();
     }
+
     drop(state);
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
     db.execute_batch("DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; PRAGMA user_version=13;").unwrap();
@@ -560,6 +569,7 @@ fn legacy_inventory_requires_every_obligation_and_preserves_charges() {
         state.get_total_held_destination_growth().unwrap(),
         first.max_bytes + second.max_bytes
     );
+
     for id in ["old_one", "old_two"] {
         assert_eq!(
             state

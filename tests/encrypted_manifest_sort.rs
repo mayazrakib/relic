@@ -42,6 +42,7 @@ fn sorts_encrypted_runs_and_removes_owned_files() {
         item.path = vec![value.into()];
         sorter.add_entry(&item).unwrap();
     }
+
     let mut seen = Vec::new();
     sorter
         .visit_sorted(
@@ -56,6 +57,7 @@ fn sorts_encrypted_runs_and_removes_owned_files() {
         seen,
         vec!["YQ", "YWE", "_w"]
     );
+
     for file in std::fs::read_dir(directory.path()).unwrap() {
         let bytes = std::fs::read(file.unwrap().path()).unwrap();
         assert!(
@@ -64,6 +66,7 @@ fn sorts_encrypted_runs_and_removes_owned_files() {
                 .any(|window| window == b"documents")
         );
     }
+
     drop(sorter);
     assert_eq!(
         std::fs::read_dir(directory.path()).unwrap().count(),
@@ -165,6 +168,7 @@ fn verify_storage_bounds(
         .map(|path| std::fs::metadata(path).unwrap().len())
         .sum();
     assert!(total <= limits.max_cipher_bytes);
+
     for path in paths {
         let data = std::fs::read(path).unwrap();
         assert!(
@@ -213,6 +217,7 @@ fn sorts_hundreds_of_entries_through_bounded_compactions() {
     for item in &entries {
         validator.add_entry(item).unwrap();
     }
+
     let expected = validator.finish().unwrap();
     let mut actual = Vec::new();
     let digest = sorter
@@ -273,8 +278,10 @@ fn rejects_cross_tier_duplicates_and_poisoned_callbacks() {
         for number in 0..40 {
             sorter.add_entry(&get_numbered_entry(number)).unwrap();
         }
+
         if mode == "duplicate" {
             let result = sorter.add_entry(&get_numbered_entry(0));
+
             if result.is_ok() {
                 assert!(sorter.visit_sorted("capture_1", |_| Ok(())).is_err());
             }
@@ -285,6 +292,7 @@ fn rejects_cross_tier_duplicates_and_poisoned_callbacks() {
                     .is_err()
             );
         }
+
         assert!(sorter.add_entry(&get_numbered_entry(100)).is_err());
         assert!(sorter.visit_sorted("capture_1", |_| Ok(())).is_err());
     }
@@ -304,8 +312,10 @@ fn corruption_and_truncation_poison_provisional_output() {
         for number in 0..40 {
             sorter.add_entry(&get_numbered_entry(number)).unwrap();
         }
+
         let file = get_files(directory.path()).into_iter().next().unwrap();
         let mut bytes = std::fs::read(&file).unwrap();
+
         if fault == "truncate" {
             bytes.truncate(bytes.len() / 2);
         } else {
@@ -316,6 +326,7 @@ fn corruption_and_truncation_poison_provisional_output() {
             };
             bytes[index] ^= 0x80;
         }
+
         std::fs::write(
             &file,
             bytes
@@ -342,17 +353,20 @@ fn merge_quota_and_failed_append_cannot_seal_a_prefix() {
     .unwrap();
     let mut has_failed = false;
     let mut peak_files = 0;
+
     for number in 0..40 {
         if sorter.add_entry(&get_numbered_entry(number)).is_err() {
             has_failed = true;
             break;
         }
+
         verify_storage_bounds(
             directory.path(),
             limits
         );
         peak_files = peak_files.max(get_files(directory.path()).len());
     }
+
     assert!(has_failed);
     assert!(peak_files >= 3);
     assert!(sorter.add_entry(&get_numbered_entry(100)).is_err());
@@ -381,6 +395,7 @@ fn preserves_replaced_and_unrelated_files_on_cleanup() {
     for number in 0..3 {
         sorter.add_entry(&get_numbered_entry(number)).unwrap();
     }
+
     let run = get_files(directory.path())
         .into_iter()
         .find(|path| path != &unrelated)
@@ -418,6 +433,7 @@ fn redacts_sensitive_io_details_from_display() {
 fn rejects_invalid_bounds_and_cancellation_poisoning() {
     let directory = get_private_directory();
     let key = Zeroizing::new([7; 32]);
+
     for limits in [
         SortLimits {
             max_fan_in: 1,
@@ -438,6 +454,7 @@ fn rejects_invalid_bounds_and_cancellation_poisoning() {
                 .is_err()
         );
     }
+
     let guard = StageGuard::default();
     let mut sorter =
         EncryptedManifestSort::create(

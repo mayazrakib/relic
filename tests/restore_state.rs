@@ -178,6 +178,7 @@ fn validates_names_and_releases_abandoned_reservations() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     prepare_source(&mut store);
+
     for name in [".", "..", "a/b", "a\\b", ".restore_reserved", "bad\0name"] {
         let mut value = bind();
         value.relative_name = name.into();
@@ -186,6 +187,7 @@ fn validates_names_and_releases_abandoned_reservations() {
             Err(StateError::InvalidInput)
         ));
     }
+
     let mut too_long = bind();
     too_long.relative_name = "a".repeat(256);
     assert!(matches!(

@@ -169,6 +169,7 @@ fn conflicting_freeze_and_abandoned_capture_remain_blocked() {
 fn validates_filename_and_pages_pending() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
+
     for id in ["one", "two"] {
         store.bind_capture(&capture(id)).unwrap();
         store.prepare_manifest_artifact(&artifact(
@@ -176,6 +177,7 @@ fn validates_filename_and_pages_pending() {
             id
         )).unwrap();
     }
+
     let page = store.list_pending_artifacts(
         "",
         1

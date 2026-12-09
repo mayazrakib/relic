@@ -121,14 +121,17 @@ pub fn read_request(mut reader: impl Read) -> Result<
         .read_exact(&mut header)
         .map_err(|_| WorkerProtocolError::IO)?;
     let length = u32::from_be_bytes(header) as usize;
+
     if length == 0 || length > MAX_REQUEST_BYTES {
         return Err(WorkerProtocolError::INVALID);
     }
+
     let mut bytes = Zeroizing::new(vec![0; length]);
     reader
         .read_exact(&mut bytes)
         .map_err(|_| WorkerProtocolError::IO)?;
     let mut trailing = [0u8; 1];
+
     if reader
         .read(&mut trailing)
         .map_err(|_| WorkerProtocolError::IO)?
@@ -136,6 +139,7 @@ pub fn read_request(mut reader: impl Read) -> Result<
     {
         return Err(WorkerProtocolError::INVALID);
     }
+
     serde_json::from_slice(&bytes).map_err(|_| WorkerProtocolError::INVALID)
 }
 
@@ -147,9 +151,11 @@ pub fn write_report(
     WorkerProtocolError
 > {
     let bytes = serde_json::to_vec(report).map_err(|_| WorkerProtocolError::INVALID)?;
+
     if bytes.len() > MAX_REPORT_BYTES {
         return Err(WorkerProtocolError::INVALID);
     }
+
     writer
         .write_all(&(bytes.len() as u32).to_be_bytes())
         .map_err(|_| WorkerProtocolError::IO)?;
@@ -201,6 +207,7 @@ mod linux {
         {
             return Err(WorkerProtocolError::INVALID);
         }
+
         Ok(())
     }
 
@@ -209,9 +216,11 @@ mod linux {
         WorkerProtocolError
     > {
         let metadata = fs::symlink_metadata(path).map_err(|_| WorkerProtocolError::IO)?;
+
         if !metadata.is_dir() || metadata.file_type().is_symlink() {
             return Err(WorkerProtocolError::INVALID);
         }
+
         LocalEndpoint::resolve(
             path,
             FileIdentity {
@@ -250,6 +259,7 @@ mod linux {
         {
             return Err(WorkerProtocolError::IO);
         }
+
         let mut value = std::mem::MaybeUninit::<libc::stat>::uninit();
         // SAFETY: the parent descriptor, component, and output storage remain valid.
         if unsafe {
@@ -265,9 +275,11 @@ mod linux {
         }
         // SAFETY: successful fstatat initialized value.
         let value = unsafe { value.assume_init() };
+
         if value.st_mode & libc::S_IFMT != libc::S_IFDIR || value.st_mode & 0o7777 != 0o700 {
             return Err(WorkerProtocolError::IO);
         }
+
         let scratch = ScratchDirectory {
             path: base.join(name)
         };
@@ -305,13 +317,16 @@ mod linux {
             }
             // SAFETY: successful fstatat initialized value.
             let value = unsafe { value.assume_init() };
+
             if value.st_dev != self.identity.device
                 || value.st_ino != self.identity.inode
                 || value.st_mode & libc::S_IFMT != libc::S_IFREG
             {
                 return Err(WorkerProtocolError::IO);
             }
+
             let metadata = self.file.metadata().map_err(|_| WorkerProtocolError::IO)?;
+
             if metadata.dev() != self.identity.device
                 || metadata.ino() != self.identity.inode
                 || metadata.len() != 0
@@ -320,6 +335,7 @@ mod linux {
             {
                 return Err(WorkerProtocolError::IO);
             }
+
             Ok(())
         }
     }
@@ -353,15 +369,18 @@ mod linux {
         {
             return Err(WorkerProtocolError::IO);
         }
+
         let file = fs::File::open(format!(
             "/proc/self/fd/{}",
             pinned.as_raw_fd()
         ))
             .map_err(|_| WorkerProtocolError::IO)?;
         let actual = file.metadata().map_err(|_| WorkerProtocolError::IO)?;
+
         if actual.dev() != metadata.dev() || actual.ino() != metadata.ino() {
             return Err(WorkerProtocolError::IO);
         }
+
         Ok(file)
     }
 
@@ -382,10 +401,13 @@ mod linux {
         {
             return Err(WorkerProtocolError::INVALID);
         }
+
         let parent = get_endpoint(parent_path)?;
+
         if get_identity_text(parent.identity()) != container_identity {
             return Err(WorkerProtocolError::STATE);
         }
+
         let name = std::ffi::CString::new(
             request
                 .owner_lock
@@ -452,6 +474,7 @@ mod linux {
             {
                 return Err(WorkerProtocolError::IO);
             }
+
             Ok(())
         }
         fn check_entry(
@@ -477,12 +500,14 @@ mod linux {
             }
             // SAFETY: successful fstatat initialized the output.
             let value = unsafe { value.assume_init() };
+
             if value.st_dev != expected.dev()
                 || value.st_ino != expected.ino()
                 || value.st_mode & libc::S_IFMT != expected.mode() & libc::S_IFMT
             {
                 return Err(WorkerProtocolError::IO);
             }
+
             Ok(())
         }
         fn visit(
@@ -500,6 +525,7 @@ mod linux {
             if depth > 4 {
                 return Err(WorkerProtocolError::RESOURCE);
             }
+
             let directory_before = directory.metadata().map_err(|_| WorkerProtocolError::IO)?;
             let entries = fs::read_dir(format!(
                 "/proc/self/fd/{}",
@@ -513,10 +539,12 @@ mod linux {
                 if *count > 10_000 {
                     return Err(WorkerProtocolError::RESOURCE);
                 }
+
                 let name = entry.file_name();
                 let name =
                     std::ffi::CString::new(name.as_bytes()).map_err(|_| WorkerProtocolError::IO)?;
                 let kind = entry.file_type().map_err(|_| WorkerProtocolError::IO)?;
+
                 if kind.is_dir() {
                     // SAFETY: the directory descriptor and component are valid and no-follow.
                     let fd = unsafe {
@@ -537,9 +565,11 @@ mod linux {
                         &name,
                         &metadata
                     )?;
+
                     if metadata.dev() != device {
                         return Err(WorkerProtocolError::IO);
                     }
+
                     visit(
                         &child,
                         device,
@@ -565,6 +595,7 @@ mod linux {
                         &name,
                         &before
                     )?;
+
                     if before.dev() != device {
                         return Err(WorkerProtocolError::IO);
                     }
@@ -574,6 +605,7 @@ mod linux {
                     if *total_bytes > maximum_bytes {
                         return Err(WorkerProtocolError::RESOURCE);
                     }
+
                     file.sync_all().map_err(|_| WorkerProtocolError::IO)?;
                     let after = file.metadata().map_err(|_| WorkerProtocolError::IO)?;
                     check_generation(
@@ -589,6 +621,7 @@ mod linux {
                     return Err(WorkerProtocolError::IO);
                 }
             }
+
             directory.sync_all().map_err(|_| WorkerProtocolError::IO)?;
             check_generation(
                 &directory_before,
@@ -633,6 +666,7 @@ mod linux {
         {
             return Err(WorkerProtocolError::INVALID);
         }
+
         for path in [
             &request.state_dir,
             &request.repository_dir,
@@ -641,6 +675,7 @@ mod linux {
         ] {
             check_path(path)?;
         }
+
         let state_metadata =
             fs::symlink_metadata(&request.state_dir).map_err(|_| WorkerProtocolError::IO)?;
         let state_endpoint = LocalEndpoint::resolve_metadata(
@@ -653,6 +688,7 @@ mod linux {
         .map_err(|_| WorkerProtocolError::STATE)?;
         let repo_endpoint = get_endpoint(&request.repository_dir)?;
         let scratch_endpoint = get_endpoint(&request.scratch_dir)?;
+
         if repo_endpoint.identity()
             != (FileIdentity {
                 device: request.repository_identity.device,
@@ -666,6 +702,7 @@ mod linux {
         {
             return Err(WorkerProtocolError::STATE);
         }
+
         get_disjoint_scope_evidence(&[&state_endpoint, &repo_endpoint, &scratch_endpoint])
             .map_err(|_| WorkerProtocolError::INVALID)?;
         let state = StateStore::open_readonly(&request.state_dir)
@@ -715,6 +752,7 @@ mod linux {
         {
             return Err(WorkerProtocolError::STATE);
         }
+
         crate::worker_runtime::verify_current_worker_identity(
             run.worker_identity
                 .as_ref()
@@ -727,6 +765,7 @@ mod linux {
                 .as_deref()
                 .ok_or(WorkerProtocolError::STATE)?
         )?;
+
         if state
             .get_native_run(&request.run_id)
             .map_err(|_| WorkerProtocolError::STATE)?
@@ -735,6 +774,7 @@ mod linux {
         {
             return Err(WorkerProtocolError::STATE);
         }
+
         let capture = state
             .get_capture(&stage.binding.capture_id)
             .map_err(|_| WorkerProtocolError::STATE)?
@@ -754,6 +794,7 @@ mod linux {
         {
             return Err(WorkerProtocolError::STATE);
         }
+
         let guard = StageGuard {
             deadline: Instant::now().checked_add(Duration::from_secs(request.timeout_seconds)),
             ..StageGuard::default()
@@ -768,6 +809,7 @@ mod linux {
             )
             .map_err(|_| WorkerProtocolError::STATE)?;
         }
+
         let pool = ResourcePool::new(
             ResourceClass::BALANCED,
             std::thread::available_parallelism().map_or(
@@ -812,6 +854,7 @@ mod linux {
             "relic-stage-{}",
             stage.binding.stage_id
         );
+
         if can_create {
             let mut entries = fs::read_dir(format!(
                 "/proc/self/fd/{}",
@@ -821,6 +864,7 @@ mod linux {
             if entries.next().is_some() {
                 return Err(WorkerProtocolError::STATE);
             }
+
             check_path(&request.archive_dir)?;
             let archive_endpoint = get_endpoint(&request.archive_dir)?;
             crate::physical_registry::check_registered_access(
@@ -888,6 +932,7 @@ mod linux {
             drop(repository);
             drop(source);
         }
+
         owner.check()?;
         guard.check().map_err(|_| WorkerProtocolError::RESOURCE)?;
         let repository = Repository::new(
@@ -913,7 +958,9 @@ mod linux {
         if snapshots.len() != 1 {
             return Err(WorkerProtocolError::VERIFICATION);
         }
+
         let snapshot = snapshots.pop().ok_or(WorkerProtocolError::VERIFICATION)?;
+
         if !snapshot.tags.contains(&run_tag)
             || !snapshot.tags.contains(&stage_tag)
             || run
@@ -923,6 +970,7 @@ mod linux {
         {
             return Err(WorkerProtocolError::VERIFICATION);
         }
+
         let root = repository
             .node_from_snapshot_and_path(
                 &snapshot,
@@ -932,6 +980,7 @@ mod linux {
         let mut source_encodings = BTreeMap::new();
         let mut list_options = LsOptions::default();
         list_options.recursive = false;
+
         for entry in repository
             .ls(
                 &root,
@@ -940,12 +989,15 @@ mod linux {
             .map_err(|_| WorkerProtocolError::VERIFICATION)?
         {
             let (path, node) = entry.map_err(|_| WorkerProtocolError::VERIFICATION)?;
+
             if path.as_os_str().is_empty() {
                 continue;
             }
+
             if !node.is_dir() || path.components().count() != 1 || source_encodings.len() >= 1024 {
                 return Err(WorkerProtocolError::VERIFICATION);
             }
+
             let id = path
                 .to_str()
                 .ok_or(WorkerProtocolError::VERIFICATION)?
@@ -960,6 +1012,7 @@ mod linux {
                 return Err(WorkerProtocolError::VERIFICATION);
             }
         }
+
         let _verification_reservation = job
             .reserve_stage(
                 None,
@@ -1039,6 +1092,7 @@ mod linux {
                 &guard
             )?;
         owner.check()?;
+
         if state
             .get_native_run(&request.run_id)
             .map_err(|_| WorkerProtocolError::STATE)?
@@ -1047,6 +1101,7 @@ mod linux {
         {
             return Err(WorkerProtocolError::STATE);
         }
+
         guard.check().map_err(|_| WorkerProtocolError::RESOURCE)?;
         Ok(ArchiveWorkerReport {
             protocol_version: 1,

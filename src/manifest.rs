@@ -347,6 +347,7 @@ impl ManifestValidator {
                         .as_deref()
                         .ok_or(ManifestError::INVALID("missing size"))?
                 )?;
+
                 if !entry.content_digest.as_deref().is_some_and(is_digest)
                     || entry.link_target_base64url.is_some()
                 {
@@ -360,6 +361,7 @@ impl ManifestValidator {
                         .as_deref()
                         .ok_or(ManifestError::INVALID("missing link target"))?
                 )?;
+
                 if target.is_empty()
                     || (entry.path_encoding == "windows_utf16le" && target.len() % 2 != 0)
                     || entry.size_bytes.is_some()
@@ -430,12 +432,14 @@ pub fn verify_file_content<R: Read>(
         if count > expected {
             return Err(ManifestError::INVALID("content size mismatch"));
         }
+
         hasher.update(&buffer[..length]);
     }
 
     let hash = hasher.finalize();
     let hex: String = hash.iter().map(|byte| format!("{byte:02x}")).collect();
     let digest = format!("sha256:{hex}");
+
     if count != expected || entry.content_digest.as_deref() != Some(digest.as_str()) {
         return Err(ManifestError::INVALID("content mismatch"));
     }

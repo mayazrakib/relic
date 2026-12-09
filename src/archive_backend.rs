@@ -39,6 +39,7 @@ impl ArchiveBudgetBackend {
         if max_bytes == 0 || max_bytes > MAX_BUDGET_BYTES {
             return Err(get_backend_error());
         }
+
         Ok(Self {
             inner,
             maximum_bytes: max_bytes,
@@ -64,6 +65,7 @@ impl ArchiveBudgetBackend {
         {
             return Err(get_backend_error());
         }
+
         Ok(())
     }
 
@@ -141,6 +143,7 @@ impl ReadBackend for ArchiveBudgetBackend {
         if self.check_read().is_err() {
             return String::new();
         }
+
         self.inner.warmup_path(
             tpe,
             id

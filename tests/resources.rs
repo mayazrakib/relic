@@ -260,6 +260,7 @@ fn concurrent_admission_never_oversubscribes() {
     let start = Arc::new(Barrier::new(3));
     let finish = Arc::new(Barrier::new(3));
     let mut threads = Vec::new();
+
     for job in ["job_1", "job_2"] {
         let pool = pool.clone();
         let start = start.clone();
@@ -279,6 +280,7 @@ fn concurrent_admission_never_oversubscribes() {
             result.is_ok()
         }));
     }
+
     start.wait();
     finish.wait();
     let successes = threads

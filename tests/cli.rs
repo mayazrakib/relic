@@ -62,6 +62,7 @@ fn command_line_validates_and_applies_disabled_jobs_through_real_daemon() {
                 .unwrap();
             panic!("daemon exited before readiness: {status}; {error}");
         }
+
         std::thread::sleep(Duration::from_millis(10));
     }
 

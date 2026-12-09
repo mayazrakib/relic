@@ -41,6 +41,7 @@ fn open_path(path: &Path) -> io::Result<File> {
         name.as_ptr(),
         libc::O_PATH | libc::O_CLOEXEC
     ) };
+
     if fd < 0 {
         return Err(io::Error::last_os_error());
     }
@@ -76,6 +77,7 @@ fn add_rule(
     {
         return Err(io::Error::last_os_error());
     }
+
     Ok(())
 }
 
@@ -118,6 +120,7 @@ fn create_filter() -> Vec<libc::sock_filter> {
         },
         statement(ret, libc::SECCOMP_RET_KILL_PROCESS)
     ];
+
     for syscall in [
         libc::SYS_socket,
         libc::SYS_socketpair,
@@ -185,6 +188,7 @@ fn create_filter() -> Vec<libc::sock_filter> {
             libc::SECCOMP_RET_ERRNO | libc::EPERM as u32
         ));
     }
+
     filter.push(jump(
         libc::SYS_clone3 as u32,
         0,
@@ -249,6 +253,7 @@ impl WorkerSandbox {
         if abi < 3 {
             return Err(get_error());
         }
+
         let handled_access_fs = ((1 << 15) - 1) | if abi >= 5 {
             1 << 15
         } else {
@@ -269,6 +274,7 @@ impl WorkerSandbox {
         }
         // SAFETY: the fresh ruleset descriptor is transferred exactly once to File.
         let ruleset = unsafe { File::from_raw_fd(fd as i32) };
+
         for path in [
             "/usr",
             "/lib",
@@ -292,20 +298,24 @@ impl WorkerSandbox {
                 )?;
             }
         }
+
         add_rule(
             &ruleset,
             &open_path(executable)?,
             READ_ACCESS
         )?;
+
         for (path, access) in read_paths.iter().map(|path| (path, READ_ACCESS)).chain(
             write_paths
                 .iter()
                 .map(|path| (path, READ_ACCESS | WRITE_ACCESS))
         ) {
             let canonical = fs::canonicalize(path)?;
+
             if canonical != *path {
                 return Err(get_error());
             }
+
             let file = open_path(path)?;
             let metadata = file.metadata()?;
             // SAFETY: geteuid reads only the current process identity.
@@ -317,6 +327,7 @@ impl WorkerSandbox {
             if (!is_directory && !is_read_file) || metadata.uid() != unsafe { libc::geteuid() } {
                 return Err(get_error());
             }
+
             let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
             // SAFETY: file is live and info is writable statfs storage.
             if unsafe { libc::fstatfs(
@@ -331,12 +342,14 @@ impl WorkerSandbox {
             {
                 return Err(get_error());
             }
+
             add_rule(
                 &ruleset,
                 &file,
                 access
             )?;
         }
+
         Ok(Self {
             ruleset,
             filter: create_filter()
@@ -350,9 +363,11 @@ impl WorkerSandbox {
             c"/proc/self".as_ptr(),
             libc::O_PATH | libc::O_CLOEXEC
         ) };
+
         if proc_fd < 0 {
             return Err(io::Error::last_os_error());
         }
+
         let attribute = PathAttribute {
             allowed_access: (1 << 2) | (1 << 3),
             parent_fd: proc_fd
@@ -385,6 +400,7 @@ impl WorkerSandbox {
         {
             return Err(io::Error::last_os_error());
         }
+
         let program = libc::sock_fprog {
             len: self.filter.len() as u16,
             filter: self.filter.as_ptr().cast_mut()
@@ -397,6 +413,7 @@ impl WorkerSandbox {
         ) } != 0 {
             return Err(io::Error::last_os_error());
         }
+
         Ok(())
     }
 }

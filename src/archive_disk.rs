@@ -243,6 +243,7 @@ impl Storage {
         if metadata.uid() != unsafe { libc::geteuid() } || metadata.mode() & 0o7777 != 0o700 {
             return Err(ArchiveDiskError::STORAGE);
         }
+
         Ok(())
     }
 
@@ -255,10 +256,13 @@ impl Storage {
         ArchiveDiskError
     > {
         self.revalidate()?;
+
         if name.is_empty() || name.len() > 255 || name.contains('/') || name.contains('\\') {
             return Err(ArchiveDiskError::INVALID);
         }
+
         let name = CString::new(name).map_err(|_| ArchiveDiskError::INVALID)?;
+
         if flags & libc::O_CREAT != 0 {
             // SAFETY: the live directory descriptor and single component are valid;
             // O_EXCL prevents opening an existing inode before its type is checked.
@@ -277,12 +281,14 @@ impl Storage {
 
                 return Ok(file);
             }
+
             if flags & libc::O_EXCL != 0
                 || io::Error::last_os_error().raw_os_error() != Some(libc::EEXIST)
             {
                 return Err(ArchiveDiskError::STORAGE);
             }
         }
+
         let access = flags & !(libc::O_CREAT | libc::O_EXCL);
         #[cfg(target_os = "linux")]
         {
@@ -317,9 +323,11 @@ impl Storage {
             }
             // SAFETY: the fresh read descriptor is transferred exactly once to File.
             let file = unsafe { File::from_raw_fd(fd) };
+
             if get_stamp(&file)? != stamp {
                 return Err(ArchiveDiskError::STORAGE);
             }
+
             Ok(file)
         }
         #[cfg(not(target_os = "linux"))]
@@ -339,6 +347,7 @@ impl Storage {
             }
             // SAFETY: successful fstatat initialized metadata.
             let metadata = unsafe { metadata.assume_init() };
+
             if metadata.st_mode & libc::S_IFMT != libc::S_IFREG {
                 return Err(ArchiveDiskError::STORAGE);
             }
@@ -359,9 +368,11 @@ impl Storage {
             let stamp = get_stamp(&file)?;
             #[allow(clippy::unnecessary_cast)]
             let device = metadata.st_dev as u64;
+
             if stamp.device != device || stamp.inode != metadata.st_ino {
                 return Err(ArchiveDiskError::STORAGE);
             }
+
             Ok(file)
         }
     }
@@ -389,9 +400,11 @@ impl Storage {
             name,
             libc::O_RDONLY
         )?;
+
         if get_stamp(&actual)? != *stamp {
             return Err(ArchiveDiskError::STORAGE);
         }
+
         Ok(())
     }
 
@@ -413,6 +426,7 @@ impl Storage {
             &name,
             flags
         )?;
+
         match file.try_lock() {
             Ok(()) => {
                 self.check_slot(
@@ -502,9 +516,11 @@ impl Read for CheckedArchiveFile {
         if self.is_failed {
             return Err(io::Error::other("archive file verification failed"));
         }
+
         if bytes.is_empty() || self.is_finished {
             return Ok(0);
         }
+
         let result = (|| {
             self.permit
                 .0
@@ -519,7 +535,9 @@ impl Read for CheckedArchiveFile {
             if self.read_bytes > self.stamp.length_bytes {
                 return Err(io::Error::other("archive length changed"));
             }
+
             self.hasher.update(&bytes[..count]);
+
             if count == 0 {
                 if self.read_bytes != self.stamp.length_bytes
                     || encode_digest(self.hasher.clone()) != self.digest
@@ -529,6 +547,7 @@ impl Read for CheckedArchiveFile {
                 {
                     return Err(io::Error::other("archive ciphertext changed"));
                 }
+
                 self.permit
                     .0
                     .check()
@@ -539,6 +558,7 @@ impl Read for CheckedArchiveFile {
                     .map_err(|_| io::Error::other("archive storage changed"))?;
                 self.is_finished = true;
             }
+
             Ok(count)
         })();
         self.is_failed |= result.is_err();
@@ -585,9 +605,11 @@ impl CaptureVisitor<'_> {
         ArchiveDiskError
     > {
         self.lease.check()?;
+
         if self.active.is_some() {
             return Err(ArchiveDiskError::CONTENT);
         }
+
         let plaintext_bytes = header
             .size_bytes
             .parse::<u64>()
@@ -597,6 +619,7 @@ impl CaptureVisitor<'_> {
         {
             return Err(ArchiveDiskError::LIMIT);
         }
+
         let file_id = uuid::Uuid::now_v7().simple().to_string();
         let header_bytes =
             Zeroizing::new(serde_jcs::to_vec(header).map_err(|_| ArchiveDiskError::CONTENT)?);
@@ -666,6 +689,7 @@ impl CaptureVisitor<'_> {
         if bytes.len() > CHUNK_BYTES {
             return Err(ArchiveDiskError::LIMIT);
         }
+
         let active = self.active.as_mut().ok_or(ArchiveDiskError::CONTENT)?;
         active.plaintext_bytes = active
             .plaintext_bytes
@@ -674,6 +698,7 @@ impl CaptureVisitor<'_> {
         if active.plaintext_bytes > self.limits.max_file_bytes {
             return Err(ArchiveDiskError::LIMIT);
         }
+
         active.hasher.update(bytes);
         active
             .writer
@@ -698,6 +723,7 @@ impl CaptureVisitor<'_> {
         {
             return Err(ArchiveDiskError::LIMIT);
         }
+
         let metadata =
             Zeroizing::new(serde_jcs::to_vec(entry).map_err(|_| ArchiveDiskError::CONTENT)?);
         self.metadata_bytes = self
@@ -707,6 +733,7 @@ impl CaptureVisitor<'_> {
         if self.metadata_bytes > self.limits.max_catalog_bytes {
             return Err(ArchiveDiskError::LIMIT);
         }
+
         let file_id = if entry.kind == "file" {
             let active = self.active.take().ok_or(ArchiveDiskError::CONTENT)?;
             let header = get_file_header(entry)?;
@@ -718,6 +745,7 @@ impl CaptureVisitor<'_> {
             {
                 return Err(ArchiveDiskError::CONTENT);
             }
+
             let mut file = active
                 .writer
                 .finish()
@@ -732,6 +760,7 @@ impl CaptureVisitor<'_> {
             if self.ciphertext_bytes > self.limits.max_ciphertext_bytes {
                 return Err(ArchiveDiskError::LIMIT);
             }
+
             file.rewind().map_err(|_| ArchiveDiskError::STORAGE)?;
             let digest = hash_file(
                 &mut file,
@@ -758,6 +787,7 @@ impl CaptureVisitor<'_> {
             if self.active.is_some() {
                 return Err(ArchiveDiskError::CONTENT);
             }
+
             None
         };
         self.entries.insert(
@@ -810,6 +840,7 @@ fn hash_file(
 > {
     let mut hasher = Sha256::new();
     let mut buffer = Zeroizing::new([0; CHUNK_BYTES]);
+
     loop {
         guard.check().map_err(|_| ArchiveDiskError::RESOURCE)?;
         let count = file
@@ -818,8 +849,10 @@ fn hash_file(
         if count == 0 {
             break;
         }
+
         hasher.update(&buffer[..count]);
     }
+
     Ok(encode_digest(hasher))
 }
 
@@ -834,6 +867,7 @@ impl ArchiveDiskStore {
         if !crate::state::valid_identifier_text(endpoint_id) {
             return Err(ArchiveDiskError::INVALID);
         }
+
         let identity = endpoint.identity();
         let storage = Storage {
             endpoint,
@@ -860,6 +894,7 @@ impl ArchiveDiskStore {
         ArchiveDiskError
     > {
         let limits = request.limits;
+
         if !is_id(&request.binding.stage_id)
             || limits.max_entries == 0
             || limits.max_entries > MAX_ENTRIES
@@ -873,6 +908,7 @@ impl ArchiveDiskStore {
         {
             return Err(ArchiveDiskError::INVALID);
         }
+
         Ok(())
     }
 
@@ -902,9 +938,11 @@ impl ArchiveDiskStore {
             .checked_add(CATALOG_CIPHER_BYTES)
             .ok_or(ArchiveDiskError::LIMIT)?;
         let reserve_bytes = MIN_FREE_BYTES.max(capacity.capacity_bytes.div_ceil(20));
+
         if capacity.available_bytes < spool_bytes.saturating_add(reserve_bytes) {
             return Err(ArchiveDiskError::LIMIT);
         }
+
         let lock = self
             .0
             .acquire_lock(
@@ -1011,6 +1049,7 @@ impl ArchiveDiskStore {
         {
             return Err(ArchiveDiskError::RECONCILIATION_REQUIRED);
         }
+
         if record
             .manifest_entry_count
             .parse::<u64>()
@@ -1024,6 +1063,7 @@ impl ArchiveDiskStore {
         {
             return Err(ArchiveDiskError::LIMIT);
         }
+
         self.reserve_quota(
             state,
             &request
@@ -1061,6 +1101,7 @@ impl ArchiveDiskStore {
         if visitor.active.is_some() {
             return Err(ArchiveDiskError::CONTENT);
         }
+
         let entries = visitor.entries.into_values().collect::<Vec<_>>();
         validate_catalog(
             &entries,
@@ -1073,6 +1114,7 @@ impl ArchiveDiskStore {
         if plaintext.len() as u64 > request.limits.max_catalog_bytes {
             return Err(ArchiveDiskError::LIMIT);
         }
+
         let name = get_catalog_name(&record.binding.stage_id);
         let mut file = lease
             .storage
@@ -1147,9 +1189,11 @@ impl ArchiveDiskStore {
                 job
             );
         }
+
         if record.binding != *request.binding || record.effect_state != "prepared" {
             return Err(ArchiveDiskError::RECONCILIATION_REQUIRED);
         }
+
         self.reserve_quota(
             state,
             &request
@@ -1173,9 +1217,11 @@ impl ArchiveDiskStore {
             )
             .map_err(|_| ArchiveDiskError::RECONCILIATION_REQUIRED)?;
         let stamp = get_stamp(&file)?;
+
         if stamp.length_bytes > CATALOG_CIPHER_BYTES {
             return Err(ArchiveDiskError::LIMIT);
         }
+
         let digest = hash_file(
             &mut file,
             request.guard
@@ -1202,10 +1248,13 @@ impl ArchiveDiskStore {
             request.limits
         )?;
         let mut buffer = Zeroizing::new([0; CHUNK_BYTES]);
+
         for item in source.entries() {
             let item = item.map_err(|_| ArchiveDiskError::CONTENT)?;
+
             if let Some(open) = item.open {
                 let mut reader = open.open().map_err(|_| ArchiveDiskError::CONTENT)?;
+
                 while reader
                     .read(&mut buffer[..])
                     .map_err(|_| ArchiveDiskError::CONTENT)?
@@ -1218,6 +1267,7 @@ impl ArchiveDiskStore {
                 }
             }
         }
+
         file.sync_all().map_err(|_| ArchiveDiskError::STORAGE)?;
         lease.storage.sync_directory()?;
         lease.storage.check_slot(
@@ -1257,6 +1307,7 @@ impl ArchiveDiskStore {
         if record.binding != *request.binding || record.effect_state != "sealed" {
             return Err(ArchiveDiskError::RECONCILIATION_REQUIRED);
         }
+
         let capture = state
             .get_capture(&record.binding.capture_id)
             .map_err(|_| ArchiveDiskError::STATE)?
@@ -1351,6 +1402,7 @@ fn validate_catalog(
     {
         return Err(ArchiveDiskError::CONTENT);
     }
+
     let mut validator = ManifestValidator::new(&ManifestHeader {
         schema_version: 1,
         capture_id: capture.capture_id.clone(),
@@ -1361,6 +1413,7 @@ fn validate_catalog(
     let mut folded = BTreeSet::new();
     let mut file_ids = BTreeSet::new();
     let mut metadata_bytes = 0_u64;
+
     for item in entries {
         let (path, _) =
             validate_entry(
@@ -1381,6 +1434,7 @@ fn validate_catalog(
         {
             return Err(ArchiveDiskError::CONTENT);
         }
+
         match (&item.file_id, item.entry.kind.as_str()) {
             (Some(id), "file") if is_id(id) && file_ids.insert(id) => {
                 if get_file_details(&item.entry)
@@ -1394,25 +1448,32 @@ fn validate_catalog(
             (None, "directory") => {}
             _ => return Err(ArchiveDiskError::CONTENT)
         }
+
         validator
             .add_entry(&item.entry)
             .map_err(|_| ArchiveDiskError::CONTENT)?;
     }
+
     for path in paths.keys() {
         let mut ancestor = path.parent();
+
         while let Some(parent) = ancestor {
             if parent == std::path::Path::new("sources") || parent.as_os_str().is_empty() {
                 break;
             }
+
             if paths.get(parent) != Some(&true) {
                 return Err(ArchiveDiskError::CONTENT);
             }
+
             ancestor = parent.parent();
         }
     }
+
     if validator.finish().map_err(|_| ArchiveDiskError::CONTENT)? != record.manifest_digest {
         return Err(ArchiveDiskError::CONTENT);
     }
+
     Ok(())
 }
 
@@ -1432,9 +1493,11 @@ fn open_checked(
         libc::O_RDONLY
     )?;
     let stamp = get_stamp(&file)?;
+
     if get_identity(&stamp) != identity || stamp.length_bytes != ciphertext_bytes {
         return Err(ArchiveDiskError::STORAGE);
     }
+
     Ok(CheckedArchiveFile {
         file,
         name: name.to_owned(),
@@ -1479,6 +1542,7 @@ fn build_source(
         file: None
     }];
     let mut ciphertext_bytes = 0_u64;
+
     for item in entries {
         lease.check()?;
         let (path, _) =
@@ -1505,6 +1569,7 @@ fn build_source(
             {
                 return Err(ArchiveDiskError::CONTENT);
             }
+
             let bytes = row
                 .ciphertext_bytes
                 .ok_or(ArchiveDiskError::STATE)?
@@ -1516,6 +1581,7 @@ fn build_source(
             if ciphertext_bytes > limits.max_ciphertext_bytes {
                 return Err(ArchiveDiskError::LIMIT);
             }
+
             let name = get_file_name(
                 &record.binding.stage_id,
                 &file_id
@@ -1549,6 +1615,7 @@ fn build_source(
         };
         items.push(DiskItem { path, file });
     }
+
     lease.check()?;
     Ok(DiskArchiveSource {
         items: Arc::from(items),
@@ -1629,9 +1696,11 @@ impl Iterator for DiskArchiveIter {
     fn next(&mut self) -> Option<Self::Item> {
         let item = self.source.items.get(self.position)?;
         self.position += 1;
+
         if self.source.lease.check().is_err() {
             return Some(Err(get_engine_error()));
         }
+
         let is_directory = item.file.is_none();
         let name = item.path.file_name()?.to_str()?;
         let node = match serde_json::from_value(

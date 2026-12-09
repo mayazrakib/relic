@@ -59,12 +59,14 @@ fn context(binding: &CaptureBinding) -> Result<
         &binding.consistency,
         &binding.source_selection_digest
     ];
+
     if values
         .iter()
         .any(|value| value.is_empty() || value.len() > 128)
     {
         return Err(ArtifactError::INVALID);
     }
+
     let canonical = serde_jcs::to_vec(binding).map_err(|_| ArtifactError::INVALID)?;
     let mut hasher = Sha256::new();
     hasher.update(CONTEXT_DOMAIN);
@@ -83,9 +85,11 @@ fn write_frame<
     io::Error
 > {
     let frame = serde_jcs::to_vec(value).map_err(io::Error::other)?;
+
     if frame.len() > MAX_FRAME {
         return Err(io::Error::other("manifest frame too large"));
     }
+
     writer.write_all(&(frame.len() as u32).to_be_bytes())?;
     writer.write_all(&frame)
 }
@@ -169,6 +173,7 @@ impl<W: Write> ManifestArtifactWriter<W> {
         if result.is_err() {
             self.is_failed = true;
         }
+
         result
     }
 
@@ -183,6 +188,7 @@ impl<W: Write> ManifestArtifactWriter<W> {
         if self.is_failed {
             return Err(ArtifactError::INVALID);
         }
+
         let digest = self
             .validator
             .finish()
@@ -262,9 +268,11 @@ pub fn seal_sorted_manifest<W: Write>(
         .map_err(ArtifactError::SORT)?;
     guard.check().map_err(|_| ArtifactError::INVALID)?;
     let artifact = writer.finish()?;
+
     if artifact.digest != digest {
         return Err(ArtifactError::INVALID);
     }
+
     Ok(artifact)
 }
 
@@ -308,18 +316,22 @@ impl<'a> FrameParser<'a> {
     > {
         if self.validator.is_none() {
             let header: ManifestHeader = serde_json::from_slice(&self.frame).map_err(|_| ())?;
+
             if header.capture_id != self.binding.capture_id
                 || serde_jcs::to_vec(&header).map_err(|_| ())?.as_slice() != self.frame.as_slice()
             {
                 return Err(());
             }
+
             self.declared_count = header.entry_count.parse().map_err(|_| ())?;
             self.validator = Some(ManifestValidator::new(&header).map_err(|_| ())?);
         } else {
             let entry: ManifestEntry = serde_json::from_slice(&self.frame).map_err(|_| ())?;
+
             if serde_jcs::to_vec(&entry).map_err(|_| ())?.as_slice() != self.frame.as_slice() {
                 return Err(());
             }
+
             self.validator
                 .as_mut()
                 .ok_or(())?
@@ -327,6 +339,7 @@ impl<'a> FrameParser<'a> {
                 .map_err(|_| ())?;
             self.count = self.count.checked_add(1).ok_or(())?;
         }
+
         self.frame.as_mut_slice().zeroize();
         self.frame.clear();
         self.expected = None;
@@ -342,11 +355,14 @@ impl<'a> FrameParser<'a> {
     > {
         while !bytes.is_empty() {
             self.guard.check().map_err(|_| ())?;
+
             if self.prefix < DOMAIN.len() {
                 let count = (DOMAIN.len() - self.prefix).min(bytes.len());
+
                 if bytes[..count] != DOMAIN[self.prefix..self.prefix + count] {
                     return Err(());
                 }
+
                 self.prefix += count;
                 bytes = &bytes[count..];
             } else if self.expected.is_none() {
@@ -355,11 +371,14 @@ impl<'a> FrameParser<'a> {
                     .copy_from_slice(&bytes[..count]);
                 self.length_bytes += count;
                 bytes = &bytes[count..];
+
                 if self.length_bytes == 4 {
                     let length = u32::from_be_bytes(self.length) as usize;
+
                     if length == 0 || length > MAX_FRAME {
                         return Err(());
                     }
+
                     self.length_bytes = 0;
                     self.expected = Some(length);
                 }
@@ -368,11 +387,13 @@ impl<'a> FrameParser<'a> {
                 let count = (expected - self.frame.len()).min(bytes.len());
                 self.frame.extend_from_slice(&bytes[..count]);
                 bytes = &bytes[count..];
+
                 if self.frame.len() == expected {
                     self.consume_frame()?;
                 }
             }
         }
+
         Ok(())
     }
 
@@ -381,6 +402,7 @@ impl<'a> FrameParser<'a> {
         ArtifactError
     > {
         self.guard.check().map_err(|_| ArtifactError::INVALID)?;
+
         if self.is_invalid
             || self.prefix != DOMAIN.len()
             || self.length_bytes != 0
@@ -389,6 +411,7 @@ impl<'a> FrameParser<'a> {
         {
             return Err(ArtifactError::INVALID);
         }
+
         let digest = self
             .validator
             .ok_or(ArtifactError::INVALID)?
@@ -411,6 +434,7 @@ impl Write for FrameParser<'_> {
 
             return Err(io::Error::other("invalid manifest stream"));
         }
+
         Ok(bytes.len())
     }
 

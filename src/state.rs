@@ -328,6 +328,7 @@ impl StateStore {
         StateError
     > {
         let metadata = fs::symlink_metadata(directory)?;
+
         if !metadata.is_dir() || metadata.file_type().is_symlink() {
             return Err(StateError::InsecureDirectory);
         }
@@ -339,6 +340,7 @@ impl StateStore {
             use std::os::unix::fs::MetadataExt;
             // SAFETY: geteuid takes no arguments and has no memory safety preconditions.
             let owner = unsafe { libc::geteuid() };
+
             if metadata.dev() != canonical_metadata.dev()
                 || metadata.ino() != canonical_metadata.ino()
                 || metadata.uid() != owner
@@ -377,13 +379,16 @@ impl StateStore {
             "user_version",
             |row| row.get(0)
         )?;
+
         if version != CURRENT_SCHEMA_VERSION {
             return Err(StateError::UnsupportedVersion);
         }
+
         let current = validate_readonly_state_file(&path)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::MetadataExt;
+
             if database.dev() != current.dev() || database.ino() != current.ino() {
                 return Err(StateError::InsecureDirectory);
             }
@@ -588,23 +593,28 @@ impl StateStore {
         if version > CURRENT_SCHEMA_VERSION {
             return Err(StateError::UnsupportedVersion);
         }
+
         if version == 0 {
             transaction
                 .execute_batch(include_str!("../database/migrations/00001_initialize.sql"))?;
         }
+
         if version <= 1 {
             transaction.execute_batch(include_str!("../database/migrations/00002_capture.sql"))?;
         }
+
         if version <= 2 {
             transaction.execute_batch(include_str!(
                 "../database/migrations/00003_manifest_artifacts.sql"
             ))?;
         }
+
         if version <= 3 {
             transaction.execute_batch(include_str!(
                 "../database/migrations/00004_payload_artifacts.sql"
             ))?;
         }
+
         if version <= 4 {
             transaction.execute_batch(include_str!(
                 "../database/migrations/00005_restore_intents.sql"
@@ -946,6 +956,7 @@ impl StateStore {
             ],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
         ).optional()?;
+
         if let Some(previous) = previous {
             let expected = (
                 binding.capture_id.clone(),
@@ -956,6 +967,7 @@ impl StateStore {
                 binding.consistency.clone(),
                 binding.source_selection_digest.clone()
             );
+
             if previous != expected {
                 return Err(StateError::IdempotencyConflict);
             }
@@ -973,6 +985,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         transaction.commit()?;
         self.get_capture(&binding.capture_id)?
             .ok_or(StateError::EffectConflict)
@@ -1006,6 +1019,7 @@ impl StateStore {
         if !is_digest(&Value::String(manifest_digest.to_owned())) {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -1018,6 +1032,7 @@ impl StateStore {
             .optional()?;
         let (digest, count) = previous.ok_or(StateError::EffectConflict)?;
         let entry_count = entry_count.to_string();
+
         if digest
             .as_deref()
             .is_some_and(|value| value != manifest_digest)
@@ -1025,6 +1040,7 @@ impl StateStore {
         {
             return Err(StateError::IdempotencyConflict);
         }
+
         if digest.is_none() {
             transaction.execute(
                 "UPDATE captures SET manifest_digest = ?1, manifest_entry_count = ?2, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?3",
@@ -1035,6 +1051,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         transaction.commit()?;
         self.get_capture(capture_id)?
             .ok_or(StateError::EffectConflict)
@@ -1051,6 +1068,7 @@ impl StateStore {
         if !(1..=1000).contains(&limit) || after_capture_id.len() > 128 {
             return Err(StateError::InvalidInput);
         }
+
         let mut statement = self.connection.prepare("SELECT capture_id FROM captures WHERE manifest_digest IS NULL AND capture_id > ?1 ORDER BY capture_id LIMIT ?2")?;
         let rows = statement.query_map(
             params![
@@ -1065,9 +1083,11 @@ impl StateStore {
         }
         )?;
         let mut records = Vec::new();
+
         for row in rows {
             records.push(self.get_capture(&row?)?.ok_or(StateError::EffectConflict)?);
         }
+
         Ok(records)
     }
 
@@ -1090,6 +1110,7 @@ impl StateStore {
             ],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
         ).optional()?;
+
         if let Some((artifact_id, capture_id, endpoint, identity, name, key_ref, state)) = existing
         {
             if artifact_id != binding.artifact_id
@@ -1101,6 +1122,7 @@ impl StateStore {
             {
                 return Err(StateError::IdempotencyConflict);
             }
+
             if state == "abandoned" {
                 return Err(StateError::EffectConflict);
             }
@@ -1110,9 +1132,11 @@ impl StateStore {
                 [&binding.capture_id],
                 |row| row.get(0)
             )?;
+
             if !does_capture_exist {
                 return Err(StateError::EffectConflict);
             }
+
             transaction.execute(
                 "INSERT INTO manifest_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')",
                 params![
@@ -1125,6 +1149,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         transaction.commit()?;
         self.get_manifest_artifact(&binding.artifact_id)?
             .ok_or(StateError::EffectConflict)
@@ -1140,6 +1165,7 @@ impl StateStore {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
+
         self.connection.query_row(
             "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count FROM manifest_artifacts WHERE artifact_id = ?1",
             [artifact_id],
@@ -1159,6 +1185,7 @@ impl StateStore {
         if !valid_identifier_text(capture_id) {
             return Err(StateError::InvalidInput);
         }
+
         let artifact_id: Option<String> = self
             .connection
             .query_row(
@@ -1186,6 +1213,7 @@ impl StateStore {
         if !(1..=1000).contains(&limit) || after_artifact_id.len() > 128 {
             return Err(StateError::InvalidInput);
         }
+
         let mut statement = self.connection.prepare("SELECT artifact_id FROM manifest_artifacts WHERE effect_state = 'prepared' AND artifact_id > ?1 ORDER BY artifact_id LIMIT ?2")?;
         let rows = statement.query_map(
             params![
@@ -1200,12 +1228,14 @@ impl StateStore {
         }
         )?;
         let mut records = Vec::new();
+
         for row in rows {
             records.push(
                 self.get_manifest_artifact(&row?)?
                     .ok_or(StateError::EffectConflict)?
             );
         }
+
         Ok(records)
     }
 
@@ -1226,6 +1256,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let ciphertext_bytes = ciphertext_bytes.to_string();
         let manifest_entry_count = manifest_entry_count.to_string();
         let transaction = self
@@ -1241,6 +1272,7 @@ impl StateStore {
         if state == "abandoned" {
             return Err(StateError::EffectConflict);
         }
+
         if state == "sealed" {
             if prior_cipher.as_deref() != Some(ciphertext_digest)
                 || prior_size.as_deref() != Some(ciphertext_bytes.as_str())
@@ -1255,6 +1287,7 @@ impl StateStore {
                 [&capture_id],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))
             )?;
+
             if capture
                 .0
                 .as_deref()
@@ -1270,6 +1303,7 @@ impl StateStore {
             {
                 return Err(StateError::IdempotencyConflict);
             }
+
             transaction.execute(
                 "UPDATE captures SET manifest_digest = ?1, manifest_entry_count = ?2, manifest_artifact_id = ?3, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?4",
                 params![
@@ -1292,6 +1326,7 @@ impl StateStore {
         } else {
             return Err(StateError::EffectConflict);
         }
+
         transaction.commit()?;
         self.get_manifest_artifact(artifact_id)?
             .ok_or(StateError::EffectConflict)
@@ -1307,13 +1342,16 @@ impl StateStore {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
+
         let changed = self.connection.execute(
             "UPDATE manifest_artifacts SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?1 AND effect_state = 'prepared'",
             [artifact_id]
         )?;
+
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }
+
         self.get_manifest_artifact(artifact_id)?
             .ok_or(StateError::EffectConflict)
     }
@@ -1337,6 +1375,7 @@ impl StateStore {
             ],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
         ).optional()?;
+
         if let Some((artifact_id, capture_id, endpoint, identity, name, key_ref, state)) = existing
         {
             if artifact_id != binding.artifact_id
@@ -1348,6 +1387,7 @@ impl StateStore {
             {
                 return Err(StateError::IdempotencyConflict);
             }
+
             if state == "abandoned" {
                 return Err(StateError::EffectConflict);
             }
@@ -1357,9 +1397,11 @@ impl StateStore {
                 [&binding.capture_id],
                 |row| row.get(0)
             )?;
+
             if !does_capture_exist {
                 return Err(StateError::EffectConflict);
             }
+
             transaction.execute(
                 "INSERT INTO payload_artifacts (artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared')",
                 params![
@@ -1372,6 +1414,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         transaction.commit()?;
         self.get_payload_artifact(&binding.artifact_id)?
             .ok_or(StateError::EffectConflict)
@@ -1387,6 +1430,7 @@ impl StateStore {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
+
         self.connection.query_row(
             "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, file_count, payload_bytes FROM payload_artifacts WHERE artifact_id = ?1",
             [artifact_id],
@@ -1406,6 +1450,7 @@ impl StateStore {
         if !valid_identifier_text(capture_id) {
             return Err(StateError::InvalidInput);
         }
+
         let artifact_id: Option<String> = self
             .connection
             .query_row(
@@ -1433,6 +1478,7 @@ impl StateStore {
         if !(1..=1000).contains(&limit) || after_artifact_id.len() > 128 {
             return Err(StateError::InvalidInput);
         }
+
         let mut statement = self.connection.prepare("SELECT artifact_id FROM payload_artifacts WHERE effect_state = 'prepared' AND artifact_id > ?1 ORDER BY artifact_id LIMIT ?2")?;
         let rows = statement.query_map(
             params![
@@ -1447,12 +1493,14 @@ impl StateStore {
         }
         )?;
         let mut records = Vec::new();
+
         for row in rows {
             records.push(
                 self.get_payload_artifact(&row?)?
                     .ok_or(StateError::EffectConflict)?
             );
         }
+
         Ok(records)
     }
 
@@ -1474,6 +1522,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let cipher_bytes = seal.ciphertext_bytes.to_string();
         let manifest_count = seal.manifest_entry_count.to_string();
         let file_count = seal.file_count.to_string();
@@ -1496,9 +1545,11 @@ impl StateStore {
             previous_files,
             previous_bytes
         ) = prior.ok_or(StateError::EffectConflict)?;
+
         if state == "abandoned" {
             return Err(StateError::EffectConflict);
         }
+
         if state == "sealed" {
             if previous_cipher.as_deref() != Some(seal.ciphertext_digest.as_str())
                 || previous_size.as_deref() != Some(cipher_bytes.as_str())
@@ -1524,9 +1575,11 @@ impl StateStore {
                 artifact_digest,
                 artifact_count
             ) = capture.ok_or(StateError::EffectConflict)?;
+
             if manifest_id.is_none() || manifest_state.as_deref() != Some("sealed") {
                 return Err(StateError::EffectConflict);
             }
+
             if digest.as_deref() != Some(seal.manifest_digest.as_str())
                 || count.as_deref() != Some(manifest_count.as_str())
                 || artifact_digest.as_deref() != Some(seal.manifest_digest.as_str())
@@ -1535,6 +1588,7 @@ impl StateStore {
             {
                 return Err(StateError::IdempotencyConflict);
             }
+
             transaction.execute(
                 "UPDATE captures SET payload_artifact_id = ?1, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE capture_id = ?2",
                 params![
@@ -1557,6 +1611,7 @@ impl StateStore {
         } else {
             return Err(StateError::EffectConflict);
         }
+
         transaction.commit()?;
         self.get_payload_artifact(artifact_id)?
             .ok_or(StateError::EffectConflict)
@@ -1572,13 +1627,16 @@ impl StateStore {
         if !valid_identifier_text(artifact_id) {
             return Err(StateError::InvalidInput);
         }
+
         let changed = self.connection.execute(
             "UPDATE payload_artifacts SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?1 AND effect_state = 'prepared'",
             [artifact_id]
         )?;
+
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }
+
         self.get_payload_artifact(artifact_id)?
             .ok_or(StateError::EffectConflict)
     }
@@ -1599,6 +1657,7 @@ impl StateStore {
             [&binding.restore_id],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
         ).optional()?;
+
         if let Some((capture, payload, endpoint, identity, name, state)) = prior {
             if capture != binding.capture_id
                 || payload != binding.payload_artifact_id
@@ -1608,6 +1667,7 @@ impl StateStore {
             {
                 return Err(StateError::IdempotencyConflict);
             }
+
             if state == "abandoned" {
                 return Err(StateError::EffectConflict);
             }
@@ -1621,9 +1681,11 @@ impl StateStore {
                 ],
                 |row| row.get(0)
             )?;
+
             if is_reserved {
                 return Err(StateError::EffectConflict);
             }
+
             let snapshot: Option<RestoreSnapshot> = transaction.query_row(
                 "SELECT p.manifest_digest, p.ciphertext_digest, p.manifest_entry_count, p.file_count, p.payload_bytes FROM captures c JOIN payload_artifacts p ON p.artifact_id = c.payload_artifact_id AND p.capture_id = c.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE c.capture_id = ?1 AND p.artifact_id = ?2 AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count",
                 params![
@@ -1651,6 +1713,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         transaction.commit()?;
         self.get_restore(&binding.restore_id)?
             .ok_or(StateError::EffectConflict)
@@ -1666,6 +1729,7 @@ impl StateStore {
         if !valid_restore_id(restore_id) {
             return Err(StateError::InvalidInput);
         }
+
         self.connection.query_row(
             "SELECT restore_id, capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state, manifest_digest, payload_ciphertext_digest, manifest_entry_count, file_count, payload_bytes, staging_identity FROM restore_intents WHERE restore_id = ?1",
             [restore_id],
@@ -1684,6 +1748,7 @@ impl StateStore {
         if !(1..=1000).contains(&limit) || after_restore_id.len() > 128 {
             return Err(StateError::InvalidInput);
         }
+
         let mut statement = self.connection.prepare("SELECT restore_id FROM restore_intents WHERE effect_state IN ('prepared', 'staging', 'verified') AND restore_id > ?1 ORDER BY restore_id LIMIT ?2")?;
         let rows = statement.query_map(
             params![
@@ -1698,9 +1763,11 @@ impl StateStore {
         }
         )?;
         let mut records = Vec::new();
+
         for row in rows {
             records.push(self.get_restore(&row?)?.ok_or(StateError::EffectConflict)?);
         }
+
         Ok(records)
     }
 
@@ -1715,6 +1782,7 @@ impl StateStore {
         if !valid_restore_id(restore_id) || !valid_identifier_text(identity) {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -1726,6 +1794,7 @@ impl StateStore {
             )
             .optional()?;
         let (state, existing) = prior.ok_or(StateError::EffectConflict)?;
+
         match state.as_str() {
             "prepared" => {
                 transaction.execute(
@@ -1740,6 +1809,7 @@ impl StateStore {
             "staging" => return Err(StateError::IdempotencyConflict),
             _ => return Err(StateError::EffectConflict)
         }
+
         transaction.commit()?;
         self.get_restore(restore_id)?
             .ok_or(StateError::EffectConflict)
@@ -1755,6 +1825,7 @@ impl StateStore {
         if !valid_restore_id(restore_id) {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -1775,6 +1846,7 @@ impl StateStore {
             Some("verified") => {}
             _ => return Err(StateError::EffectConflict)
         }
+
         transaction.commit()?;
         self.get_restore(restore_id)?
             .ok_or(StateError::EffectConflict)
@@ -1791,6 +1863,7 @@ impl StateStore {
         if !valid_restore_id(restore_id) || !valid_identifier_text(identity) {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -1802,21 +1875,25 @@ impl StateStore {
             )
             .optional()?;
         let (state, existing) = prior.ok_or(StateError::EffectConflict)?;
+
         if !matches!(
             state.as_str(),
             "verified" | "published"
         ) {
             return Err(StateError::EffectConflict);
         }
+
         if existing.as_deref() != Some(identity) {
             return Err(StateError::IdempotencyConflict);
         }
+
         if state == "verified" {
             transaction.execute(
                 "UPDATE restore_intents SET effect_state = 'published', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?1",
                 [restore_id]
             )?;
         }
+
         transaction.commit()?;
         self.get_restore(restore_id)?
             .ok_or(StateError::EffectConflict)
@@ -1832,13 +1909,16 @@ impl StateStore {
         if !valid_restore_id(restore_id) {
             return Err(StateError::InvalidInput);
         }
+
         let changed = self.connection.execute(
             "UPDATE restore_intents SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE restore_id = ?1 AND effect_state IN ('prepared', 'staging')",
             [restore_id]
         )?;
+
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }
+
         self.get_restore(restore_id)?
             .ok_or(StateError::EffectConflict)
     }
@@ -1878,6 +1958,7 @@ impl StateStore {
             {
                 return Err(StateError::IdempotencyConflict);
             }
+
             if state == "abandoned" {
                 return Err(StateError::EffectConflict);
             }
@@ -1897,6 +1978,7 @@ impl StateStore {
             {
                 return Err(StateError::InvalidInput);
             }
+
             parse_archive_counter(&bytes)?;
             transaction.execute(
                 "INSERT INTO archive_stages (stage_id, capture_id, payload_artifact_id, storage_endpoint_id, storage_identity, key_ref, effect_state, manifest_digest, manifest_entry_count, payload_ciphertext_digest, file_count, payload_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared', ?7, ?8, ?9, ?10, ?11)",
@@ -1915,6 +1997,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         transaction.commit()?;
         self.get_archive_stage(&binding.stage_id)?
             .ok_or(StateError::EffectConflict)
@@ -1930,6 +2013,7 @@ impl StateStore {
         if !valid_archive_id(stage_id) {
             return Err(StateError::InvalidInput);
         }
+
         self.connection.query_row(
             "SELECT stage_id, capture_id, payload_artifact_id, storage_endpoint_id, storage_identity, key_ref, effect_state, manifest_digest, manifest_entry_count, payload_ciphertext_digest, file_count, payload_bytes, catalog_ciphertext_digest, catalog_ciphertext_bytes, catalog_identity FROM archive_stages WHERE stage_id = ?1",
             [stage_id],
@@ -1951,6 +2035,7 @@ impl StateStore {
         if !valid_archive_id(stage_id) || !valid_archive_id(file_id) {
             return Err(StateError::InvalidInput);
         }
+
         self.connection.query_row(
             "SELECT stage_id, file_id, header_digest, plaintext_bytes, effect_state, ciphertext_digest, ciphertext_bytes, identity FROM archive_files WHERE stage_id = ?1 AND file_id = ?2",
             params![
@@ -1976,6 +2061,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let mut statement = self.connection.prepare("SELECT file_id FROM archive_files WHERE stage_id = ?1 AND file_id > ?2 ORDER BY file_id LIMIT ?3")?;
         let rows = statement.query_map(
             params![
@@ -1991,6 +2077,7 @@ impl StateStore {
         }
         )?;
         let mut files = Vec::new();
+
         for row in rows {
             files.push(
                 self.get_archive_file(
@@ -2000,6 +2087,7 @@ impl StateStore {
                     .ok_or(StateError::EffectConflict)?
             );
         }
+
         Ok(files)
     }
 
@@ -2019,6 +2107,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let transaction =
             rusqlite::Transaction::new_unchecked(
                 &self.connection,
@@ -2034,6 +2123,7 @@ impl StateStore {
         if state != "prepared" {
             return Err(StateError::EffectConflict);
         }
+
         let existing: Option<(String, String)> = transaction.query_row(
             "SELECT header_digest, plaintext_bytes FROM archive_files WHERE stage_id = ?1 AND file_id = ?2",
             params![
@@ -2042,6 +2132,7 @@ impl StateStore {
             ],
             |row| Ok((row.get(0)?, row.get(1)?))
         ).optional()?;
+
         if let Some((digest, size)) = existing {
             if digest != header_digest || size != plaintext_bytes.to_string() {
                 return Err(StateError::IdempotencyConflict);
@@ -2059,6 +2150,7 @@ impl StateStore {
             {
                 return Err(StateError::InvalidInput);
             }
+
             transaction.execute(
                 "INSERT INTO archive_files (stage_id, file_id, header_digest, plaintext_bytes, effect_state) VALUES (?1, ?2, ?3, ?4, 'prepared')",
                 params![
@@ -2077,6 +2169,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         transaction.commit()?;
         self.get_archive_file(
             stage_id,
@@ -2104,6 +2197,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let transaction =
             rusqlite::Transaction::new_unchecked(
                 &self.connection,
@@ -2160,6 +2254,7 @@ impl StateStore {
         } else {
             return Err(StateError::EffectConflict);
         }
+
         transaction.commit()?;
         self.get_archive_file(
             stage_id,
@@ -2185,6 +2280,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -2205,6 +2301,7 @@ impl StateStore {
             previous_bytes,
             previous_identity
         ) = prior.ok_or(StateError::EffectConflict)?;
+
         if state == "sealed" {
             if previous_digest.as_deref() != Some(catalog_digest)
                 || previous_bytes.as_deref() != Some(catalog_bytes.to_string().as_str())
@@ -2220,6 +2317,7 @@ impl StateStore {
             {
                 return Err(StateError::EffectConflict);
             }
+
             {
                 let mut statement = transaction.prepare(
                     "SELECT effect_state, plaintext_bytes FROM archive_files WHERE stage_id = ?1"
@@ -2227,6 +2325,7 @@ impl StateStore {
                 let mut rows = statement.query([stage_id])?;
                 let mut actual_count = 0u64;
                 let mut actual_bytes = 0u64;
+
                 while let Some(row) = rows.next()? {
                     let file_state: String = row.get(0)?;
                     let size: String = row.get(1)?;
@@ -2240,6 +2339,7 @@ impl StateStore {
                         return Err(StateError::EffectConflict);
                     }
                 }
+
                 if actual_count != parse_archive_counter(&files)?
                     || actual_bytes != parse_archive_counter(&bytes)?
                 {
@@ -2258,6 +2358,7 @@ impl StateStore {
         } else {
             return Err(StateError::EffectConflict);
         }
+
         transaction.commit()?;
         self.get_archive_stage(stage_id)?
             .ok_or(StateError::EffectConflict)
@@ -2273,13 +2374,16 @@ impl StateStore {
         if !valid_archive_id(stage_id) {
             return Err(StateError::InvalidInput);
         }
+
         let changed = self.connection.execute(
             "UPDATE archive_stages SET effect_state = 'abandoned', system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE stage_id = ?1 AND effect_state = 'prepared'",
             [stage_id]
         )?;
+
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }
+
         self.get_archive_stage(stage_id)?
             .ok_or(StateError::EffectConflict)
     }
@@ -2303,6 +2407,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -2313,6 +2418,7 @@ impl StateStore {
             if prior.binding != *binding {
                 return Err(StateError::IdempotencyConflict);
             }
+
             if prior.effect_state == "abandoned" {
                 return Err(StateError::EffectConflict);
             }
@@ -2326,9 +2432,11 @@ impl StateStore {
                 ],
                 |row| row.get(0)
             )?;
+
             if is_reserved {
                 return Err(StateError::EffectConflict);
             }
+
             let snapshot: Option<(String, String, String, String, String, String, String)> = transaction.query_row(
                 "SELECT s.capture_id, s.manifest_digest, s.manifest_entry_count, s.file_count, s.payload_bytes, s.catalog_ciphertext_digest, s.key_ref FROM archive_stages s JOIN captures c ON c.capture_id = s.capture_id JOIN payload_artifacts p ON p.artifact_id = s.payload_artifact_id AND p.capture_id = s.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE s.stage_id = ?1 AND s.effect_state = 'sealed' AND s.catalog_ciphertext_digest IS NOT NULL AND s.catalog_ciphertext_bytes IS NOT NULL AND s.catalog_identity IS NOT NULL AND c.payload_artifact_id = p.artifact_id AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = s.manifest_digest AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = s.manifest_entry_count AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count AND s.payload_ciphertext_digest = p.ciphertext_digest AND s.file_count = p.file_count AND s.payload_bytes = p.payload_bytes",
                 [&binding.stage_id],
@@ -2342,6 +2450,7 @@ impl StateStore {
             {
                 return Err(StateError::InvalidInput);
             }
+
             parse_archive_counter(&bytes)?;
             transaction.execute(
                 "INSERT INTO native_runs (run_id, stage_id, storage_endpoint_id, storage_identity, relative_name, repository_key_ref, capture_id, manifest_digest, manifest_entry_count, file_count, payload_bytes, source_catalog_digest, source_key_ref, effect_state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'prepared')",
@@ -2362,6 +2471,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         transaction.commit()?;
         self.get_native_run(&binding.run_id)?
             .ok_or(StateError::EffectConflict)
@@ -2377,6 +2487,7 @@ impl StateStore {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
+
         read_native_run(
             &self.connection,
             run_id
@@ -2394,6 +2505,7 @@ impl StateStore {
         if (!after.is_empty() && !valid_archive_id(after)) || !(1..=1000).contains(&limit) {
             return Err(StateError::InvalidInput);
         }
+
         let mut statement = self.connection.prepare("SELECT run_id FROM native_runs WHERE effect_state NOT IN ('verified', 'abandoned') AND run_id > ?1 ORDER BY run_id LIMIT ?2")?;
         let rows = statement.query_map(
             params![
@@ -2406,12 +2518,14 @@ impl StateStore {
             >(0)
         )?;
         let mut result = Vec::new();
+
         for row in rows {
             result.push(
                 self.get_native_run(&row?)?
                     .ok_or(StateError::EffectConflict)?
             );
         }
+
         Ok(result)
     }
 
@@ -2426,6 +2540,7 @@ impl StateStore {
         if !valid_archive_id(run_id) || !valid_identifier_text(identity) {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -2433,6 +2548,7 @@ impl StateStore {
             &transaction,
             run_id
         )?.ok_or(StateError::EffectConflict)?;
+
         match prior.effect_state.as_str() {
             "prepared" => {
                 transaction.execute(
@@ -2447,6 +2563,7 @@ impl StateStore {
             "staging" => return Err(StateError::IdempotencyConflict),
             _ => return Err(StateError::EffectConflict)
         }
+
         transaction.commit()?;
         self.get_native_run(run_id)?
             .ok_or(StateError::EffectConflict)
@@ -2469,6 +2586,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -2476,6 +2594,7 @@ impl StateStore {
             &transaction,
             run_id
         )?.ok_or(StateError::EffectConflict)?;
+
         if prior.effect_state == "staging" {
             transaction.execute(
                 "UPDATE native_runs SET effect_state = 'ready', repository_identity = ?1, owner_lock_identity = ?2, scratch_identity = ?3 WHERE run_id = ?4",
@@ -2499,6 +2618,7 @@ impl StateStore {
         } else {
             return Err(StateError::EffectConflict);
         }
+
         transaction.commit()?;
         self.get_native_run(run_id)?
             .ok_or(StateError::EffectConflict)
@@ -2518,6 +2638,7 @@ impl StateStore {
         ) {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -2525,10 +2646,12 @@ impl StateStore {
             &transaction,
             run_id
         )?.ok_or(StateError::EffectConflict)?;
+
         if operation == "create" {
             if prior.effect_state != "ready" || prior.creation_attempts != 0 {
                 return Err(StateError::EffectConflict);
             }
+
             transaction.execute(
                 "UPDATE native_runs SET effect_state = 'running', active_operation = 'create', creation_attempts = 1, scope_protocol = 1, operation_token = 'create:1', worker_identity = NULL WHERE run_id = ?1",
                 [run_id]
@@ -2542,6 +2665,7 @@ impl StateStore {
             {
                 return Err(StateError::EffectConflict);
             }
+
             let attempts = prior
                 .verification_attempts
                 .checked_add(1)
@@ -2555,6 +2679,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         transaction.commit()?;
         self.get_native_run(run_id)?
             .ok_or(StateError::EffectConflict)
@@ -2574,10 +2699,13 @@ impl StateStore {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
+
         let encoded = serde_json::to_string(identity)?;
+
         if encoded.len() > 16384 {
             return Err(StateError::InvalidInput);
         }
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -2589,9 +2717,11 @@ impl StateStore {
             &prior,
             Some((operation, token))
         )?;
+
         if prior.effect_state != "running" {
             return Err(StateError::EffectConflict);
         }
+
         if let Some(previous) = &prior.worker_identity {
             if previous != identity {
                 return Err(StateError::IdempotencyConflict);
@@ -2605,6 +2735,7 @@ impl StateStore {
                 ]
             )?;
         }
+
         let result = read_native_run(
             &tx,
             run_id
@@ -2650,6 +2781,7 @@ impl StateStore {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -2661,6 +2793,7 @@ impl StateStore {
             &prior,
             scope
         )?;
+
         match prior.effect_state.as_str() {
             "running" => {
                 let failures = if prior.active_operation.as_deref() == Some("verify") {
@@ -2674,6 +2807,7 @@ impl StateStore {
                 if failures > 3 {
                     return Err(StateError::InvalidInput);
                 }
+
                 transaction.execute(
                     "UPDATE native_runs SET effect_state = 'unknown', active_operation = NULL, verification_failures = ?1 WHERE run_id = ?2",
                     params![
@@ -2685,6 +2819,7 @@ impl StateStore {
             "unknown" => {}
             _ => return Err(StateError::EffectConflict)
         }
+
         transaction.commit()?;
         self.get_native_run(run_id)?
             .ok_or(StateError::EffectConflict)
@@ -2760,6 +2895,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -2771,6 +2907,7 @@ impl StateStore {
             &prior,
             scope
         )?;
+
         if prior.manifest_digest != digest
             || prior.manifest_entry_count != entries.to_string()
             || prior.file_count != files.to_string()
@@ -2782,6 +2919,7 @@ impl StateStore {
         {
             return Err(StateError::IdempotencyConflict);
         }
+
         if prior.effect_state == "running" {
             transaction.execute(
                 "UPDATE native_runs SET effect_state = 'verified', native_snapshot_id = ?1, active_operation = NULL, verification_failures = 0 WHERE run_id = ?2",
@@ -2795,6 +2933,7 @@ impl StateStore {
         {
             return Err(StateError::EffectConflict);
         }
+
         transaction.commit()?;
         self.get_native_run(run_id)?
             .ok_or(StateError::EffectConflict)
@@ -2810,13 +2949,16 @@ impl StateStore {
         if !valid_archive_id(run_id) {
             return Err(StateError::InvalidInput);
         }
+
         let changed = self.connection.execute(
             "UPDATE native_runs SET effect_state = 'abandoned', active_operation = NULL WHERE run_id = ?1 AND effect_state IN ('prepared', 'staging', 'ready', 'unknown')",
             [run_id]
         )?;
+
         if changed != 1 {
             return Err(StateError::EffectConflict);
         }
+
         self.get_native_run(run_id)?
             .ok_or(StateError::EffectConflict)
     }
@@ -2853,6 +2995,7 @@ impl StateStore {
         StateError
     > {
         let mut components = identity.split(':');
+
         if components.next() != Some("unix")
             || components
                 .next()
@@ -2864,6 +3007,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         self.connection
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM staging_quota WHERE storage_identity = ?1)",
@@ -2884,6 +3028,7 @@ impl StateStore {
         if !valid_staging_kind(kind) || !valid_identifier_text(id) {
             return Err(StateError::InvalidInput);
         }
+
         read_staging_quota(
             &self.connection,
             kind,
@@ -2906,6 +3051,7 @@ impl StateStore {
         {
             return Err(StateError::InvalidInput);
         }
+
         let mut statement = self.connection.prepare("SELECT object_kind, object_id FROM staging_quota WHERE (object_kind, object_id) > (?1, ?2) ORDER BY object_kind, object_id LIMIT ?3")?;
         let rows = statement.query_map(
             params![
@@ -2924,6 +3070,7 @@ impl StateStore {
         }
         )?;
         let mut result = Vec::new();
+
         for row in rows {
             let (kind, id) = row?;
             result.push(
@@ -2934,6 +3081,7 @@ impl StateStore {
                     .ok_or(StateError::EffectConflict)?
             );
         }
+
         Ok(result)
     }
 
@@ -2993,9 +3141,11 @@ impl StateStore {
         StateError
     > {
         validate_staging_quota(binding)?;
+
         if capacity_bytes == 0 || available_bytes > capacity_bytes {
             return Err(StateError::InvalidInput);
         }
+
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -3009,25 +3159,30 @@ impl StateStore {
             &binding.object_kind,
             &binding.object_id
         )?;
+
         if existing
             .as_ref()
             .is_some_and(|record| record.binding != *binding)
         {
             return Err(StateError::IdempotencyConflict);
         }
+
         if !is_inventory {
             let is_growth_ready: bool = transaction.query_row(
                 "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
                 [],
                 |row| row.get(0)
             )?;
+
             if !is_inventory_complete || !is_growth_ready {
                 return Err(StateError::InventoryRequired);
             }
         }
+
         if is_inventory && is_inventory_complete && existing.is_none() {
             return Err(StateError::EffectConflict);
         }
+
         let (endpoint, identity) =
             get_staging_owner(
                 &transaction,
@@ -3038,13 +3193,16 @@ impl StateStore {
         if endpoint != binding.storage_endpoint_id || identity != binding.storage_identity {
             return Err(StateError::IdempotencyConflict);
         }
+
         let (total, count) = get_staging_totals(
             &transaction,
             None
         )?;
+
         if existing.is_none() && count >= MAX_STAGING_OBJECTS {
             return Err(StateError::QuotaExceeded);
         }
+
         let additional = if existing.is_some() {
             0
         } else {
@@ -3057,6 +3215,7 @@ impl StateStore {
             if new_total > MAX_STAGING_BYTES {
                 return Err(StateError::QuotaExceeded);
             }
+
             if existing.is_none() {
                 // One conservative node-wide pool also covers shared Btrfs space.
                 let growth = crate::volume_budget::get_total_held_growth(&transaction)?;
@@ -3070,11 +3229,13 @@ impl StateStore {
             // Exact replay retains its existing charge. Re-admitting it against
             // lower free space could prevent verification from resolving a hold.
         }
+
         if let Some(existing) = existing {
             transaction.commit()?;
 
             return Ok(existing);
         }
+
         transaction.execute(
             "INSERT INTO staging_quota (object_kind, object_id, storage_endpoint_id, storage_identity, volume_identity, max_bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             params![
@@ -3105,13 +3266,16 @@ impl StateStore {
             [],
             |row| row.get(0)
         )?;
+
         if is_missing {
             return Err(StateError::InventoryRequired);
         }
+
         {
             let mut statement = transaction
                 .prepare("SELECT object_kind, object_id, max_bytes FROM staging_quota")?;
             let mut rows = statement.query([])?;
+
             while let Some(row) = rows.next()? {
                 let kind: String = row.get(0)?;
                 let id: String = row.get(1)?;
@@ -3178,6 +3342,7 @@ impl StateStore {
         {
             return Err(StateError::IdempotencyConflict);
         }
+
         let prior: Option<String> = transaction
             .query_row(
                 "SELECT binding FROM publication_intents WHERE commit_key = ?1",
@@ -3302,6 +3467,7 @@ impl StateStore {
             [serde_jcs::to_string(key)?],
             |row| row.get(0)
         )?;
+
         if is_gateway_bound {
             return Err(StateError::EffectConflict);
         }
@@ -3340,9 +3506,11 @@ impl StateStore {
             [&key],
             |row| row.get(0)
         )?;
+
         if is_gateway_bound {
             return Err(StateError::EffectConflict);
         }
+
         let previous: Option<PublicationRow> = transaction.query_row(
             "SELECT payload_hash, binding, effect_state, native_result_id, receipt FROM publication_intents WHERE commit_key = ?1",
             [&key],
@@ -3491,6 +3659,7 @@ pub(crate) fn validate_capture_binding(binding: &CaptureBinding) -> Result<
         &binding.capture_id,
         &binding.source_view_id
     ];
+
     if ids
         .iter()
         .any(|id| !is_identifier(&Value::String((*id).clone())))
@@ -3502,6 +3671,7 @@ pub(crate) fn validate_capture_binding(binding: &CaptureBinding) -> Result<
     {
         return Err(StateError::InvalidInput);
     }
+
     Ok(())
 }
 
@@ -3549,6 +3719,7 @@ fn validate_artifact_binding(binding: &ManifestArtifactBinding) -> Result<
     {
         return Err(StateError::InvalidInput);
     }
+
     Ok(())
 }
 
@@ -3574,6 +3745,7 @@ fn validate_payload_binding(binding: &PayloadArtifactBinding) -> Result<
     {
         return Err(StateError::InvalidInput);
     }
+
     Ok(())
 }
 
@@ -3586,6 +3758,7 @@ fn validate_restore_binding(binding: &RestoreBinding) -> Result<
     StateError
 > {
     let name = &binding.relative_name;
+
     if !valid_restore_id(&binding.restore_id)
         || !valid_identifier_text(&binding.capture_id)
         || !valid_restore_id(&binding.payload_artifact_id)
@@ -3602,6 +3775,7 @@ fn validate_restore_binding(binding: &RestoreBinding) -> Result<
     {
         return Err(StateError::InvalidInput);
     }
+
     Ok(())
 }
 
@@ -3621,9 +3795,11 @@ fn parse_archive_counter(value: &str) -> Result<
     StateError
 > {
     let number = value.parse::<u64>().map_err(|_| StateError::InvalidInput)?;
+
     if value != number.to_string() {
         return Err(StateError::InvalidInput);
     }
+
     Ok(number)
 }
 
@@ -3632,6 +3808,7 @@ fn validate_readonly_state_file(path: &Path) -> Result<
     StateError
 > {
     let metadata = fs::symlink_metadata(path)?;
+
     if !metadata.is_file() || metadata.file_type().is_symlink() {
         return Err(StateError::InsecureDirectory);
     }
@@ -3640,6 +3817,7 @@ fn validate_readonly_state_file(path: &Path) -> Result<
         use std::os::unix::fs::MetadataExt;
         // SAFETY: geteuid takes no arguments and has no memory safety preconditions.
         let owner = unsafe { libc::geteuid() };
+
         if metadata.uid() != owner || metadata.mode() & 0o7777 != 0o600 || metadata.nlink() != 1 {
             return Err(StateError::InsecureDirectory);
         }
@@ -3674,6 +3852,7 @@ fn check_native_operation(
             return Err(StateError::EffectConflict);
         }
     }
+
     Ok(())
 }
 
@@ -3726,10 +3905,12 @@ fn validate_staging_quota(binding: &StagingQuotaBinding) -> Result<
     {
         return Err(StateError::InvalidInput);
     }
+
     let mut parts = binding.storage_identity.split(':');
     let prefix = parts.next();
     let device = parts.next().ok_or(StateError::InvalidInput)?;
     let inode = parts.next().ok_or(StateError::InvalidInput)?;
+
     if prefix != Some("unix")
         || parts.next().is_some()
         || parse_archive_counter(device).is_err()
@@ -3738,6 +3919,7 @@ fn validate_staging_quota(binding: &StagingQuotaBinding) -> Result<
     {
         return Err(StateError::InvalidInput);
     }
+
     Ok(())
 }
 
@@ -3814,12 +3996,14 @@ fn get_staging_persisted_bytes(
                 String
             >(0)
         )?;
+
         for row in rows {
             total = total
                 .checked_add(parse_archive_counter(&row?)?)
                 .ok_or(StateError::QuotaExceeded)?;
         }
     }
+
     Ok(total)
 }
 
@@ -3877,13 +4061,17 @@ fn get_staging_totals(
     )?;
     let mut total = 0u64;
     let mut count = 0u64;
+
     for row in rows {
         count = count.checked_add(1).ok_or(StateError::QuotaExceeded)?;
+
         if count > MAX_STAGING_OBJECTS {
             return Err(StateError::QuotaExceeded);
         }
+
         let bytes = u64::try_from(row?).map_err(|_| StateError::InvalidInput)?;
         total = total.checked_add(bytes).ok_or(StateError::QuotaExceeded)?;
     }
+
     Ok((total, count))
 }

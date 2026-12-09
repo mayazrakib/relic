@@ -74,12 +74,14 @@ impl WriteBackend for TestBackend {
             1,
             Ordering::AcqRel
         );
+
         if self.should_fail.load(Ordering::Acquire) {
             return Err(RusticError::new(
                 ErrorKind::InputOutput,
                 "secret backend detail"
             ));
         }
+
         Ok(())
     }
 
@@ -244,6 +246,7 @@ fn parallel_writers_never_exceed_budget() {
         ).unwrap());
     let barrier = Arc::new(Barrier::new(17));
     let mut workers = Vec::new();
+
     for _ in 0..16 {
         let backend = backend.clone();
         let barrier = barrier.clone();
@@ -259,6 +262,7 @@ fn parallel_writers_never_exceed_budget() {
                 .is_ok()
         }));
     }
+
     barrier.wait();
     let accepted = workers
         .into_iter()
@@ -298,6 +302,7 @@ fn rejects_invalid_limits_and_bounds_write_count() {
         true,
         StageGuard::default()
     ).unwrap();
+
     for _ in 0..10_000 {
         backend
             .write_bytes(
@@ -308,6 +313,7 @@ fn rejects_invalid_limits_and_bounds_write_count() {
             )
             .unwrap();
     }
+
     assert!(
         backend
             .write_bytes(

@@ -234,6 +234,7 @@ fn grants_repository_writes_while_preserving_readonly_sources() {
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("source");
     let repository = directory.path().join("repository");
+
     for path in [&source, &repository] {
         fs::create_dir(path).unwrap();
         fs::set_permissions(
@@ -241,6 +242,7 @@ fn grants_repository_writes_while_preserving_readonly_sources() {
             fs::Permissions::from_mode(0o700)
         ).unwrap();
     }
+
     fs::write(
         source.join("selected"),
         b"selected bytes"
@@ -297,6 +299,7 @@ fn retains_recovery_handle_until_worker_termination_is_proved() {
     );
     let observer = std::thread::spawn(move || {
         let deadline = Instant::now() + Duration::from_secs(3);
+
         loop {
             if let Ok(member) = fs::read_to_string(&marker) {
                 let control = Path::new("/sys/fs/cgroup")
@@ -319,6 +322,7 @@ fn retains_recovery_handle_until_worker_termination_is_proved() {
 
                 return control;
             }
+
             assert!(
                 Instant::now() < deadline,
                 "worker did not report its membership"

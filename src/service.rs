@@ -63,9 +63,11 @@ mod unix {
             IO_TIMEOUT,
             async {
             let length = stream.read_u32().await? as usize;
+
             if length == 0 || length > MAX_FRAME {
                 return Err(invalid("invalid frame length"));
             }
+
             let mut bytes = vec![0; length];
             stream.read_exact(&mut bytes).await?;
             parse_json_bytes(&bytes).map_err(|_| invalid("invalid JSON frame"))
@@ -83,9 +85,11 @@ mod unix {
         value: &Value
     ) -> io::Result<()> {
         let bytes = serde_json::to_vec(value).map_err(|_| invalid("invalid response"))?;
+
         if bytes.len() > MAX_FRAME {
             return Err(invalid("response exceeds frame limit"));
         }
+
         timeout(
             IO_TIMEOUT,
             async {
@@ -122,13 +126,16 @@ mod unix {
                 "unauthorized peer"
             ));
         }
+
         let hello = read_frame(stream).await?;
+
         if hello.as_object().map(|value| value.len()) != Some(2)
             || hello["protocol"] != 1
             || !validate_nonce(&hello["client_nonce"])
         {
             return Err(invalid("invalid session hello"));
         }
+
         let daemon_nonce = get_nonce();
         let challenge = json!({
             "protocol": 1,
@@ -140,9 +147,11 @@ mod unix {
             &challenge
         ).await?;
         let response = read_frame(stream).await?;
+
         if response != challenge {
             return Err(invalid("invalid session challenge"));
         }
+
         write_frame(
             stream,
             &json!({
@@ -162,6 +171,7 @@ mod unix {
                 "unauthorized daemon"
             ));
         }
+
         let client_nonce = get_nonce();
         write_frame(
             stream,
@@ -172,6 +182,7 @@ mod unix {
         )
         .await?;
         let challenge = read_frame(stream).await?;
+
         if challenge.as_object().map(|value| value.len()) != Some(3)
             || challenge["protocol"] != 1
             || challenge["client_nonce"] != client_nonce
@@ -179,16 +190,19 @@ mod unix {
         {
             return Err(invalid("invalid daemon challenge"));
         }
+
         write_frame(
             stream,
             &challenge
         ).await?;
+
         if read_frame(stream).await? != json!({
             "protocol": 1,
             "accepted": true
         }) {
             return Err(invalid("session rejected"));
         }
+
         Ok(())
     }
 
@@ -215,6 +229,7 @@ mod unix {
                 "correlation_id": correlation
             });
         }
+
         result
     }
 
@@ -243,6 +258,7 @@ mod unix {
                 }
             });
         }
+
         let id = request["id"].clone();
         let params = &request["params"];
         let correlation = params["correlation_id"].as_str().unwrap();
@@ -253,6 +269,7 @@ mod unix {
             message
         );
         let method = request["method"].as_str().unwrap();
+
         if method == "get_status" {
             return success(
                 id,
@@ -272,6 +289,7 @@ mod unix {
                 })
             );
         }
+
         if method == "validate_job" {
             let is_valid = normalize_job(&params["job"]).is_ok();
             let errors = if is_valid {
@@ -293,12 +311,14 @@ mod unix {
                 })
             );
         }
+
         if !["create_job", "update_job", "get_job", "list_jobs"].contains(&method) {
             return failure(
                 "UNSUPPORTED_CAPABILITY",
                 "Operation is unavailable."
             );
         }
+
         let mut store = match StateStore::open(&context.directory) {
             Ok(store) => store,
             Err(_) => return failure(
@@ -323,6 +343,7 @@ mod unix {
                         "Enabled jobs are unavailable."
                     );
                 }
+
                 let result = if method == "create_job" {
                     store.put_job_idempotent(
                         &job,
@@ -462,9 +483,11 @@ mod unix {
                         "Job detail exceeds frame capacity."
                     );
                 }
+
                 has_more = true;
                 break;
             }
+
             encoded_bytes += length;
             last_id = job.job_id;
             items.push(item);
@@ -486,6 +509,7 @@ mod unix {
                 }
             };
         }
+
         let next_cursor = if has_more {
             if cursors.len() >= MAX_CURSORS {
                 return error(
@@ -495,6 +519,7 @@ mod unix {
                     "Cursor capacity is exhausted."
                 );
             }
+
             let token = get_nonce();
             cursors.insert(
                 token.clone(),
@@ -555,6 +580,7 @@ mod unix {
             .map_err(|_| io::Error::other("state unavailable"))?;
         drop(store);
         let lock_path = directory.join("daemon.lock");
+
         if fs::symlink_metadata(&lock_path)
             .is_ok_and(|value| !value.is_file() || value.file_type().is_symlink())
         {
@@ -563,6 +589,7 @@ mod unix {
                 "invalid lock file"
             ));
         }
+
         let lock: File = OpenOptions::new()
             .read(true)
             .write(true)
@@ -575,6 +602,7 @@ mod unix {
                 "daemon already running"
             ))?;
         let socket_path = directory.join(SOCKET_NAME);
+
         if let Ok(metadata) = fs::symlink_metadata(&socket_path) {
             if !metadata.file_type().is_socket() || metadata.uid() != owner {
                 return Err(io::Error::new(
@@ -582,8 +610,10 @@ mod unix {
                     "invalid existing socket"
                 ));
             }
+
             fs::remove_file(&socket_path)?;
         }
+
         let listener = UnixListener::bind(&socket_path)?;
         fs::set_permissions(
             &socket_path,
@@ -598,6 +628,7 @@ mod unix {
         let sessions = Arc::new(Semaphore::new(32));
         let mut workers = tokio::task::JoinSet::new();
         tokio::pin!(shutdown);
+
         loop {
             tokio::select! {
                 _ = &mut shutdown => break,
@@ -611,8 +642,11 @@ mod unix {
                 }
             }
         }
+
         drop(listener);
+
         while workers.join_next().await.is_some() {}
+
         fs::remove_file(socket_path)?;
         drop(lock);
         Ok(())
@@ -625,6 +659,7 @@ mod unix {
         let socket_path = directory.join(SOCKET_NAME);
         let metadata = fs::symlink_metadata(&socket_path)?;
         let directory_metadata = fs::symlink_metadata(directory)?;
+
         if !directory_metadata.is_dir()
             || directory_metadata.file_type().is_symlink()
             || directory_metadata.permissions().mode() & 0o077 != 0
@@ -637,6 +672,7 @@ mod unix {
                 "insecure daemon endpoint"
             ));
         }
+
         let mut stream = timeout(
             IO_TIMEOUT,
             UnixStream::connect(socket_path)
