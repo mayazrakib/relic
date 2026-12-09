@@ -1070,7 +1070,10 @@ mod unix {
                 &guard,
                 &mut create_sorter(directory.path(), &guard),
                 &ManifestArtifact {
-                    digest: format!("sha256:{}", "a".repeat(64)),
+                    digest: format!(
+                        "sha256:{}",
+                        "a".repeat(64)
+                    ),
                     entry_count: 2
                 }
             ),
@@ -1085,7 +1088,10 @@ mod unix {
                 &guard,
                 &mut create_sorter(directory.path(), &guard),
                 &ManifestArtifact {
-                    digest: format!("sha256:{}", "a".repeat(64)),
+                    digest: format!(
+                        "sha256:{}",
+                        "a".repeat(64)
+                    ),
                     entry_count: 1
                 }
             ),
