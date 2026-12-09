@@ -150,7 +150,7 @@ impl LocalGatewayStore {
         }
         if source.repository_password.is_empty()
             || source.repository_password.len() > 4096
-            || source.repository_dir.file_name().and_then(|v| v.to_str()) != Some("repository")
+            || source.repository_dir.file_name().and_then(|value| value.to_str()) != Some("repository")
             || run.effect_state != "verified"
             || run.capture_id != admission.capture_id
             || run.manifest_digest != admission.manifest_digest
@@ -266,7 +266,7 @@ impl LocalGatewayStore {
             return state
                 .get_publication(&binding.commit_key)
                 .map_err(|_| GatewayStoreError::STATE)?
-                .and_then(|p| p.receipt)
+                .and_then(|publication| publication.receipt)
                 .ok_or(GatewayStoreError::STATE);
         }
         self.check_source(
@@ -297,7 +297,7 @@ impl LocalGatewayStore {
                 return state
                     .get_publication(&binding.commit_key)
                     .map_err(|_| GatewayStoreError::STATE)?
-                    .and_then(|p| p.receipt)
+                    .and_then(|publication| publication.receipt)
                     .ok_or(GatewayStoreError::STATE);
             }
             if previous.effect_state != "proven_unpublished" {
@@ -427,7 +427,7 @@ impl LocalGatewayStore {
             return state
                 .get_publication(&admission.binding.commit_key)
                 .map_err(|_| GatewayStoreError::STATE)?
-                .and_then(|p| p.receipt)
+                .and_then(|publication| publication.receipt)
                 .map(Some)
                 .ok_or(GatewayStoreError::STATE);
         }
@@ -563,9 +563,9 @@ impl LocalGatewayStore {
                 fence_generation: resource.fence_generation,
                 admission_id: Some(admission.binding.admission_id.clone()),
                 execution_ordinal: Some(execution.ordinal),
-                source_repository_dir: source.map(|s| s.repository_dir.to_path_buf()),
-                source_password: source.map(|s| s.repository_password.into()),
-                source_key_ref: source.map(|s| s.repository_key_ref.into()),
+                source_repository_dir: source.map(|source| source.repository_dir.to_path_buf()),
+                source_password: source.map(|source| source.repository_password.into()),
+                source_key_ref: source.map(|source| source.repository_key_ref.into()),
                 target_password: context.target_password.into(),
                 target_key_ref: context.target_key_ref.into(),
                 repository_max_bytes: context.repository_max_bytes,
@@ -762,7 +762,7 @@ impl LocalGatewayStore {
             if native.len() != 64
                 || !native
                     .bytes()
-                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
                 || report.manifest_digest.as_deref()
                     != Some(admission.binding.manifest_digest.as_str())
                 || report.entry_count.to_string() != run.manifest_entry_count
@@ -837,7 +837,7 @@ impl LocalGatewayStore {
                 .list_gateway_executions(&admission.binding.admission_id)
                 .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?
                 .into_iter()
-                .find(|v| v.ordinal == execution.ordinal)
+                .find(|candidate| candidate.ordinal == execution.ordinal)
                 .ok_or(GatewayStoreError::OUTCOME_UNKNOWN)?;
             if current.effect_state == "active" {
                 state

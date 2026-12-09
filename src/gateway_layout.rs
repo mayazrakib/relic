@@ -688,7 +688,7 @@ impl StateStore {
         if repository_id.len() != 64
             || !repository_id
                 .bytes()
-                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
         {
             return Err(StateError::InvalidInput);
         }

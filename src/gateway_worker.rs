@@ -939,7 +939,7 @@ mod linux {
                 .source_repository_dir
                 .as_deref()
                 .ok_or(Error::INVALID)?;
-            if source_path.file_name().and_then(|v| v.to_str()) != Some("repository")
+            if source_path.file_name().and_then(|value| value.to_str()) != Some("repository")
                 || request.source_key_ref.as_deref()
                     != Some(run.binding.repository_key_ref.as_str())
             {

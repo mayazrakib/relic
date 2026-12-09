@@ -259,10 +259,10 @@ impl StateStore {
         if parts.next() != Some("unix")
             || parts
                 .next()
-                .is_none_or(|v| v.parse::<u64>().ok().is_none_or(|n| n.to_string() != v))
+                .is_none_or(|value| value.parse::<u64>().ok().is_none_or(|number| number.to_string() != value))
             || parts
                 .next()
-                .is_none_or(|v| v.parse::<u64>().ok().is_none_or(|n| n.to_string() != v))
+                .is_none_or(|value| value.parse::<u64>().ok().is_none_or(|number| number.to_string() != value))
             || parts.next().is_some()
         {
             return Err(StateError::InvalidInput);

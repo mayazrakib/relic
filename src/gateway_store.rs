@@ -1216,7 +1216,7 @@ impl LocalGatewayStore {
                 || !report
                     .repository_id
                     .bytes()
-                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
             {
                 return Err(GatewayStoreError::OUTCOME_UNKNOWN);
             }

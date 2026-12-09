@@ -534,7 +534,7 @@ mod linux {
         let parent = open_directory_nofollow(parent_path)?;
         let name = Path::new(&identity.group_path)
             .file_name()
-            .and_then(|s| s.to_str())
+            .and_then(|value| value.to_str())
             .ok_or(WorkerError::UNSUPPORTED)?;
         let name = std::ffi::CString::new(name).map_err(|_| WorkerError::UNSUPPORTED)?;
         // SAFETY: parent and NUL-terminated single component are valid.

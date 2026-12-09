@@ -35,7 +35,7 @@ pub struct GrowthRecord {
 fn is_canonical_number(value: &str) -> bool {
     !value.is_empty()
         && (value == "0" || !value.starts_with('0'))
-        && value.bytes().all(|c| c.is_ascii_digit())
+        && value.bytes().all(|byte| byte.is_ascii_digit())
         && value.parse::<u64>().is_ok()
 }
 
@@ -461,7 +461,7 @@ pub(crate) fn reserve_growth_in_transaction(
     )?;
     if previous
         .as_ref()
-        .is_some_and(|r| r.binding != *binding || r.effect_state != "held")
+        .is_some_and(|reservation| reservation.binding != *binding || reservation.effect_state != "held")
     {
         return Err(StateError::IdempotencyConflict);
     }
@@ -486,8 +486,8 @@ pub(crate) fn reserve_growth_in_transaction(
     };
     let required = staging
         .checked_add(growth)
-        .and_then(|v| v.checked_add(additional))
-        .and_then(|v| v.checked_add(MIN_FREE_BYTES.max(capacity.div_ceil(20))))
+        .and_then(|total| total.checked_add(additional))
+        .and_then(|total| total.checked_add(MIN_FREE_BYTES.max(capacity.div_ceil(20))))
         .ok_or(StateError::QuotaExceeded)?;
     if required > available {
         return Err(StateError::QuotaExceeded);

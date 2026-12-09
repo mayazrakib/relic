@@ -3062,7 +3062,7 @@ impl StateStore {
                 let growth = crate::volume_budget::get_total_held_growth(&transaction)?;
                 let required = new_total
                     .checked_add(growth)
-                    .and_then(|v| v.checked_add(MIN_FREE_BYTES.max(capacity_bytes.div_ceil(20))));
+                    .and_then(|total| total.checked_add(MIN_FREE_BYTES.max(capacity_bytes.div_ceil(20))));
                 if required.is_none_or(|v| v > available_bytes) {
                     return Err(StateError::QuotaExceeded);
                 }
