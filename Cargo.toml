@@ -10,7 +10,11 @@ default-run = "relic"
 
 [features]
 default = []
-embedded-archive = ["dep:bytes", "dep:rustic_core", "dep:rustic_backend"]
+embedded-archive = [
+    "dep:bytes",
+    "dep:rustic_core",
+    "dep:rustic_backend"
+]
 
 [[bin]]
 name = "relic"
@@ -25,21 +29,38 @@ base64 = "=0.23.1"
 bytes = { version = "=1.12.1", optional = true }
 chrono = { version = "=0.4.45", features = ["serde"] }
 chrono-tz = "=0.10.4"
-chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["alloc", "zeroize"] }
+chacha20poly1305 = { version = "=0.11.0", default-features = false, features = [
+    "alloc",
+    "zeroize"
+] }
 clap = { version = "=4.6.7", features = ["derive"] }
 getrandom = "=0.4.3"
 jsonschema = { version = "=0.61.1", default-features = false }
 libc = "=0.2.191"
-rusqlite = { version = "=0.41.1", features = ["bundled", "backup"] }
+rusqlite = { version = "=0.41.1", features = [
+    "bundled",
+    "backup"
+] }
 rustic_core = { version = "=0.13.0", default-features = false, optional = true }
 rustic_backend = { version = "=0.7.0", default-features = false, optional = true }
 serde = { version = "=1.0.228", features = ["derive"] }
 serde_jcs = "=0.2.0"
 serde_json = "=1.0.157"
 sha2 = "=0.11.1"
-tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "net", "io-util", "signal", "sync", "time"] }
+tokio = { version = "=1.54.1", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "io-util",
+    "signal",
+    "sync",
+    "time"
+] }
 toml = "=0.9.8"
-uuid = { version = "=1.29.2", features = ["v7", "serde"] }
+uuid = { version = "=1.29.2", features = [
+    "v7",
+    "serde"
+] }
 zeroize = "=1.9.1"
 
 [dev-dependencies]
