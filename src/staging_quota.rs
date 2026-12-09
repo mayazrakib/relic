@@ -189,12 +189,19 @@ fn is_empty(
     let stream = Directory(stream);
 
     for _ in 0..3 {
-        #[cfg(any(target_os = "linux", target_os = "android"))]
+        #[cfg(any(
+            target_os = "linux",
+            target_os = "android"
+        ))]
         // SAFETY: errno is thread-local and reset immediately before readdir.
         unsafe {
             *libc::__errno_location() = 0;
         }
-        #[cfg(any(target_os = "macos", target_os = "ios", target_os = "freebsd"))]
+        #[cfg(any(
+            target_os = "macos",
+            target_os = "ios",
+            target_os = "freebsd"
+        ))]
         // SAFETY: errno is thread-local and reset immediately before readdir.
         unsafe {
             *libc::__error() = 0;

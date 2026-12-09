@@ -1,7 +1,13 @@
-#[cfg(all(feature = "embedded-archive", unix))]
+#[cfg(all(
+    feature = "embedded-archive",
+    unix
+))]
 use relic::archive_worker::{execute_archive, read_request, write_report};
 
-#[cfg(all(feature = "embedded-archive", unix))]
+#[cfg(all(
+    feature = "embedded-archive",
+    unix
+))]
 fn main() {
     let result = (|| {
         relic::worker_runtime::prepare_worker_process()
@@ -32,7 +38,10 @@ fn main() {
     }
 }
 
-#[cfg(not(all(feature = "embedded-archive", unix)))]
+#[cfg(not(all(
+    feature = "embedded-archive",
+    unix
+)))]
 fn main() {
     eprintln!("Archive worker is unavailable for this build.");
     std::process::exit(2);

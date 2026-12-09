@@ -64,7 +64,10 @@ impl From<crate::state::StateError> for RestoreStoreError {
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(
+    target_os = "linux",
+    target_os = "macos"
+))]
 mod unix {
     use std::ffi::{CStr, CString};
     use std::fs::{self, File};
@@ -1360,13 +1363,22 @@ mod unix {
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(
+    target_os = "linux",
+    target_os = "macos"
+))]
 pub use unix::{RestoreStage, RestoreStore};
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(
+    target_os = "linux",
+    target_os = "macos"
+)))]
 pub struct RestoreStore;
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(
+    target_os = "linux",
+    target_os = "macos"
+)))]
 impl RestoreStore {
     pub fn new(
         _endpoint: crate::local_endpoint::LocalEndpoint,

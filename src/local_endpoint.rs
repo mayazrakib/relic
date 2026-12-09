@@ -1184,7 +1184,10 @@ mod unix {
 
         Ok(scopes)
     }
-    #[cfg(all(test, target_os = "linux"))]
+    #[cfg(all(
+        test,
+        target_os = "linux"
+    ))]
     mod tests {
         use super::{decode_mount_path, get_mount_origin, parse_mountinfo};
         use crate::local_endpoint::EndpointError;

@@ -1,4 +1,7 @@
-#[cfg(all(feature = "embedded-archive", target_os = "linux"))]
+#[cfg(all(
+    feature = "embedded-archive",
+    target_os = "linux"
+))]
 fn main() {
     use relic::gateway_worker::{GatewayWorkerError, execute_gateway, read_request, write_report};
 
@@ -30,7 +33,10 @@ fn main() {
     }
 }
 
-#[cfg(not(all(feature = "embedded-archive", target_os = "linux")))]
+#[cfg(not(all(
+    feature = "embedded-archive",
+    target_os = "linux"
+)))]
 fn main() {
     eprintln!("Gateway worker is unavailable for this build.");
     std::process::exit(2);

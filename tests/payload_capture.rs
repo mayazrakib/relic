@@ -724,7 +724,10 @@ fn enforces_aggregate_byte_entry_and_ciphertext_limits() {
     assert!(capture.finish().is_err());
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(
+    target_os = "linux",
+    target_os = "macos"
+))]
 mod unix {
     use std::fs::{self, File, OpenOptions};
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};

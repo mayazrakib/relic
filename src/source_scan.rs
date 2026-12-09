@@ -1,5 +1,8 @@
 use std::fmt;
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(
+    target_os = "linux",
+    target_os = "macos"
+)))]
 use std::path::Path;
 
 use crate::encrypted_manifest_sort::{EncryptedManifestSort, SortError};
@@ -136,7 +139,10 @@ impl ManifestSink for EncryptedManifestSort {
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(
+    target_os = "linux",
+    target_os = "macos"
+))]
 mod unix {
     use std::ffi::{CStr, CString};
     use std::fs::File;
@@ -726,7 +732,10 @@ mod unix {
         Ok(spool)
     }
 
-    #[cfg(all(test, target_os = "linux"))]
+    #[cfg(all(
+        test,
+        target_os = "linux"
+    ))]
     mod tests {
         use std::fs::{self, File, OpenOptions};
         use std::io::Read;
@@ -785,15 +794,24 @@ mod unix {
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(
+    target_os = "linux",
+    target_os = "macos"
+))]
 pub use unix::{scan_source, scan_source_pinned};
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(
+    target_os = "linux",
+    target_os = "macos"
+))]
 pub(crate) use unix::{
     Directory, get_entry_stat, get_stat, matches_stat, open_at, open_file_for_reading
 };
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(
+    target_os = "linux",
+    target_os = "macos"
+)))]
 pub fn scan_source(
     _root: &Path,
     _source_id: &str,
@@ -807,7 +825,10 @@ pub fn scan_source(
     Err(ScanError::UNSUPPORTED_PLATFORM)
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(
+    target_os = "linux",
+    target_os = "macos"
+)))]
 pub fn scan_source_pinned<S: ManifestSink>(
     _endpoint: &LocalEndpoint,
     _source_id: &str,
