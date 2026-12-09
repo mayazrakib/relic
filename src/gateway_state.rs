@@ -241,7 +241,15 @@ fn read_execution(
     );
 
     let row: Option<ExecutionRow> = connection.query_row(
-        "SELECT resource_id,receiver_epoch,fence_generation,effect_state,native_result_id,worker_identity,verify_attempts,verification_worker_identity
+        "SELECT
+            resource_id,
+            receiver_epoch,
+            fence_generation,
+            effect_state,
+            native_result_id,
+            worker_identity,
+            verify_attempts,
+            verification_worker_identity
             FROM gateway_executions
             WHERE admission_id=?1 AND ordinal=?2",
         params![

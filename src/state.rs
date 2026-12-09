@@ -1153,7 +1153,14 @@ impl StateStore {
             String,
             String
         )> = transaction.query_row(
-            "SELECT capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest
+            "SELECT
+                capture_id,
+                authority_id,
+                job_id,
+                occurrence_id,
+                source_view_id,
+                consistency,
+                source_selection_digest
                 FROM captures
                 WHERE capture_id = ?1 OR (authority_id = ?2 AND job_id = ?3 AND occurrence_id = ?4)",
             params![
@@ -1234,7 +1241,18 @@ impl StateStore {
         StateError
     > {
         self.connection.query_row(
-            "SELECT authority_id, job_id, occurrence_id, capture_id, source_view_id, consistency, source_selection_digest, manifest_digest, manifest_entry_count, manifest_artifact_id, payload_artifact_id
+            "SELECT
+                authority_id,
+                job_id,
+                occurrence_id,
+                capture_id,
+                source_view_id,
+                consistency,
+                source_selection_digest,
+                manifest_digest,
+                manifest_entry_count,
+                manifest_artifact_id,
+                payload_artifact_id
                 FROM captures
                 WHERE capture_id = ?1",
             [capture_id],
@@ -1503,7 +1521,18 @@ impl StateStore {
         }
 
         self.connection.query_row(
-            "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count
+            "SELECT
+                artifact_id,
+                capture_id,
+                storage_endpoint_id,
+                storage_identity,
+                relative_name,
+                key_ref,
+                effect_state,
+                ciphertext_digest,
+                ciphertext_bytes,
+                manifest_digest,
+                manifest_entry_count
                 FROM manifest_artifacts
                 WHERE artifact_id = ?1",
             [artifact_id],
@@ -1902,7 +1931,20 @@ impl StateStore {
         }
 
         self.connection.query_row(
-            "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, file_count, payload_bytes
+            "SELECT
+                artifact_id,
+                capture_id,
+                storage_endpoint_id,
+                storage_identity,
+                relative_name,
+                key_ref,
+                effect_state,
+                ciphertext_digest,
+                ciphertext_bytes,
+                manifest_digest,
+                manifest_entry_count,
+                file_count,
+                payload_bytes
                 FROM payload_artifacts
                 WHERE artifact_id = ?1",
             [artifact_id],
@@ -2032,7 +2074,15 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         let prior: Option<PayloadSealRow> = transaction.query_row(
-            "SELECT capture_id, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, file_count, payload_bytes
+            "SELECT
+                capture_id,
+                effect_state,
+                ciphertext_digest,
+                ciphertext_bytes,
+                manifest_digest,
+                manifest_entry_count,
+                file_count,
+                payload_bytes
                 FROM payload_artifacts
                 WHERE artifact_id = ?1",
             [artifact_id],
@@ -2075,7 +2125,14 @@ impl StateStore {
             }
         } else if state == "prepared" {
             let capture: Option<PayloadCaptureRow> = transaction.query_row(
-                "SELECT c.manifest_digest, c.manifest_entry_count, c.manifest_artifact_id, c.payload_artifact_id, m.effect_state, m.manifest_digest, m.manifest_entry_count
+                "SELECT
+                    c.manifest_digest,
+                    c.manifest_entry_count,
+                    c.manifest_artifact_id,
+                    c.payload_artifact_id,
+                    m.effect_state,
+                    m.manifest_digest,
+                    m.manifest_entry_count
                     FROM captures c
                     LEFT JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id
                     WHERE c.capture_id = ?1",
@@ -2252,7 +2309,12 @@ impl StateStore {
             }
 
             let snapshot: Option<RestoreSnapshot> = transaction.query_row(
-                "SELECT p.manifest_digest, p.ciphertext_digest, p.manifest_entry_count, p.file_count, p.payload_bytes
+                "SELECT
+                    p.manifest_digest,
+                    p.ciphertext_digest,
+                    p.manifest_entry_count,
+                    p.file_count,
+                    p.payload_bytes
                     FROM captures c JOIN payload_artifacts p ON p.artifact_id = c.payload_artifact_id AND p.capture_id = c.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id
                     WHERE c.capture_id = ?1 AND p.artifact_id = ?2 AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count",
                 params![
@@ -2333,7 +2395,20 @@ impl StateStore {
         }
 
         self.connection.query_row(
-            "SELECT restore_id, capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state, manifest_digest, payload_ciphertext_digest, manifest_entry_count, file_count, payload_bytes, staging_identity
+            "SELECT
+                restore_id,
+                capture_id,
+                payload_artifact_id,
+                target_endpoint_id,
+                target_identity,
+                relative_name,
+                effect_state,
+                manifest_digest,
+                payload_ciphertext_digest,
+                manifest_entry_count,
+                file_count,
+                payload_bytes,
+                staging_identity
                 FROM restore_intents
                 WHERE restore_id = ?1",
             [restore_id],
@@ -2674,7 +2749,12 @@ impl StateStore {
             }
         } else {
             let snapshot: Option<RestoreSnapshot> = transaction.query_row(
-                "SELECT p.manifest_digest, p.ciphertext_digest, p.manifest_entry_count, p.file_count, p.payload_bytes
+                "SELECT
+                    p.manifest_digest,
+                    p.ciphertext_digest,
+                    p.manifest_entry_count,
+                    p.file_count,
+                    p.payload_bytes
                     FROM captures c JOIN payload_artifacts p ON p.artifact_id = c.payload_artifact_id AND p.capture_id = c.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id
                     WHERE c.capture_id = ?1 AND p.artifact_id = ?2 AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count",
                 params![
@@ -2762,7 +2842,22 @@ impl StateStore {
         }
 
         self.connection.query_row(
-            "SELECT stage_id, capture_id, payload_artifact_id, storage_endpoint_id, storage_identity, key_ref, effect_state, manifest_digest, manifest_entry_count, payload_ciphertext_digest, file_count, payload_bytes, catalog_ciphertext_digest, catalog_ciphertext_bytes, catalog_identity
+            "SELECT
+                stage_id,
+                capture_id,
+                payload_artifact_id,
+                storage_endpoint_id,
+                storage_identity,
+                key_ref,
+                effect_state,
+                manifest_digest,
+                manifest_entry_count,
+                payload_ciphertext_digest,
+                file_count,
+                payload_bytes,
+                catalog_ciphertext_digest,
+                catalog_ciphertext_bytes,
+                catalog_identity
                 FROM archive_stages
                 WHERE stage_id = ?1",
             [stage_id],
@@ -3191,7 +3286,17 @@ impl StateStore {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
         let prior: Option<ArchiveStageSealRow> = transaction.query_row(
-            "SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes, sealed_count, sealed_bytes, catalog_ciphertext_digest, catalog_ciphertext_bytes, catalog_identity
+            "SELECT
+                effect_state,
+                file_count,
+                payload_bytes,
+                prepared_count,
+                prepared_bytes,
+                sealed_count,
+                sealed_bytes,
+                catalog_ciphertext_digest,
+                catalog_ciphertext_bytes,
+                catalog_identity
                 FROM archive_stages
                 WHERE stage_id = ?1",
             [stage_id],
@@ -3395,7 +3500,14 @@ impl StateStore {
                 String,
                 String
             )> = transaction.query_row(
-                "SELECT s.capture_id, s.manifest_digest, s.manifest_entry_count, s.file_count, s.payload_bytes, s.catalog_ciphertext_digest, s.key_ref
+                "SELECT
+                    s.capture_id,
+                    s.manifest_digest,
+                    s.manifest_entry_count,
+                    s.file_count,
+                    s.payload_bytes,
+                    s.catalog_ciphertext_digest,
+                    s.key_ref
                     FROM archive_stages s JOIN captures c ON c.capture_id = s.capture_id JOIN payload_artifacts p ON p.artifact_id = s.payload_artifact_id AND p.capture_id = s.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id
                     WHERE s.stage_id = ?1 AND s.effect_state = 'sealed' AND s.catalog_ciphertext_digest IS NOT NULL AND s.catalog_ciphertext_bytes IS NOT NULL AND s.catalog_identity IS NOT NULL AND c.payload_artifact_id = p.artifact_id AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = s.manifest_digest AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = s.manifest_entry_count AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count AND s.payload_ciphertext_digest = p.ciphertext_digest AND s.file_count = p.file_count AND s.payload_bytes = p.payload_bytes",
                 [&binding.stage_id],
@@ -5157,7 +5269,33 @@ fn read_native_run(
         String,
         Option<String>
     )> = connection.query_row(
-        "SELECT run_id, stage_id, storage_endpoint_id, storage_identity, relative_name, repository_key_ref, capture_id, manifest_digest, manifest_entry_count, file_count, payload_bytes, source_catalog_digest, source_key_ref, effect_state, container_identity, repository_identity, owner_lock_identity, scratch_identity, native_snapshot_id, active_operation, creation_attempts, verification_attempts, verification_failures, scope_protocol, operation_token, worker_identity
+        "SELECT
+            run_id,
+            stage_id,
+            storage_endpoint_id,
+            storage_identity,
+            relative_name,
+            repository_key_ref,
+            capture_id,
+            manifest_digest,
+            manifest_entry_count,
+            file_count,
+            payload_bytes,
+            source_catalog_digest,
+            source_key_ref,
+            effect_state,
+            container_identity,
+            repository_identity,
+            owner_lock_identity,
+            scratch_identity,
+            native_snapshot_id,
+            active_operation,
+            creation_attempts,
+            verification_attempts,
+            verification_failures,
+            scope_protocol,
+            operation_token,
+            worker_identity
             FROM native_runs
             WHERE run_id = ?1",
         [run_id],
@@ -5262,27 +5400,37 @@ fn get_staging_owner(
 > {
     let query = match kind {
         "manifest" => {
-            "SELECT storage_endpoint_id, storage_identity
+            "SELECT
+                storage_endpoint_id,
+                storage_identity
             FROM manifest_artifacts
             WHERE artifact_id = ?1"
         }
         "payload" => {
-            "SELECT storage_endpoint_id, storage_identity
+            "SELECT
+                storage_endpoint_id,
+                storage_identity
             FROM payload_artifacts
             WHERE artifact_id = ?1"
         }
         "archive_stage" => {
-            "SELECT storage_endpoint_id, storage_identity
+            "SELECT
+                storage_endpoint_id,
+                storage_identity
             FROM archive_stages
             WHERE stage_id = ?1"
         }
         "native_run" => {
-            "SELECT storage_endpoint_id, storage_identity
+            "SELECT
+                storage_endpoint_id,
+                storage_identity
             FROM native_runs
             WHERE run_id = ?1"
         }
         "gateway_scratch" => {
-            "SELECT json_extract(r.binding, '$.storage_endpoint_id'), l.scratch_identity
+            "SELECT
+                json_extract(r.binding, '$.storage_endpoint_id'),
+                l.scratch_identity
                 FROM gateway_resources r JOIN gateway_layouts l ON l.resource_id = r.resource_id
                 WHERE r.resource_id = ?1 AND l.scratch_identity IS NOT NULL"
         }

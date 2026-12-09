@@ -92,7 +92,15 @@ fn read_layout(
     );
 
     let row: Option<Row> = connection.query_row(
-        "SELECT owner_identity,scratch_identity,effect_state,initialization_attempts,initialization_epoch,initialization_fence,launch_protocol,containment
+        "SELECT
+            owner_identity,
+            scratch_identity,
+            effect_state,
+            initialization_attempts,
+            initialization_epoch,
+            initialization_fence,
+            launch_protocol,
+            containment
             FROM gateway_layouts
             WHERE resource_id=?1",
         [id],
