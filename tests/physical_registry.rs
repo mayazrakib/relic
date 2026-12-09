@@ -30,7 +30,11 @@ fn get_endpoint(path: &Path) -> LocalEndpoint {
     )
     .unwrap()
 }
-fn create_fixture() -> (tempfile::TempDir, PathBuf, StateStore) {
+fn create_fixture() -> (
+    tempfile::TempDir,
+    PathBuf,
+    StateStore
+) {
     let root = tempfile::tempdir().unwrap();
     fs::set_permissions(
         root.path(),
@@ -188,7 +192,10 @@ fn read_only_checks_require_registration_and_preserve_registry() {
     ).unwrap();
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
 
-    let before: (i64, i64) = db
+    let before: (
+        i64,
+        i64
+    ) = db
         .query_row(
             "SELECT generation,(SELECT count(*) FROM physical_roots) FROM physical_registry_meta",
             [],
@@ -211,7 +218,10 @@ fn read_only_checks_require_registration_and_preserve_registry() {
 
     assert!(check_registered_roots(&readonly, &[missing], &guard).is_err());
 
-    let after: (i64, i64) = db
+    let after: (
+        i64,
+        i64
+    ) = db
         .query_row(
             "SELECT generation,(SELECT count(*) FROM physical_roots) FROM physical_registry_meta",
             [],

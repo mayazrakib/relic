@@ -682,7 +682,10 @@ mod unix {
     }
 
     #[cfg(target_os = "linux")]
-    type ObservationPaths = (Vec<Vec<u8>>, Vec<Vec<u8>>);
+    type ObservationPaths = (
+        Vec<Vec<u8>>,
+        Vec<Vec<u8>>
+    );
 
     #[cfg(target_os = "linux")]
     fn validate_observation(

@@ -25,7 +25,10 @@ impl ReadBackend for TestBackend {
     fn list_with_size(
         &self,
         _tpe: FileType
-    ) -> RusticResult<Vec<(Id, u32)>> {
+    ) -> RusticResult<Vec<(
+        Id,
+        u32
+    )>> {
         Ok(Vec::new())
     }
     fn read_full(

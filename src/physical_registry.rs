@@ -554,7 +554,11 @@ fn validate_claim(claim: &PhysicalRootClaim<'_>) -> Result<
 fn read_meta(
     connection: &Connection
 ) -> Result<
-    (i64, bool, Option<String>),
+    (
+        i64,
+        bool,
+        Option<String>
+    ),
     PhysicalRegistryError
 > {
     connection.query_row(

@@ -555,7 +555,10 @@ impl LocalGatewayStore {
         &self,
         record: &GatewayLayoutRecord
     ) -> Result<
-        (File, File),
+        (
+            File,
+            File
+        ),
         GatewayStoreError
     > {
         self.revalidate()?;

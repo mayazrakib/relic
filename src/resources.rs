@@ -324,7 +324,10 @@ impl ResourcePool {
     }
 
     pub fn usage(&self) -> Result<
-        (Demand, u64),
+        (
+            Demand,
+            u64
+        ),
         ResourceError
     > {
         let state = self

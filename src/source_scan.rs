@@ -598,7 +598,10 @@ mod unix {
         limits: ScanLimits,
         guard: &StageGuard
     ) -> Result<
-        (S, u64),
+        (
+            S,
+            u64
+        ),
         ScanError
     > {
         if limits.max_depth > 128
@@ -836,7 +839,10 @@ pub fn scan_source_pinned<S: ManifestSink>(
     _limits: ScanLimits,
     _guard: &StageGuard
 ) -> Result<
-    (S, u64),
+    (
+        S,
+        u64
+    ),
     ScanError
 > {
     Err(ScanError::UNSUPPORTED_PLATFORM)

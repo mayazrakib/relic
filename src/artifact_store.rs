@@ -636,7 +636,11 @@ mod unix {
             limits: SpoolLimits,
             guard: &StageGuard
         ) -> Result<
-            (String, u64, ManifestArtifact),
+            (
+                String,
+                u64,
+                ManifestArtifact
+            ),
             ArtifactStoreError
         > {
             let capture = state
@@ -698,7 +702,11 @@ mod unix {
                 ArtifactStoreError
             >
         ) -> Result<
-            (String, u64, T),
+            (
+                String,
+                u64,
+                T
+            ),
             ArtifactStoreError
         > {
             check_file(file)?;

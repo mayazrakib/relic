@@ -197,7 +197,10 @@ pub(crate) fn validate_entry(
     entry: &ManifestEntry,
     binding: &CaptureBinding
 ) -> Result<
-    (PathBuf, usize),
+    (
+        PathBuf,
+        usize
+    ),
     ArchiveSourceError
 > {
     validate_capture_binding(binding).map_err(|_| ArchiveSourceError::INVALID)?;
@@ -274,7 +277,10 @@ fn get_context(
 pub(crate) fn get_file_details(
     entry: &ManifestEntry
 ) -> Result<
-    (u64, [u8; 32]),
+    (
+        u64,
+        [u8; 32]
+    ),
     ArchiveSourceError
 > {
     let text = entry

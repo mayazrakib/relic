@@ -132,7 +132,13 @@ fn read_resource(
     Option<GatewayResourceRecord>,
     StateError
 > {
-    let row: Option<(String,String,String,String,Option<String>)> = connection.query_row(
+    let row: Option<(
+        String,
+        String,
+        String,
+        String,
+        Option<String>
+    )> = connection.query_row(
         "SELECT binding,receiver_epoch,fence_generation,effect_state,repository_id FROM gateway_resources WHERE resource_id=?1",
         [id],
         |row| Ok((
@@ -162,7 +168,13 @@ fn read_admission(
     Option<GatewayAdmissionRecord>,
     StateError
 > {
-    let row: Option<(String, String, String, String, String)> = connection.query_row(
+    let row: Option<(
+        String,
+        String,
+        String,
+        String,
+        String
+    )> = connection.query_row(
         "SELECT binding,receiver_epoch,fence_generation,request_type,admission_decision FROM gateway_admissions WHERE admission_id=?1",
         [id],
         |row| Ok((
@@ -775,7 +787,11 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64,
-        growth: Option<(&crate::volume_budget::GrowthBinding, u64, u64)>
+        growth: Option<(
+            &crate::volume_budget::GrowthBinding,
+            u64,
+            u64
+        )>
     ) -> Result<
         GatewayExecutionRecord,
         StateError
@@ -1418,7 +1434,11 @@ impl StateStore {
 
         let key = encode_canonical(&item.binding.commit_key)?;
 
-        let (binding,state,native):(String,String,Option<String>)=tx.query_row(
+        let (binding,state,native):(
+            String,
+            String,
+            Option<String>
+        )=tx.query_row(
             "SELECT binding,effect_state,native_result_id FROM publication_intents WHERE commit_key=?1",
             [&key],
             |row| Ok((

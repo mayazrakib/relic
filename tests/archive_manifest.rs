@@ -172,7 +172,10 @@ fn create_snapshot(
     root: &Path,
     inputs: Vec<Input>,
     is_corrupt: bool
-) -> (Repository<IndexedFullStatus>, SnapshotFile) {
+) -> (
+    Repository<IndexedFullStatus>,
+    SnapshotFile
+) {
     let key = Zeroizing::new([7; 32]);
     let binding = get_binding();
     let guard = StageGuard::default();
@@ -626,7 +629,10 @@ impl rustic_core::ReadSource for MalformedNativeSource {
 fn create_malformed_snapshot(
     root: &Path,
     source: &MalformedNativeSource
-) -> (Repository<IndexedFullStatus>, SnapshotFile) {
+) -> (
+    Repository<IndexedFullStatus>,
+    SnapshotFile
+) {
     let path = root.join("repository");
 
     let backends = BackendOptions::default()

@@ -86,7 +86,10 @@ impl ReadBackend for ArchiveBudgetBackend {
     fn list_with_size(
         &self,
         tpe: FileType
-    ) -> RusticResult<Vec<(Id, u32)>> {
+    ) -> RusticResult<Vec<(
+        Id,
+        u32
+    )>> {
         self.check_read()?;
         self.inner
             .list_with_size(tpe)

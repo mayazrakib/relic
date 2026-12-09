@@ -392,10 +392,29 @@ pub struct NativeRunRecord {
     pub worker_identity: Option<crate::worker_identity::WorkerIdentity>
 }
 
-type RestoreSnapshot = (String, String, String, String, String);
-type RestorePrior = (String, String, String, String, String, String);
+type RestoreSnapshot = (
+    String,
+    String,
+    String,
+    String,
+    String
+);
+type RestorePrior = (
+    String,
+    String,
+    String,
+    String,
+    String,
+    String
+);
 
-type PublicationRow = (String, String, String, Option<String>, Option<String>);
+type PublicationRow = (
+    String,
+    String,
+    String,
+    Option<String>,
+    Option<String>
+);
 type ArtifactSealRow = (
     String,
     String,
@@ -917,7 +936,10 @@ impl StateStore {
         )?;
 
         if let Some(key) = request_key {
-            let previous: Option<(String, String)> = transaction
+            let previous: Option<(
+                String,
+                String
+            )> = transaction
                 .query_row(
                     "SELECT binding, result FROM job_requests WHERE request_key = ?1",
                     [key],
@@ -991,7 +1013,10 @@ impl StateStore {
         Option<JobRecord>,
         StateError
     > {
-        let value: Option<(u32, String)> = self
+        let value: Option<(
+            u32,
+            String
+        )> = self
             .connection
             .query_row(
                 "SELECT revision, definition FROM jobs WHERE job_id = ?1",
@@ -1075,7 +1100,15 @@ impl StateStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
-        let previous: Option<(String, String, String, String, String, String, String)> = transaction.query_row(
+        let previous: Option<(
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String
+        )> = transaction.query_row(
             "SELECT capture_id, authority_id, job_id, occurrence_id, source_view_id, consistency, source_selection_digest FROM captures WHERE capture_id = ?1 OR (authority_id = ?2 AND job_id = ?3 AND occurrence_id = ?4)",
             params![
                 binding.capture_id,
@@ -1153,7 +1186,10 @@ impl StateStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
-        let previous: Option<(Option<String>, Option<String>)> = transaction
+        let previous: Option<(
+            Option<String>,
+            Option<String>
+        )> = transaction
             .query_row(
                 "SELECT manifest_digest, manifest_entry_count FROM captures WHERE capture_id = ?1",
                 [capture_id],
@@ -1237,7 +1273,15 @@ impl StateStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
-        let existing: Option<(String, String, String, String, String, String, String)> = transaction.query_row(
+        let existing: Option<(
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String
+        )> = transaction.query_row(
             "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state FROM manifest_artifacts WHERE artifact_id = ?1 OR capture_id = ?2",
             params![
                 binding.artifact_id,
@@ -1424,7 +1468,11 @@ impl StateStore {
                 return Err(StateError::IdempotencyConflict);
             }
         } else if state == "prepared" {
-            let capture: (Option<String>, Option<String>, Option<String>) = transaction.query_row(
+            let capture: (
+                Option<String>,
+                Option<String>,
+                Option<String>
+            ) = transaction.query_row(
                 "SELECT manifest_digest, manifest_entry_count, manifest_artifact_id FROM captures WHERE capture_id = ?1",
                 [&capture_id],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))
@@ -1511,7 +1559,15 @@ impl StateStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
-        let existing: Option<(String, String, String, String, String, String, String)> = transaction.query_row(
+        let existing: Option<(
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String
+        )> = transaction.query_row(
             "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state FROM payload_artifacts WHERE artifact_id = ?1 OR capture_id = ?2",
             params![
                 binding.artifact_id,
@@ -1944,7 +2000,10 @@ impl StateStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
-        let prior: Option<(String, Option<String>)> = transaction
+        let prior: Option<(
+            String,
+            Option<String>
+        )> = transaction
             .query_row(
                 "SELECT effect_state, staging_identity FROM restore_intents WHERE restore_id = ?1",
                 [restore_id],
@@ -2029,7 +2088,10 @@ impl StateStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
-        let prior: Option<(String, Option<String>)> = transaction
+        let prior: Option<(
+            String,
+            Option<String>
+        )> = transaction
             .query_row(
                 "SELECT effect_state, staging_identity FROM restore_intents WHERE restore_id = ?1",
                 [restore_id],
@@ -2107,7 +2169,14 @@ impl StateStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
-        let existing: Option<(String, String, String, String, String, String)> = transaction.query_row(
+        let existing: Option<(
+            String,
+            String,
+            String,
+            String,
+            String,
+            String
+        )> = transaction.query_row(
             "SELECT capture_id, payload_artifact_id, storage_endpoint_id, storage_identity, key_ref, effect_state FROM archive_stages WHERE stage_id = ?1",
             [&binding.stage_id],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
@@ -2282,7 +2351,13 @@ impl StateStore {
                 TransactionBehavior::Immediate
             )?;
 
-        let stage: Option<(String, String, String, String, String)> = transaction.query_row(
+        let stage: Option<(
+            String,
+            String,
+            String,
+            String,
+            String
+        )> = transaction.query_row(
             "SELECT effect_state, file_count, payload_bytes, prepared_count, prepared_bytes FROM archive_stages WHERE stage_id = ?1",
             [stage_id],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
@@ -2295,7 +2370,10 @@ impl StateStore {
             return Err(StateError::EffectConflict);
         }
 
-        let existing: Option<(String, String)> = transaction.query_row(
+        let existing: Option<(
+            String,
+            String
+        )> = transaction.query_row(
             "SELECT header_digest, plaintext_bytes FROM archive_files WHERE stage_id = ?1 AND file_id = ?2",
             params![
                 stage_id,
@@ -2377,7 +2455,11 @@ impl StateStore {
                 TransactionBehavior::Immediate
             )?;
 
-        let parent: Option<(String, String, String)> = transaction.query_row(
+        let parent: Option<(
+            String,
+            String,
+            String
+        )> = transaction.query_row(
             "SELECT effect_state, sealed_count, sealed_bytes FROM archive_stages WHERE stage_id = ?1",
             [stage_id],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))
@@ -2621,7 +2703,15 @@ impl StateStore {
                 return Err(StateError::EffectConflict);
             }
 
-            let snapshot: Option<(String, String, String, String, String, String, String)> = transaction.query_row(
+            let snapshot: Option<(
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String
+            )> = transaction.query_row(
                 "SELECT s.capture_id, s.manifest_digest, s.manifest_entry_count, s.file_count, s.payload_bytes, s.catalog_ciphertext_digest, s.key_ref FROM archive_stages s JOIN captures c ON c.capture_id = s.capture_id JOIN payload_artifacts p ON p.artifact_id = s.payload_artifact_id AND p.capture_id = s.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id WHERE s.stage_id = ?1 AND s.effect_state = 'sealed' AND s.catalog_ciphertext_digest IS NOT NULL AND s.catalog_ciphertext_bytes IS NOT NULL AND s.catalog_identity IS NOT NULL AND c.payload_artifact_id = p.artifact_id AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = s.manifest_digest AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = s.manifest_entry_count AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count AND s.payload_ciphertext_digest = p.ciphertext_digest AND s.file_count = p.file_count AND s.payload_bytes = p.payload_bytes",
                 [&binding.stage_id],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?))
@@ -2968,7 +3058,10 @@ impl StateStore {
     fn mark_native_unknown_checked(
         &mut self,
         run_id: &str,
-        scope: Option<(&str, &str)>
+        scope: Option<(
+            &str,
+            &str
+        )>
     ) -> Result<
         NativeRunRecord,
         StateError
@@ -3074,7 +3167,10 @@ impl StateStore {
     fn seal_native_run_checked(
         &mut self,
         run_id: &str,
-        scope: Option<(&str, &str)>,
+        scope: Option<(
+            &str,
+            &str
+        )>,
         snapshot_id: &str,
         digest: &str,
         entries: u64,
@@ -3542,7 +3638,14 @@ impl StateStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
 
-        let capture: Option<(String, String, String, String, String, Option<String>)> = transaction.query_row(
+        let capture: Option<(
+            String,
+            String,
+            String,
+            String,
+            String,
+            Option<String>
+        )> = transaction.query_row(
             "SELECT authority_id, job_id, occurrence_id, source_view_id, consistency, manifest_digest FROM captures WHERE capture_id = ?1",
             [binding["capture_id"].as_str().ok_or(StateError::InvalidInput)?],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
@@ -4054,7 +4157,10 @@ fn validate_readonly_state_file(path: &Path) -> Result<
 
 fn check_native_operation(
     record: &NativeRunRecord,
-    scope: Option<(&str, &str)>
+    scope: Option<(
+        &str,
+        &str
+    )>
 ) -> Result<
     (),
     StateError
@@ -4091,7 +4197,11 @@ fn read_native_run(
     Option<NativeRunRecord>,
     StateError
 > {
-    let record: Option<(NativeRunRecord, String, Option<String>)> = connection.query_row(
+    let record: Option<(
+        NativeRunRecord,
+        String,
+        Option<String>
+    )> = connection.query_row(
         "SELECT run_id, stage_id, storage_endpoint_id, storage_identity, relative_name, repository_key_ref, capture_id, manifest_digest, manifest_entry_count, file_count, payload_bytes, source_catalog_digest, source_key_ref, effect_state, container_identity, repository_identity, owner_lock_identity, scratch_identity, native_snapshot_id, active_operation, creation_attempts, verification_attempts, verification_failures, scope_protocol, operation_token, worker_identity FROM native_runs WHERE run_id = ?1",
         [run_id],
         |row| Ok((NativeRunRecord {
@@ -4157,7 +4267,10 @@ fn get_staging_owner(
     kind: &str,
     id: &str
 ) -> Result<
-    Option<(String, String)>,
+    Option<(
+        String,
+        String
+    )>,
     StateError
 > {
     let query = match kind {
@@ -4282,7 +4395,10 @@ fn get_staging_totals(
     connection: &Connection,
     volume: Option<&str>
 ) -> Result<
-    (u64, u64),
+    (
+        u64,
+        u64
+    ),
     StateError
 > {
     let mut statement = connection.prepare(

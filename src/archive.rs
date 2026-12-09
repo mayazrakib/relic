@@ -43,7 +43,10 @@ pub struct Archive {
     pub timeout: Duration
 }
 
-fn read_output(mut input: impl Read) -> io::Result<(Vec<u8>, bool)> {
+fn read_output(mut input: impl Read) -> io::Result<(
+    Vec<u8>,
+    bool
+)> {
     let mut result = Vec::new();
     let mut buffer = [0; 8192];
     let mut is_truncated = false;

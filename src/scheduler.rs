@@ -321,7 +321,10 @@ impl CalendarProjection {
         &self,
         local: NaiveDateTime
     ) -> Result<
-        Vec<(DateTime<Utc>, u8)>,
+        Vec<(
+            DateTime<Utc>,
+            u8
+        )>,
         ScheduleError
     > {
         match self.timezone.from_local_datetime(&local) {
@@ -404,7 +407,10 @@ pub enum DropReason {
 )]
 pub struct CatchUpResult {
     pub selected: Vec<Projection>,
-    pub dropped: Vec<(Projection, DropReason)>
+    pub dropped: Vec<(
+        Projection,
+        DropReason
+    )>
 }
 
 pub fn select_catch_up(

@@ -35,7 +35,10 @@ fn parse_counter(value: &str) -> Result<
     Ok(number)
 }
 fn parse_identity(value: &str) -> Result<
-    (u64, u64),
+    (
+        u64,
+        u64
+    ),
     StateError
 > {
     let mut parts = value.split(':');
@@ -450,7 +453,11 @@ impl StateStore {
         id: &str,
         epoch: u64,
         fence: u64,
-        growth: Option<(&crate::volume_budget::GrowthBinding, u64, u64)>
+        growth: Option<(
+            &crate::volume_budget::GrowthBinding,
+            u64,
+            u64
+        )>
     ) -> Result<
         GatewayLayoutRecord,
         StateError

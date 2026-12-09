@@ -122,7 +122,10 @@ pub struct ExecutionPlan {
     pub job_id: JobId,
     pub revision: u32,
     pub destination_policies: Vec<DestinationPolicy>,
-    pub resolved_snapshots: Vec<(SourceId, String)>,
+    pub resolved_snapshots: Vec<(
+        SourceId,
+        String
+    )>,
     pub requested_budget: Demand,
     pub job: Value,
     pub evidence: PreflightEvidence

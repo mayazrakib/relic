@@ -39,7 +39,10 @@ fn endpoint(
     }
 }
 
-fn fixture() -> (Value, PreflightEvidence) {
+fn fixture() -> (
+    Value,
+    PreflightEvidence
+) {
     let policy: Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
 

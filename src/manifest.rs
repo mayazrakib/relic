@@ -246,7 +246,10 @@ fn get_path_key(entry: &ManifestEntry) -> Result<
 
 pub struct ManifestValidator {
     digest: FramedDigest,
-    prior: Option<(String, Vec<Vec<u8>>)>,
+    prior: Option<(
+        String,
+        Vec<Vec<u8>>
+    )>,
     prior_encoding: Option<String>
 }
 
@@ -342,7 +345,10 @@ impl ManifestValidator {
             return Err(ManifestError::INVALID("mixed source path encodings"));
         }
 
-        let mut prior_metadata: Option<(&str, &str)> = None;
+        let mut prior_metadata: Option<(
+            &str,
+            &str
+        )> = None;
 
         for value in &entry.metadata {
             let key = (value.namespace.as_str(), value.name.as_str());
