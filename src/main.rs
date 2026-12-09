@@ -244,7 +244,10 @@ async fn main() {
         Err((code, exit_code)) => {
             eprintln!(
                 "{}",
-                json!({"schema_version":1,"error":{"code":code}})
+                json!({
+                    "schema_version": 1,
+                    "error": {"code":code}
+                })
             );
             std::process::exit(exit_code);
         }

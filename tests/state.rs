@@ -68,7 +68,10 @@ fn persists_revisioned_jobs_and_rejects_stale_updates() {
         )
         .unwrap();
     assert!(matches!(
-        store.put_job(&json!({"job_id":"documents","revision":2}), None),
+        store.put_job(&json!({
+            "job_id": "documents",
+            "revision": 2
+        }), None),
         Err(StateError::RevisionConflict)
     ));
     store
@@ -260,7 +263,10 @@ fn job_request_key_is_durable_and_rejects_reuse() {
         1
     );
     assert!(matches!(
-        store.put_job_idempotent(&json!({"job_id":"other","revision":1}), None, "request"),
+        store.put_job_idempotent(&json!({
+            "job_id": "other",
+            "revision": 1
+        }), None, "request"),
         Err(StateError::IdempotencyConflict)
     ));
 }
