@@ -2329,7 +2329,9 @@ impl StateStore {
                     p.manifest_entry_count,
                     p.file_count,
                     p.payload_bytes
-                    FROM captures c JOIN payload_artifacts p ON p.artifact_id = c.payload_artifact_id AND p.capture_id = c.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id
+                    FROM captures c
+                    JOIN payload_artifacts p ON p.artifact_id = c.payload_artifact_id AND p.capture_id = c.capture_id
+                    JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id
                     WHERE c.capture_id = ?1 AND p.artifact_id = ?2 AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count",
                 params![
                     binding.capture_id,
@@ -2771,7 +2773,9 @@ impl StateStore {
                     p.manifest_entry_count,
                     p.file_count,
                     p.payload_bytes
-                    FROM captures c JOIN payload_artifacts p ON p.artifact_id = c.payload_artifact_id AND p.capture_id = c.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id
+                    FROM captures c
+                    JOIN payload_artifacts p ON p.artifact_id = c.payload_artifact_id AND p.capture_id = c.capture_id
+                    JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id
                     WHERE c.capture_id = ?1 AND p.artifact_id = ?2 AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count",
                 params![
                     binding.capture_id,
@@ -3524,7 +3528,10 @@ impl StateStore {
                     s.payload_bytes,
                     s.catalog_ciphertext_digest,
                     s.key_ref
-                    FROM archive_stages s JOIN captures c ON c.capture_id = s.capture_id JOIN payload_artifacts p ON p.artifact_id = s.payload_artifact_id AND p.capture_id = s.capture_id JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id
+                    FROM archive_stages s
+                    JOIN captures c ON c.capture_id = s.capture_id
+                    JOIN payload_artifacts p ON p.artifact_id = s.payload_artifact_id AND p.capture_id = s.capture_id
+                    JOIN manifest_artifacts m ON m.artifact_id = c.manifest_artifact_id AND m.capture_id = c.capture_id
                     WHERE s.stage_id = ?1 AND s.effect_state = 'sealed' AND s.catalog_ciphertext_digest IS NOT NULL AND s.catalog_ciphertext_bytes IS NOT NULL AND s.catalog_identity IS NOT NULL AND c.payload_artifact_id = p.artifact_id AND p.effect_state = 'sealed' AND m.effect_state = 'sealed' AND c.manifest_digest = s.manifest_digest AND c.manifest_digest = p.manifest_digest AND c.manifest_digest = m.manifest_digest AND c.manifest_entry_count = s.manifest_entry_count AND c.manifest_entry_count = p.manifest_entry_count AND c.manifest_entry_count = m.manifest_entry_count AND s.payload_ciphertext_digest = p.ciphertext_digest AND s.file_count = p.file_count AND s.payload_bytes = p.payload_bytes",
                 [&binding.stage_id],
                 |row| Ok((
