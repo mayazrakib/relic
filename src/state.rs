@@ -5092,16 +5092,24 @@ fn get_staging_owner(
 > {
     let query = match kind {
         "manifest" => {
-            "SELECT storage_endpoint_id, storage_identity FROM manifest_artifacts WHERE artifact_id = ?1"
+            "SELECT storage_endpoint_id, storage_identity
+            FROM manifest_artifacts
+            WHERE artifact_id = ?1"
         }
         "payload" => {
-            "SELECT storage_endpoint_id, storage_identity FROM payload_artifacts WHERE artifact_id = ?1"
+            "SELECT storage_endpoint_id, storage_identity
+            FROM payload_artifacts
+            WHERE artifact_id = ?1"
         }
         "archive_stage" => {
-            "SELECT storage_endpoint_id, storage_identity FROM archive_stages WHERE stage_id = ?1"
+            "SELECT storage_endpoint_id, storage_identity
+            FROM archive_stages
+            WHERE stage_id = ?1"
         }
         "native_run" => {
-            "SELECT storage_endpoint_id, storage_identity FROM native_runs WHERE run_id = ?1"
+            "SELECT storage_endpoint_id, storage_identity
+            FROM native_runs
+            WHERE run_id = ?1"
         }
         "gateway_scratch" => {
             "SELECT json_extract(r.binding, '$.storage_endpoint_id'), l.scratch_identity
@@ -5134,10 +5142,16 @@ fn get_staging_persisted_bytes(
     StateError
 > {
     let query = match kind {
-        "manifest" => "SELECT ciphertext_bytes FROM manifest_artifacts WHERE artifact_id = ?1",
-        "payload" => "SELECT ciphertext_bytes FROM payload_artifacts WHERE artifact_id = ?1",
+        "manifest" => "SELECT ciphertext_bytes
+            FROM manifest_artifacts
+            WHERE artifact_id = ?1",
+        "payload" => "SELECT ciphertext_bytes
+            FROM payload_artifacts
+            WHERE artifact_id = ?1",
         "archive_stage" => {
-            "SELECT catalog_ciphertext_bytes FROM archive_stages WHERE stage_id = ?1"
+            "SELECT catalog_ciphertext_bytes
+            FROM archive_stages
+            WHERE stage_id = ?1"
         }
         "native_run" | "gateway_scratch" => return Ok(0),
         _ => return Err(StateError::InvalidInput)
