@@ -1185,15 +1185,21 @@ impl StateStore {
             "SELECT authority_id, job_id, occurrence_id, capture_id, source_view_id, consistency, source_selection_digest, manifest_digest, manifest_entry_count, manifest_artifact_id, payload_artifact_id FROM captures WHERE capture_id = ?1",
             [capture_id],
             |row| {
-            Ok(CaptureRecord { binding: CaptureBinding {
-                authority_id: row.get(0)?,
-                job_id: row.get(1)?,
-                occurrence_id: row.get(2)?,
-                capture_id: row.get(3)?,
-                source_view_id: row.get(4)?,
-                consistency: row.get(5)?,
-                source_selection_digest: row.get(6)?
-            }, manifest_digest: row.get(7)?, manifest_entry_count: row.get(8)?, manifest_artifact_id: row.get(9)?, payload_artifact_id: row.get(10)? })
+            Ok(CaptureRecord {
+                binding: CaptureBinding {
+                    authority_id: row.get(0)?,
+                    job_id: row.get(1)?,
+                    occurrence_id: row.get(2)?,
+                    capture_id: row.get(3)?,
+                    source_view_id: row.get(4)?,
+                    consistency: row.get(5)?,
+                    source_selection_digest: row.get(6)?
+                },
+                manifest_digest: row.get(7)?,
+                manifest_entry_count: row.get(8)?,
+                manifest_artifact_id: row.get(9)?,
+                payload_artifact_id: row.get(10)?
+            })
         }
         ).optional().map_err(StateError::from)
     }
@@ -1389,14 +1395,21 @@ impl StateStore {
             "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count FROM manifest_artifacts WHERE artifact_id = ?1",
             [artifact_id],
             |row| {
-            Ok(ManifestArtifactRecord { binding: ManifestArtifactBinding {
-                artifact_id: row.get(0)?,
-                capture_id: row.get(1)?,
-                storage_endpoint_id: row.get(2)?,
-                storage_identity: row.get(3)?,
-                relative_name: row.get(4)?,
-                key_ref: row.get(5)?
-            }, effect_state: row.get(6)?, ciphertext_digest: row.get(7)?, ciphertext_bytes: row.get(8)?, manifest_digest: row.get(9)?, manifest_entry_count: row.get(10)? })
+            Ok(ManifestArtifactRecord {
+                binding: ManifestArtifactBinding {
+                    artifact_id: row.get(0)?,
+                    capture_id: row.get(1)?,
+                    storage_endpoint_id: row.get(2)?,
+                    storage_identity: row.get(3)?,
+                    relative_name: row.get(4)?,
+                    key_ref: row.get(5)?
+                },
+                effect_state: row.get(6)?,
+                ciphertext_digest: row.get(7)?,
+                ciphertext_bytes: row.get(8)?,
+                manifest_digest: row.get(9)?,
+                manifest_entry_count: row.get(10)?
+            })
         }
         ).optional().map_err(StateError::from)
     }
@@ -1701,14 +1714,23 @@ impl StateStore {
             "SELECT artifact_id, capture_id, storage_endpoint_id, storage_identity, relative_name, key_ref, effect_state, ciphertext_digest, ciphertext_bytes, manifest_digest, manifest_entry_count, file_count, payload_bytes FROM payload_artifacts WHERE artifact_id = ?1",
             [artifact_id],
             |row| {
-            Ok(PayloadArtifactRecord { binding: PayloadArtifactBinding {
-                artifact_id: row.get(0)?,
-                capture_id: row.get(1)?,
-                storage_endpoint_id: row.get(2)?,
-                storage_identity: row.get(3)?,
-                relative_name: row.get(4)?,
-                key_ref: row.get(5)?
-            }, effect_state: row.get(6)?, ciphertext_digest: row.get(7)?, ciphertext_bytes: row.get(8)?, manifest_digest: row.get(9)?, manifest_entry_count: row.get(10)?, file_count: row.get(11)?, payload_bytes: row.get(12)? })
+            Ok(PayloadArtifactRecord {
+                binding: PayloadArtifactBinding {
+                    artifact_id: row.get(0)?,
+                    capture_id: row.get(1)?,
+                    storage_endpoint_id: row.get(2)?,
+                    storage_identity: row.get(3)?,
+                    relative_name: row.get(4)?,
+                    key_ref: row.get(5)?
+                },
+                effect_state: row.get(6)?,
+                ciphertext_digest: row.get(7)?,
+                ciphertext_bytes: row.get(8)?,
+                manifest_digest: row.get(9)?,
+                manifest_entry_count: row.get(10)?,
+                file_count: row.get(11)?,
+                payload_bytes: row.get(12)?
+            })
         }
         ).optional().map_err(StateError::from)
     }
@@ -2047,14 +2069,23 @@ impl StateStore {
         self.connection.query_row(
             "SELECT restore_id, capture_id, payload_artifact_id, target_endpoint_id, target_identity, relative_name, effect_state, manifest_digest, payload_ciphertext_digest, manifest_entry_count, file_count, payload_bytes, staging_identity FROM restore_intents WHERE restore_id = ?1",
             [restore_id],
-            |row| Ok(RestoreRecord { binding: RestoreBinding {
-                restore_id: row.get(0)?,
-                capture_id: row.get(1)?,
-                payload_artifact_id: row.get(2)?,
-                target_endpoint_id: row.get(3)?,
-                target_identity: row.get(4)?,
-                relative_name: row.get(5)?
-            }, effect_state: row.get(6)?, manifest_digest: row.get(7)?, payload_ciphertext_digest: row.get(8)?, manifest_entry_count: row.get(9)?, file_count: row.get(10)?, payload_bytes: row.get(11)?, staging_identity: row.get(12)? })
+            |row| Ok(RestoreRecord {
+                binding: RestoreBinding {
+                    restore_id: row.get(0)?,
+                    capture_id: row.get(1)?,
+                    payload_artifact_id: row.get(2)?,
+                    target_endpoint_id: row.get(3)?,
+                    target_identity: row.get(4)?,
+                    relative_name: row.get(5)?
+                },
+                effect_state: row.get(6)?,
+                manifest_digest: row.get(7)?,
+                payload_ciphertext_digest: row.get(8)?,
+                manifest_entry_count: row.get(9)?,
+                file_count: row.get(10)?,
+                payload_bytes: row.get(11)?,
+                staging_identity: row.get(12)?
+            })
         ).optional().map_err(StateError::from)
     }
 
@@ -2390,7 +2421,15 @@ impl StateStore {
                     storage_identity: row.get(4)?,
                     key_ref: row.get(5)?
                 },
-                effect_state: row.get(6)?, manifest_digest: row.get(7)?, manifest_entry_count: row.get(8)?, payload_ciphertext_digest: row.get(9)?, file_count: row.get(10)?, payload_bytes: row.get(11)?, catalog_ciphertext_digest: row.get(12)?, catalog_ciphertext_bytes: row.get(13)?, catalog_identity: row.get(14)?
+                effect_state: row.get(6)?,
+                manifest_digest: row.get(7)?,
+                manifest_entry_count: row.get(8)?,
+                payload_ciphertext_digest: row.get(9)?,
+                file_count: row.get(10)?,
+                payload_bytes: row.get(11)?,
+                catalog_ciphertext_digest: row.get(12)?,
+                catalog_ciphertext_bytes: row.get(13)?,
+                catalog_identity: row.get(14)?
             })
         ).optional().map_err(StateError::from)
     }
@@ -4425,7 +4464,26 @@ fn read_native_run(
                     relative_name: row.get(4)?,
                     repository_key_ref: row.get(5)?
                 },
-                capture_id: row.get(6)?, manifest_digest: row.get(7)?, manifest_entry_count: row.get(8)?, file_count: row.get(9)?, payload_bytes: row.get(10)?, source_catalog_digest: row.get(11)?, source_key_ref: row.get(12)?, effect_state: row.get(13)?, container_identity: row.get(14)?, repository_identity: row.get(15)?, owner_lock_identity: row.get(16)?, scratch_identity: row.get(17)?, native_snapshot_id: row.get(18)?, active_operation: row.get(19)?, creation_attempts: row.get(20)?, verification_attempts: 0, verification_failures: row.get(22)?, scope_protocol: row.get(23)?, operation_token: row.get(24)?, worker_identity: None
+                capture_id: row.get(6)?,
+                manifest_digest: row.get(7)?,
+                manifest_entry_count: row.get(8)?,
+                file_count: row.get(9)?,
+                payload_bytes: row.get(10)?,
+                source_catalog_digest: row.get(11)?,
+                source_key_ref: row.get(12)?,
+                effect_state: row.get(13)?,
+                container_identity: row.get(14)?,
+                repository_identity: row.get(15)?,
+                owner_lock_identity: row.get(16)?,
+                scratch_identity: row.get(17)?,
+                native_snapshot_id: row.get(18)?,
+                active_operation: row.get(19)?,
+                creation_attempts: row.get(20)?,
+                verification_attempts: 0,
+                verification_failures: row.get(22)?,
+                scope_protocol: row.get(23)?,
+                operation_token: row.get(24)?,
+                worker_identity: None
             },
             row.get(21)?,
             row.get(25)?
