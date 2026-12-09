@@ -25,7 +25,13 @@ CREATE TABLE native_runs (
     system_created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     system_updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     CHECK (effect_state NOT IN ('staging', 'ready', 'running', 'unknown', 'verified') OR container_identity IS NOT NULL),
-    CHECK (effect_state NOT IN ('ready', 'running', 'unknown', 'verified') OR (repository_identity IS NOT NULL AND owner_lock_identity IS NOT NULL AND scratch_identity IS NOT NULL)),
+    CHECK (
+        effect_state NOT IN ('ready', 'running', 'unknown', 'verified') OR (
+            repository_identity IS NOT NULL
+            AND owner_lock_identity IS NOT NULL
+            AND scratch_identity IS NOT NULL
+        )
+    ),
     CHECK ((effect_state = 'running') = (active_operation IS NOT NULL)),
     CHECK (effect_state != 'verified' OR native_snapshot_id IS NOT NULL)
 ) STRICT;

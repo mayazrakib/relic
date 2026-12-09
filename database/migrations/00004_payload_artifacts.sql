@@ -14,8 +14,26 @@ CREATE TABLE payload_artifacts (
     payload_bytes TEXT,
     system_created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     system_updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    CHECK ((effect_state = 'sealed') = (ciphertext_digest IS NOT NULL AND ciphertext_bytes IS NOT NULL AND manifest_digest IS NOT NULL AND manifest_entry_count IS NOT NULL AND file_count IS NOT NULL AND payload_bytes IS NOT NULL)),
-    CHECK (effect_state = 'sealed' OR (ciphertext_digest IS NULL AND ciphertext_bytes IS NULL AND manifest_digest IS NULL AND manifest_entry_count IS NULL AND file_count IS NULL AND payload_bytes IS NULL))
+    CHECK (
+        (effect_state = 'sealed') = (
+            ciphertext_digest IS NOT NULL
+            AND ciphertext_bytes IS NOT NULL
+            AND manifest_digest IS NOT NULL
+            AND manifest_entry_count IS NOT NULL
+            AND file_count IS NOT NULL
+            AND payload_bytes IS NOT NULL
+        )
+    ),
+    CHECK (
+        effect_state = 'sealed' OR (
+            ciphertext_digest IS NULL
+            AND ciphertext_bytes IS NULL
+            AND manifest_digest IS NULL
+            AND manifest_entry_count IS NULL
+            AND file_count IS NULL
+            AND payload_bytes IS NULL
+        )
+    )
 ) STRICT;
 
 ALTER TABLE captures ADD COLUMN payload_artifact_id TEXT REFERENCES payload_artifacts(artifact_id);
