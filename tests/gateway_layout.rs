@@ -279,7 +279,20 @@ fn migration_from_nine_retains_existing_resource() {
         []
     ).unwrap();
     connection
-        .execute_batch("DROP TABLE destination_growth; DROP TABLE destination_growth_metadata; DROP TABLE physical_roots; DROP TABLE physical_registry_meta; DROP TABLE gateway_layouts; ALTER TABLE gateway_executions DROP COLUMN worker_identity; ALTER TABLE gateway_executions DROP COLUMN verify_attempts; ALTER TABLE gateway_executions DROP COLUMN verification_worker_identity; ALTER TABLE native_runs DROP COLUMN worker_identity; ALTER TABLE native_runs DROP COLUMN operation_token; ALTER TABLE native_runs DROP COLUMN scope_protocol; PRAGMA user_version = 9;")
+        .execute_batch(
+            "DROP TABLE destination_growth;
+            DROP TABLE destination_growth_metadata;
+            DROP TABLE physical_roots;
+            DROP TABLE physical_registry_meta;
+            DROP TABLE gateway_layouts;
+            ALTER TABLE gateway_executions DROP COLUMN worker_identity;
+            ALTER TABLE gateway_executions DROP COLUMN verify_attempts;
+            ALTER TABLE gateway_executions DROP COLUMN verification_worker_identity;
+            ALTER TABLE native_runs DROP COLUMN worker_identity;
+            ALTER TABLE native_runs DROP COLUMN operation_token;
+            ALTER TABLE native_runs DROP COLUMN scope_protocol;
+            PRAGMA user_version = 9;"
+        )
         .unwrap();
     drop(connection);
     let store = StateStore::open(&path).unwrap();
