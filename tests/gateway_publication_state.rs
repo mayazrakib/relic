@@ -36,7 +36,9 @@ fn create_execution(path: &Path) -> StateStore {
     store.prepare_gateway_resource(&get_resource()).unwrap();
     drop(store);
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
-    db.execute_batch("UPDATE gateway_resources SET effect_state='ready',repository_id='repository' WHERE resource_id='resource'; INSERT INTO publication_intents(commit_key,payload_hash,binding,effect_state) VALUES('{}','payload','{}','unknown'); INSERT INTO gateway_admissions(admission_id,resource_id,commit_key,binding,receiver_epoch,fence_generation,request_type,admission_decision) VALUES('admission','resource','{}','{}','1','1','publication','accepted'); INSERT INTO gateway_executions(admission_id,ordinal,resource_id,receiver_epoch,fence_generation,effect_state) VALUES('admission',1,'resource','1','1','unknown');").unwrap();
+    db.execute_batch("UPDATE gateway_resources
+        SET effect_state='ready',repository_id='repository'
+        WHERE resource_id='resource'; INSERT INTO publication_intents(commit_key,payload_hash,binding,effect_state) VALUES('{}','payload','{}','unknown'); INSERT INTO gateway_admissions(admission_id,resource_id,commit_key,binding,receiver_epoch,fence_generation,request_type,admission_decision) VALUES('admission','resource','{}','{}','1','1','publication','accepted'); INSERT INTO gateway_executions(admission_id,ordinal,resource_id,receiver_epoch,fence_generation,effect_state) VALUES('admission',1,'resource','1','1','unknown');").unwrap();
     drop(db);
     StateStore::open(path).unwrap()
 }

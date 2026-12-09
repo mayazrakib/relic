@@ -1588,7 +1588,10 @@ impl StateStore {
                 ]
             )?;
             transaction.execute(
-                "UPDATE manifest_artifacts SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, manifest_digest = ?3, manifest_entry_count = ?4, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?5 AND effect_state = 'prepared'",
+                "UPDATE manifest_artifacts
+                    SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, manifest_digest = ?3, manifest_entry_count = ?4, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                    WHERE artifact_id = ?5
+                    AND effect_state = 'prepared'",
                 params![
                     ciphertext_digest,
                     ciphertext_bytes,
@@ -1934,7 +1937,10 @@ impl StateStore {
                 ]
             )?;
             transaction.execute(
-                "UPDATE payload_artifacts SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, manifest_digest = ?3, manifest_entry_count = ?4, file_count = ?5, payload_bytes = ?6, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE artifact_id = ?7 AND effect_state = 'prepared'",
+                "UPDATE payload_artifacts
+                    SET effect_state = 'sealed', ciphertext_digest = ?1, ciphertext_bytes = ?2, manifest_digest = ?3, manifest_entry_count = ?4, file_count = ?5, payload_bytes = ?6, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                    WHERE artifact_id = ?7
+                    AND effect_state = 'prepared'",
                 params![
                     seal.ciphertext_digest,
                     cipher_bytes,
@@ -4166,7 +4172,11 @@ impl StateStore {
         }
 
         let changed = self.connection.execute(
-            "UPDATE publication_intents SET effect_state = ?1, native_result_id = ?2, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE commit_key = ?3 AND effect_state = ?4 AND NOT EXISTS (SELECT 1 FROM gateway_admissions WHERE commit_key = ?3)",
+            "UPDATE publication_intents
+                SET effect_state = ?1, native_result_id = ?2, system_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                WHERE commit_key = ?3
+                AND effect_state = ?4
+                AND NOT EXISTS (SELECT 1 FROM gateway_admissions WHERE commit_key = ?3)",
             params![
                 next,
                 native_result_id,
