@@ -164,7 +164,10 @@ fn disk_exhaustion_poisoning_prevents_finalization() {
     }]))
     .unwrap();
     match spool.add_entry(&item) {
-        Err(SpoolError::DATABASE(rusqlite::Error::SqliteFailure(error, _))) => {
+        Err(SpoolError::DATABASE(rusqlite::Error::SqliteFailure(
+            error,
+            _
+        ))) => {
             assert_eq!(
                 error.code,
                 rusqlite::ErrorCode::DiskFull

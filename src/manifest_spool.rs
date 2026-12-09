@@ -292,7 +292,10 @@ impl ManifestSpool {
 
         match result {
             Ok(_) => self.count += 1,
-            Err(rusqlite::Error::SqliteFailure(ref error, _))
+            Err(rusqlite::Error::SqliteFailure(
+                ref error,
+                _
+            ))
                 if error.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_PRIMARYKEY =>
             {
                 return Err(SpoolError::DUPLICATE);

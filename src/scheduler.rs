@@ -332,7 +332,10 @@ impl CalendarProjection {
     > {
         match self.timezone.from_local_datetime(&local) {
             LocalResult::Single(value) => Ok(vec![(value.with_timezone(&Utc), 0)]),
-            LocalResult::Ambiguous(first, second) => {
+            LocalResult::Ambiguous(
+                first,
+                second
+            ) => {
                 let first = first.with_timezone(&Utc);
                 let second = second.with_timezone(&Utc);
 
@@ -368,7 +371,10 @@ impl CalendarProjection {
                         LocalResult::Single(value) => {
                             return Ok(vec![(value.with_timezone(&Utc), 0)]);
                         }
-                        LocalResult::Ambiguous(first, second) => {
+                        LocalResult::Ambiguous(
+                            first,
+                            second
+                        ) => {
                             return Ok(vec![(first.min(second).with_timezone(&Utc), 0)]);
                         }
                         LocalResult::None => {}
