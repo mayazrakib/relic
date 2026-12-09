@@ -12,6 +12,7 @@ UNIT_NAME = "relic-validation"
 
 def verify_envelope() -> None:
     memberships = Path("/proc/self/cgroup").read_text().splitlines()
+
     membership = next(
         (line[3:] for line in memberships if line.startswith("0::")),
         None
@@ -86,6 +87,7 @@ def run_check(arguments: list[str]) -> int:
         raise RuntimeError("systemd-run is required; unbounded execution is disabled.")
 
     root = Path(__file__).resolve().parent.parent
+
     command = [
         systemd_run,
         "--user",
@@ -128,4 +130,5 @@ if __name__ == "__main__":
             f"Relic memory guard: {error}",
             file=sys.stderr
         )
+
         sys.exit(2)
