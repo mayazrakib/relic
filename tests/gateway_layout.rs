@@ -59,6 +59,7 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
             .start_gateway_initialization("resource", 1, 2)
             .is_err()
     );
+
     let started = store
         .start_gateway_initialization(
             "resource",
@@ -66,6 +67,7 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
             1
         )
         .unwrap();
+
     assert_eq!(
         started.initialization_attempts,
         1
@@ -74,6 +76,7 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
         started.initialization_epoch,
         Some(1)
     );
+
     let unknown = store
         .mark_gateway_initialization_unknown(
             "resource",
@@ -81,6 +84,7 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
             1
         )
         .unwrap();
+
     assert_eq!(
         store
             .mark_gateway_initialization_unknown("resource", 1, 1)
@@ -108,6 +112,7 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
             .complete_gateway_initialization("resource", 1, 1, "ABC")
             .is_err()
     );
+
     let result = store
         .complete_gateway_initialization(
             "resource",
@@ -116,6 +121,7 @@ fn binds_layout_once_and_initialization_unknown_never_restarts() {
             &"a".repeat(64)
         )
         .unwrap();
+
     assert_eq!(
         result.effect_state,
         "initialized"
@@ -160,8 +166,10 @@ fn never_adopts_legacy_ready_resource() {
         ))
         .unwrap();
     drop(store);
+
     let connection =
         rusqlite::Connection::open(directory.path().join("state/state.sqlite3")).unwrap();
+
     connection.execute(
         "UPDATE gateway_resources SET effect_state='ready', repository_id='legacy_repo' WHERE resource_id='legacy'",
         []
@@ -177,10 +185,12 @@ fn migration_from_nine_retains_existing_resource() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
+
     let binding = get_binding(
         "resource",
         30
     );
+
     store.prepare_gateway_resource(&binding).unwrap();
     drop(store);
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
@@ -305,6 +315,7 @@ fn initializer_scope_binding_is_immutable_and_survives_reopen() {
             .bind_gateway_initialization_worker("resource", 1, 2, &identity)
             .is_err()
     );
+
     let record = store
         .bind_gateway_initialization_worker(
             "resource",
@@ -313,6 +324,7 @@ fn initializer_scope_binding_is_immutable_and_survives_reopen() {
             &identity
         )
         .unwrap();
+
     assert_eq!(
         record.launch_protocol,
         1
@@ -395,6 +407,7 @@ fn revoking_unbound_initialization_prevents_late_before_fork_binding() {
             1
         )
         .unwrap();
+
     assert_eq!(
         revoked.effect_state,
         "unknown"
@@ -457,6 +470,7 @@ fn completion_preserves_blocked_resource_until_new_fence() {
         )
         .unwrap();
     let repository_id = "a".repeat(64);
+
     let layout = store
         .complete_gateway_initialization(
             "resource",
@@ -465,6 +479,7 @@ fn completion_preserves_blocked_resource_until_new_fence() {
             &repository_id
         )
         .unwrap();
+
     assert_eq!(
         layout.effect_state,
         "initialized"
@@ -479,6 +494,7 @@ fn completion_preserves_blocked_resource_until_new_fence() {
         Some(repository_id.as_str())
     );
     assert!(store.install_gateway_fence("resource", 1, 1, 1, 1).is_err());
+
     let ready = store.install_gateway_fence(
         "resource",
         1,
@@ -486,6 +502,7 @@ fn completion_preserves_blocked_resource_until_new_fence() {
         2,
         2
     ).unwrap();
+
     assert_eq!(
         ready.effect_state,
         "ready"

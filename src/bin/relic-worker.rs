@@ -16,6 +16,7 @@ fn main() {
 
     if let Err(error) = result {
         use relic::archive_worker::WorkerProtocolError;
+
         let code = match error {
             WorkerProtocolError::INVALID => 2,
             WorkerProtocolError::ENVELOPE => 3,
@@ -25,6 +26,7 @@ fn main() {
             WorkerProtocolError::ENGINE => 7,
             WorkerProtocolError::VERIFICATION => 8
         };
+
         eprintln!("Archive worker failed.");
         std::process::exit(code);
     }

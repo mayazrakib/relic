@@ -52,6 +52,7 @@ fn parse_identity(value: &str) -> Result<
 
         Ok(n)
     };
+
     let device = parse(parts.next())?;
     let inode = parse(parts.next())?;
 
@@ -78,6 +79,7 @@ fn read_layout(
         u32,
         Option<String>
     );
+
     let row: Option<Row> = connection.query_row(
         "SELECT owner_identity,scratch_identity,effect_state,initialization_attempts,initialization_epoch,initialization_fence,launch_protocol,containment FROM gateway_layouts WHERE resource_id=?1",
         [id],
@@ -92,6 +94,7 @@ fn read_layout(
             row.get(7)?
         ))
     ).optional()?;
+
     row.map(
         |(
             owner_identity,
@@ -152,6 +155,7 @@ fn read_resource(
             row.get(4)?
         ))
     ).optional()?;
+
     let (binding, epoch, fence, state, repository_id) = row.ok_or(StateError::EffectConflict)?;
     Ok(Resource {
         binding: serde_json::from_str(&binding)?,
@@ -206,6 +210,7 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let resource = read_resource(
             &tx,
             id
@@ -228,10 +233,12 @@ impl StateStore {
             "INSERT INTO gateway_layouts(resource_id,effect_state) VALUES(?1,'prepared')",
             [id]
         )?;
+
         let result = read_layout(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -273,17 +280,21 @@ impl StateStore {
         StateError
     > {
         let physical = parse_identity(identity)?;
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let resource = read_resource(
             &tx,
             id
         )?;
+
         let record = read_layout(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         let root = parse_identity(&resource.binding.storage_identity)?;
 
         if physical.0 != root.0 || physical == root {
@@ -315,6 +326,7 @@ impl StateStore {
                 .owner_identity
                 .as_deref()
                 .ok_or(StateError::EffectConflict)?;
+
             if parse_identity(owner)? == physical {
                 return Err(StateError::InvalidInput);
             }
@@ -340,6 +352,7 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -353,10 +366,12 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let resource = read_resource(
             &tx,
             id
         )?;
+
         let record = read_layout(
             &tx,
             id
@@ -379,10 +394,12 @@ impl StateStore {
             "UPDATE gateway_layouts SET effect_state='ready' WHERE resource_id=?1",
             [id]
         )?;
+
         let result = read_layout(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -447,15 +464,18 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let resource = read_resource(
             &tx,
             id
         )?;
+
         check_authority(
             &resource,
             epoch,
             fence
         )?;
+
         let record = read_layout(
             &tx,
             id
@@ -491,6 +511,7 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -514,15 +535,18 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let resource = read_resource(
             &tx,
             id
         )?;
+
         check_authority(
             &resource,
             epoch,
             fence
         )?;
+
         let record = read_layout(
             &tx,
             id
@@ -554,6 +578,7 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -571,15 +596,18 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let resource = read_resource(
             &tx,
             id
         )?;
+
         check_authority(
             &resource,
             epoch,
             fence
         )?;
+
         let record = read_layout(
             &tx,
             id
@@ -601,10 +629,12 @@ impl StateStore {
             "UPDATE gateway_layouts SET effect_state='unknown' WHERE resource_id=?1",
             [id]
         )?;
+
         let result = read_layout(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -621,15 +651,18 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let resource = read_resource(
             &tx,
             id
         )?;
+
         check_authority(
             &resource,
             epoch,
             fence
         )?;
+
         let record = read_layout(
             &tx,
             id
@@ -659,10 +692,12 @@ impl StateStore {
             "UPDATE gateway_layouts SET effect_state='unknown' WHERE resource_id=?1",
             [id]
         )?;
+
         let result = read_layout(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -738,15 +773,18 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let resource = read_resource(
             &tx,
             id
         )?;
+
         check_authority(
             &resource,
             epoch,
             fence
         )?;
+
         let record = read_layout(
             &tx,
             id
@@ -820,6 +858,7 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }

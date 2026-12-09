@@ -37,6 +37,7 @@ fn create_capture(store: &mut StateStore) {
 
 fn create_sealed_capture(store: &mut StateStore) {
     create_capture(store);
+
     let manifest = ManifestArtifactBinding {
         artifact_id: "manifest".into(),
         capture_id: "capture".into(),
@@ -45,6 +46,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         relative_name: "artifact_manifest.sealed".into(),
         key_ref: "key".into()
     };
+
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
         .seal_manifest_artifact(
@@ -63,6 +65,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         relative_name: "payload_payload.sealed".into(),
         key_ref: "key".into()
     };
+
     store.prepare_payload_artifact(&payload).unwrap();
     store
         .seal_payload_artifact(
@@ -264,6 +267,7 @@ fn permits_one_creation_and_preserves_snapshot_through_unknown_verification() {
             .seal_native_run("run_1", &"a".repeat(64), &get_digest('c'), 5, 2, 41)
             .is_err()
     );
+
     let sealed = store
         .seal_native_run(
             "run_1",
@@ -274,6 +278,7 @@ fn permits_one_creation_and_preserves_snapshot_through_unknown_verification() {
             42
         )
         .unwrap();
+
     assert_eq!(
         sealed.effect_state,
         "verified"
@@ -344,6 +349,7 @@ fn caps_failed_reverification_and_does_not_repeat_creation() {
             "run_1",
             "verify"
         ).unwrap();
+
         assert_eq!(
             running.verification_attempts,
             attempt
@@ -432,10 +438,12 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
         &mut store,
         "run_1"
     );
+
     let first = store.start_native_run(
         "run_1",
         "create"
     ).unwrap();
+
     assert_eq!(
         first.scope_protocol,
         1
@@ -445,6 +453,7 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
         Some("create:1")
     );
     let identity = get_worker_identity(12);
+
     let bound = store
         .bind_native_run_worker(
             "run_1",
@@ -453,6 +462,7 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
             &identity
         )
         .unwrap();
+
     assert_eq!(
         bound.worker_identity.as_ref(),
         Some(&identity)
@@ -495,6 +505,7 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
         "run_1",
         "verify"
     ).unwrap();
+
     assert_eq!(
         verify.operation_token.as_deref(),
         Some("verify:1")
@@ -529,6 +540,7 @@ fn native_operation_scope_revokes_old_callbacks_and_survives_reopen() {
         "run_1",
         "verify"
     ).unwrap();
+
     assert_eq!(
         verify.operation_token.as_deref(),
         Some("verify:2")
@@ -628,6 +640,7 @@ fn unknown_transition_revokes_an_unbound_prefork_callback() {
         "run_1",
         "create"
     ).unwrap();
+
     let unknown = store
         .mark_native_unknown_for_operation(
             "run_1",
@@ -635,6 +648,7 @@ fn unknown_transition_revokes_an_unbound_prefork_callback() {
             "create:1"
         )
         .unwrap();
+
     assert!(unknown.worker_identity.is_none());
     assert!(
         store

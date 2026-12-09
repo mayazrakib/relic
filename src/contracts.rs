@@ -44,12 +44,14 @@ fn create_validators() -> Result<
         let schema: Value = serde_json::from_str(text).map_err(|error| ContractError {
             message: format!("Invalid embedded schema: {error}")
         })?;
+
         let id = schema["$id"]
             .as_str()
             .ok_or_else(|| ContractError {
                 message: "Embedded schema has no ID".to_owned()
             })?
             .to_owned();
+
         registry = registry.add(
             id,
             schema
@@ -61,6 +63,7 @@ fn create_validators() -> Result<
     let registry = registry.prepare().map_err(|error| ContractError {
         message: format!("Could not prepare embedded schemas: {error}")
     })?;
+
     let compile = |reference: &str| {
         jsonschema::options()
             .with_draft(Draft::Draft202012)
@@ -158,6 +161,7 @@ pub fn validate_record(document: &Value) -> Result<
         let value = document.get(field).ok_or_else(|| ContractError {
             message: format!("Missing publication binding field: {field}")
         })?;
+
         binding.insert(
             field.to_owned(),
             value.clone()
@@ -167,9 +171,11 @@ pub fn validate_record(document: &Value) -> Result<
     let bytes = serde_jcs::to_vec(&Value::Object(binding)).map_err(|error| ContractError {
         message: format!("Could not canonicalize publication binding: {error}")
     })?;
+
     let mut hasher = Sha256::new();
     hasher.update(b"relic/publication/payload/v1\0");
     hasher.update(bytes);
+
     let digest = format!(
         "sha256:{}",
         hasher
@@ -187,6 +193,7 @@ pub fn validate_record(document: &Value) -> Result<
 
     if let Some(offset) = document.get("offset_bytes") {
         let offset = offset.as_str().unwrap_or("");
+
         let is_valid = !offset.is_empty()
             && (offset == "0" || !offset.starts_with('0'))
             && offset.bytes().all(|byte| byte.is_ascii_digit())

@@ -55,11 +55,13 @@ fn add_rule(
     access: u64
 ) -> io::Result<()> {
     let metadata = file.metadata()?;
+
     let allowed_access = if metadata.is_dir() {
         access
     } else {
         access & ((1 << 0) | (1 << 1) | (1 << 2) | (1 << 14))
     };
+
     let attribute = PathAttribute {
         allowed_access,
         parent_fd: file.as_raw_fd()
@@ -107,6 +109,7 @@ fn create_filter() -> Vec<libc::sock_filter> {
     }
     let load = libc::BPF_LD | libc::BPF_W | libc::BPF_ABS;
     let ret = libc::BPF_RET | libc::BPF_K;
+
     let mut filter = vec![
         statement(load, 4),
         jump(AUDIT_ARCH_X86_64, 1, 0),
@@ -207,6 +210,7 @@ fn create_filter() -> Vec<libc::sock_filter> {
         load,
         16
     ));
+
     let namespace_flags = libc::CLONE_NEWNS
         | libc::CLONE_NEWCGROUP
         | libc::CLONE_NEWUTS
@@ -215,6 +219,7 @@ fn create_filter() -> Vec<libc::sock_filter> {
         | libc::CLONE_NEWPID
         | libc::CLONE_NEWNET
         | 0x80;
+
     filter.push(libc::sock_filter {
         code: (libc::BPF_JMP | libc::BPF_JSET | libc::BPF_K) as u16,
         jt: 0,
@@ -260,6 +265,7 @@ impl WorkerSandbox {
         } else {
             0
         };
+
         let attribute = RulesetAttribute { handled_access_fs };
         // SAFETY: the attribute has the exact size supplied and remains live for the syscall.
         let fd = unsafe {
@@ -322,10 +328,12 @@ impl WorkerSandbox {
             let metadata = file.metadata()?;
             // SAFETY: geteuid reads only the current process identity.
             let is_directory = metadata.is_dir() && metadata.mode() & 0o7777 == 0o700;
+
             let is_read_file = access == READ_ACCESS
                 && metadata.is_file()
                 && metadata.mode() & 0o7777 == 0o600
                 && metadata.nlink() == 1;
+
             if (!is_directory && !is_read_file) || metadata.uid() != unsafe { libc::geteuid() } {
                 return Err(get_error());
             }

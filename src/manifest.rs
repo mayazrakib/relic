@@ -181,6 +181,7 @@ fn get_path_key(entry: &ManifestEntry) -> Result<
 
     for component in &entry.path {
         let bytes = decode(component)?;
+
         let is_safe = match entry.path_encoding.as_str() {
             "unix_bytes" => {
                 !bytes.is_empty()
@@ -199,6 +200,7 @@ fn get_path_key(entry: &ManifestEntry) -> Result<
                         .iter()
                         .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
                         .collect();
+
                     !units.iter().any(|unit| matches!(
                         *unit,
                         0 | 47 | 92
@@ -243,6 +245,7 @@ impl ManifestValidator {
         }
 
         let count = parse_count(&header.entry_count)?;
+
         let digest = FramedDigest::new(
             "relic/logical-manifest/v1",
             header,
@@ -285,6 +288,7 @@ impl ManifestValidator {
                     value.value_base64url.as_str()
                 ]
             }));
+
         let mut input_bytes = 0_usize;
 
         for field in fields {
@@ -415,6 +419,7 @@ pub fn verify_file_content<R: Read>(
             .as_deref()
             .ok_or(ManifestError::INVALID("missing size"))?
     )?;
+
     let mut count = 0_u64;
     let mut hasher = Sha256::new();
     let mut buffer = [0_u8; 65_536];

@@ -149,10 +149,12 @@ impl ManifestSpool {
 
         let max_pages = i64::try_from(max_pages).map_err(|_| SpoolError::INVALID_LIMITS)?;
         let name = path.file_name().ok_or(SpoolError::INSECURE_DIRECTORY)?;
+
         let parent = path
             .parent()
             .filter(|parent| !parent.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
+
         let parent = std::fs::canonicalize(parent)?;
         let metadata = std::fs::metadata(&parent)?;
 
@@ -185,10 +187,12 @@ impl ManifestSpool {
         let file = options.open(&path)?;
         drop(file);
         let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW;
+
         let connection = Connection::open_with_flags(
             &path,
             flags
         )?;
+
         connection.pragma_update(
             None,
             "page_size",
@@ -209,12 +213,14 @@ impl ManifestSpool {
             "cache_size",
             -256
         )?;
+
         let actual_page_bytes: i64 =
             connection.pragma_query_value(
                 None,
                 "page_size",
                 |row| row.get(0)
             )?;
+
         let actual_max_pages: i64 =
             connection
                 .pragma_update_and_check(
@@ -260,6 +266,7 @@ impl ManifestSpool {
             capture_id: "spool_validation".into(),
             entry_count: "1".into()
         };
+
         let mut validator = ManifestValidator::new(&header)?;
         validator.add_entry(entry)?;
         validator.finish()?;
@@ -270,6 +277,7 @@ impl ManifestSpool {
         }
 
         let key = encode_sort_key(entry)?;
+
         let result = self.connection.execute(
             "INSERT INTO entries (sort_key, frame) VALUES (?1, ?2)",
             params![
@@ -317,11 +325,13 @@ impl ManifestSpool {
         SpoolError
     > {
         guard.check()?;
+
         let header = ManifestHeader {
             schema_version: 1,
             capture_id: capture_id.to_owned(),
             entry_count: self.count.to_string()
         };
+
         let mut validator = ManifestValidator::new(&header)?;
         self.visit_sorted_with_guard(
             guard,
@@ -378,13 +388,16 @@ impl ManifestSpool {
         let mut statement = self
             .connection
             .prepare("SELECT frame FROM entries ORDER BY sort_key")?;
+
         let mut rows = statement.query([])?;
 
         loop {
             guard.check()?;
+
             let Some(row) = rows.next()? else {
                 break;
             };
+
             guard.check()?;
             let frame: Vec<u8> = row.get(0)?;
             let entry: ManifestEntry = serde_json::from_slice(&frame)?;
@@ -413,6 +426,7 @@ fn encode_sort_key(entry: &ManifestEntry) -> Result<
         let bytes = URL_SAFE_NO_PAD
             .decode(component)
             .map_err(|_| SpoolError::MANIFEST(ManifestError::INVALID("invalid path encoding")))?;
+
         for byte in bytes {
             key.push(1);
             key.push(byte);

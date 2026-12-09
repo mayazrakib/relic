@@ -202,6 +202,7 @@ mod unix {
             let name = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) }
                 .to_bytes()
                 .to_vec();
+
             Ok(Some(name))
         }
     }
@@ -420,10 +421,12 @@ mod unix {
             ScanError
         > {
             let size = u64::try_from(before.st_size).map_err(|_| ScanError::CHANGED)?;
+
             let total = self
                 .total_bytes
                 .checked_add(size)
                 .ok_or(ScanError::LIMIT_EXCEEDED)?;
+
             if size > self.limits.max_file_bytes || total > self.limits.max_total_bytes {
                 return Err(ScanError::LIMIT_EXCEEDED);
             }
@@ -464,11 +467,13 @@ mod unix {
             }
 
             self.total_bytes = total;
+
             let hex: String = hasher
                 .finalize()
                 .iter()
                 .map(|byte| format!("{byte:02x}"))
                 .collect();
+
             self.add_entry(
                 "file",
                 Some(size),
@@ -506,6 +511,7 @@ mod unix {
 
                 let name_c =
                     CString::new(name.clone()).map_err(|_| ScanError::UNSUPPORTED_ENTRY)?;
+
                 let initial = get_entry_stat(
                     directory.fd(),
                     &name_c
@@ -526,6 +532,7 @@ mod unix {
                     &name_c,
                     kind == libc::S_IFDIR
                 )?;
+
                 let opened = get_stat(child.as_raw_fd())?;
 
                 if !matches_stat(
@@ -595,11 +602,13 @@ mod unix {
 
         guard.check()?;
         endpoint.revalidate().map_err(|_| ScanError::ENDPOINT)?;
+
         let file = open_at(
             endpoint.directory().as_raw_fd(),
             c".",
             true
         )?;
+
         let before = get_stat(file.as_raw_fd())?;
         let pinned = get_stat(endpoint.directory().as_raw_fd())?;
 
@@ -620,6 +629,7 @@ mod unix {
             root_device: before.st_dev,
             path: Vec::new()
         };
+
         scanner.scan_directory(
             file,
             &before,
@@ -659,6 +669,7 @@ mod unix {
         }
 
         guard.check()?;
+
         let path =
             CString::new(root.as_os_str().as_bytes()).map_err(|_| ScanError::UNSUPPORTED_ENTRY)?;
         // SAFETY: path is NUL-terminated; flags reject a symlink as the source root.
@@ -679,6 +690,7 @@ mod unix {
         // SAFETY: open returned a new owned descriptor.
         let file = unsafe { File::from_raw_fd(fd) };
         let before = get_stat(file.as_raw_fd())?;
+
         let mut scanner = Scanner {
             source_id,
             spool: &mut spool,
@@ -689,6 +701,7 @@ mod unix {
             root_device: before.st_dev,
             path: Vec::new()
         };
+
         scanner.scan_directory(
             file,
             &before,
@@ -727,11 +740,13 @@ mod unix {
                 b"verified content"
             ).unwrap();
             let directory = File::open(temporary.path()).unwrap();
+
             let pinned = open_at(
                 directory.as_raw_fd(),
                 c"content",
                 false
             ).unwrap();
+
             fs::rename(
                 &original,
                 temporary.path().join("moved")

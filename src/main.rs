@@ -104,6 +104,7 @@ async fn execute(arguments: Arguments) -> Result<
         .state_dir
         .or_else(default_state_directory)
         .ok_or(("STATE_DIRECTORY_REQUIRED", 2))?;
+
     let request = match arguments.command {
         Operation::Status => make_request(
             "get_status",
@@ -125,6 +126,7 @@ async fn execute(arguments: Arguments) -> Result<
 
             let store =
                 relic::state::StateStore::open(&directory).map_err(|_| ("STATE_UNAVAILABLE", 4))?;
+
             let integrity = store
                 .check_integrity()
                 .map_err(|_| ("STATE_UNAVAILABLE", 4))?;
@@ -185,6 +187,7 @@ async fn execute(arguments: Arguments) -> Result<
             }
         }
     };
+
     relic::service::request(
         &directory,
         request

@@ -74,6 +74,7 @@ fn verification_attempts_and_worker_scope_are_durable_and_bounded() {
             .start_gateway_verification("admission", 1, 1, 2)
             .is_err()
     );
+
     let first = store
         .start_gateway_verification(
             "admission",
@@ -82,11 +83,13 @@ fn verification_attempts_and_worker_scope_are_durable_and_bounded() {
             1
         )
         .unwrap();
+
     assert_eq!(
         first.verify_attempts,
         1
     );
     let identity = get_identity(3);
+
     let bound = store
         .bind_gateway_verification_worker(
             "admission",
@@ -97,6 +100,7 @@ fn verification_attempts_and_worker_scope_are_durable_and_bounded() {
             &identity
         )
         .unwrap();
+
     assert_eq!(
         bound.verification_worker_identity.as_ref(),
         Some(&identity)
@@ -133,6 +137,7 @@ fn verification_attempts_and_worker_scope_are_durable_and_bounded() {
             1
         )
         .unwrap();
+
     assert_eq!(
         second.verify_attempts,
         2
@@ -253,6 +258,7 @@ fn schema_ten_bound_scratch_closes_inventory_until_trusted_inventory() {
         volume_identity: "unix:1".into(),
         max_bytes: 99
     };
+
     store
         .reserve_staging_quota(
             &legacy,

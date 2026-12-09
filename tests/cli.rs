@@ -18,23 +18,28 @@ impl Drop for Daemon {
 fn command_line_validates_and_applies_disabled_jobs_through_real_daemon() {
     let directory = tempfile::tempdir().unwrap();
     let state = directory.path().join("state");
+
     let policy: Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
+
     let definition = directory.path().join("job.json");
     std::fs::write(
         &definition,
         serde_json::to_vec(&policy["job"]).unwrap()
     ).unwrap();
+
     let validated = Command::new(env!("CARGO_BIN_EXE_relic"))
         .args(["job", "validate"])
         .arg(&definition)
         .output()
         .unwrap();
+
     assert!(validated.status.success());
     assert_eq!(
         serde_json::from_slice::<Value>(&validated.stdout).unwrap()["execution_preflight_complete"],
         false
     );
+
     let daemon = Command::new(env!("CARGO_BIN_EXE_relicd"))
         .arg("--state-dir")
         .arg(&state)
@@ -43,6 +48,7 @@ fn command_line_validates_and_applies_disabled_jobs_through_real_daemon() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
+
     let mut daemon = Daemon(daemon);
 
     for _ in 0..100 {
@@ -67,17 +73,20 @@ fn command_line_validates_and_applies_disabled_jobs_through_real_daemon() {
     }
 
     assert!(state.join("relic.sock").exists());
+
     let status = Command::new(env!("CARGO_BIN_EXE_relic"))
         .arg("--state-dir")
         .arg(&state)
         .arg("status")
         .output()
         .unwrap();
+
     assert!(status.status.success());
     assert_eq!(
         serde_json::from_slice::<Value>(&status.stdout).unwrap()["result"]["ready"],
         false
     );
+
     let applied = Command::new(env!("CARGO_BIN_EXE_relic"))
         .arg("--state-dir")
         .arg(&state)
@@ -86,17 +95,20 @@ fn command_line_validates_and_applies_disabled_jobs_through_real_daemon() {
         .args(["--idempotency-key", "cli_test_1"])
         .output()
         .unwrap();
+
     assert!(
         applied.status.success(),
         "{}",
         String::from_utf8_lossy(&applied.stderr)
     );
+
     let listed = Command::new(env!("CARGO_BIN_EXE_relic"))
         .arg("--state-dir")
         .arg(&state)
         .args(["job", "list"])
         .output()
         .unwrap();
+
     assert!(listed.status.success());
     assert_eq!(
         serde_json::from_slice::<Value>(&listed.stdout).unwrap()["result"]["items"][0]["id"],

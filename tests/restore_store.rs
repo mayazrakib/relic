@@ -91,12 +91,14 @@ fn run_with_verifier<T>(
         get_sort_limits(),
         guard
     ).unwrap();
+
     let mut verification = PayloadVerification {
         key_ref: "key_1",
         key,
         limits: get_payload_limits(),
         sorter: &mut sorter
     };
+
     operation(&mut verification)
 }
 
@@ -144,14 +146,17 @@ impl Fixture {
             b""
         ).unwrap();
         let guard = StageGuard::default();
+
         let pool = ResourcePool::new(
             ResourceClass::BALANCED,
             8
         );
+
         let job = pool.admit_job(
             "job_1",
             &guard
         ).unwrap();
+
         let permit = job
             .reserve_stage(
                 Some("restore"),
@@ -166,16 +171,20 @@ impl Fixture {
                 &guard
             )
             .unwrap();
+
         let key = Zeroizing::new([7; 32]);
         let mut state = StateStore::open(&root.join("state")).unwrap();
+
         let artifacts = ArtifactStore::new(
             resolve_endpoint(&storage),
             "storage"
         ).unwrap();
+
         let restore = RestoreStore::new(
             resolve_endpoint(&target),
             "target"
         ).unwrap();
+
         let binding = CaptureBinding {
             authority_id: "local_1".into(),
             job_id: "job_1".into(),
@@ -188,7 +197,9 @@ impl Fixture {
                 "a".repeat(64)
             )
         };
+
         state.bind_capture(&binding).unwrap();
+
         let manifest = ManifestArtifactBinding {
             artifact_id: "manifest_1".into(),
             capture_id: binding.capture_id.clone(),
@@ -197,6 +208,7 @@ impl Fixture {
             relative_name: "artifact_manifest_1.sealed".into(),
             key_ref: "key_1".into()
         };
+
         let payload = PayloadArtifactBinding {
             artifact_id: "payload_1".into(),
             capture_id: binding.capture_id.clone(),
@@ -205,6 +217,7 @@ impl Fixture {
             relative_name: "payload_payload_1.sealed".into(),
             key_ref: "key_1".into()
         };
+
         let mut manifest_stage = artifacts
             .begin(
                 &mut state,
@@ -213,6 +226,7 @@ impl Fixture {
                 &guard
             )
             .unwrap();
+
         let payload_stage = artifacts
             .begin_payload(
                 &mut state,
@@ -221,12 +235,14 @@ impl Fixture {
                 &guard
             )
             .unwrap();
+
         let sorter = EncryptedManifestSort::create(
             &runs,
             &key,
             get_sort_limits(),
             &guard
         ).unwrap();
+
         let sink = PayloadCapture::new(
             sorter,
             payload_stage,
@@ -236,7 +252,9 @@ impl Fixture {
             &guard
         )
         .unwrap();
+
         let source_endpoint = resolve_endpoint(&source);
+
         let (sink, count) = scan_source_pinned(
             &source_endpoint,
             "source_1",
@@ -251,12 +269,14 @@ impl Fixture {
             &guard
         )
         .unwrap();
+
         assert_eq!(
             count,
             4
         );
         let captured = sink.finish().unwrap();
         let mut sorter = captured.metadata;
+
         let sealed = seal_sorted_manifest(
             &mut sorter,
             count,
@@ -267,6 +287,7 @@ impl Fixture {
             &guard
         )
         .unwrap();
+
         artifacts
             .commit(
                 manifest_stage,
@@ -341,6 +362,7 @@ fn restores_real_payload_and_recovers_verified_and_renamed_staging() {
     for scenario in ["publish", "verified", "renamed"] {
         let mut fixture = Fixture::new();
         let binding = fixture.get_binding("restore_1");
+
         let mut stage = fixture
             .restore
             .begin(
@@ -350,6 +372,7 @@ fn restores_real_payload_and_recovers_verified_and_renamed_staging() {
                 &fixture.guard
             )
             .unwrap();
+
         let verified = run_with_verifier(
             &fixture.runs,
             &fixture.key,
@@ -364,13 +387,16 @@ fn restores_real_payload_and_recovers_verified_and_renamed_staging() {
             }
         )
         .unwrap();
+
         assert_eq!(
             verified.effect_state,
             "verified"
         );
+
         let inode = fs::metadata(fixture.get_pending_tree("restore_1"))
             .unwrap()
             .ino();
+
         let published = if scenario == "publish" {
             run_with_verifier(
                 &fixture.runs,
@@ -414,6 +440,7 @@ fn restores_real_payload_and_recovers_verified_and_renamed_staging() {
             )
             .unwrap()
         };
+
         assert_eq!(
             published.effect_state,
             "published"
@@ -451,6 +478,7 @@ fn restores_multirecord_payload_without_whole_file_buffers() {
     let expected: Vec<u8> = (0..131_089).map(|index| (index % 251) as u8).collect();
     let mut fixture = Fixture::create_with_content(&expected);
     let binding = fixture.get_binding("large_restore");
+
     let mut stage = fixture
         .restore
         .begin(
@@ -460,6 +488,7 @@ fn restores_multirecord_payload_without_whole_file_buffers() {
             &fixture.guard
         )
         .unwrap();
+
     run_with_verifier(
         &fixture.runs,
         &fixture.key,
@@ -490,6 +519,7 @@ fn restores_multirecord_payload_without_whole_file_buffers() {
         }
     )
     .unwrap();
+
     assert_eq!(
         result.effect_state,
         "published"
@@ -550,6 +580,7 @@ fn refuses_existing_targets_and_live_owner() {
 
     let mut fixture = Fixture::new();
     let binding = fixture.get_binding("restore_1");
+
     let stage = fixture
         .restore
         .begin(
@@ -559,6 +590,7 @@ fn refuses_existing_targets_and_live_owner() {
             &fixture.guard
         )
         .unwrap();
+
     assert!(matches!(
         fixture.restore.begin(
             &mut fixture.state,
@@ -576,6 +608,7 @@ fn refuses_mutated_or_extra_staged_content() {
     for mutation in ["file", "extra", "tree", "container"] {
         let mut fixture = Fixture::new();
         let binding = fixture.get_binding("restore_1");
+
         let mut stage = fixture
             .restore
             .begin(
@@ -585,6 +618,7 @@ fn refuses_mutated_or_extra_staged_content() {
                 &fixture.guard
             )
             .unwrap();
+
         run_with_verifier(
             &fixture.runs,
             &fixture.key,
@@ -678,6 +712,7 @@ fn refuses_wrong_key_corrupt_payload_cancellation_and_limits() {
                 max_payload_bytes: 1,
                 ..get_restore_limits()
             };
+
             assert!(
                 fixture
                     .restore
@@ -697,6 +732,7 @@ fn refuses_wrong_key_corrupt_payload_cancellation_and_limits() {
                 &fixture.guard
             )
             .unwrap();
+
         let other_guard = StageGuard::default();
         let wrong_key = Zeroizing::new([8; 32]);
 
@@ -717,6 +753,7 @@ fn refuses_wrong_key_corrupt_payload_cancellation_and_limits() {
         } else {
             &fixture.key
         };
+
         let result = run_with_verifier(
             &fixture.runs,
             key,
@@ -730,6 +767,7 @@ fn refuses_wrong_key_corrupt_payload_cancellation_and_limits() {
             )
         }
         );
+
         assert!(result.is_err());
         drop(stage);
         assert!(!fixture.get_output_path("restore_1").exists());
@@ -764,6 +802,7 @@ fn reconciles_absent_prepared_intent_and_rejects_replaced_final_tree() {
             .effect_state,
         "prepared"
     );
+
     let result = run_with_verifier(
         &fixture.runs,
         &fixture.key,
@@ -780,11 +819,13 @@ fn reconciles_absent_prepared_intent_and_rejects_replaced_final_tree() {
         }
     )
     .unwrap();
+
     assert_eq!(
         result.effect_state,
         "abandoned"
     );
     let binding = fixture.get_binding("restore_2");
+
     let mut stage = fixture
         .restore
         .begin(
@@ -794,6 +835,7 @@ fn reconciles_absent_prepared_intent_and_rejects_replaced_final_tree() {
             &fixture.guard
         )
         .unwrap();
+
     run_with_verifier(
         &fixture.runs,
         &fixture.key,

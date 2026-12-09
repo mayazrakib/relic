@@ -68,12 +68,14 @@ fn reserves_once_and_preserves_abandoned_charge_after_restart() {
         "alias_a",
         11
     );
+
     let binding = get_binding(
         "a",
         "alias_a",
         11,
         100
     );
+
     let record = store
         .reserve_staging_quota(
             &binding,
@@ -81,6 +83,7 @@ fn reserves_once_and_preserves_abandoned_charge_after_restart() {
             4 * MAX_STAGING_BYTES
         )
         .unwrap();
+
     assert_eq!(
         store
             .reserve_staging_quota(&binding, 4 * MAX_STAGING_BYTES, 4 * MAX_STAGING_BYTES)
@@ -174,6 +177,7 @@ fn aliases_share_volume_free_space_reserve_and_failed_admission_does_not_charge(
         22,
         250 * 1024 * 1024
     );
+
     assert!(matches!(
         store.reserve_staging_quota(&second, capacity, available),
         Err(StateError::QuotaExceeded)
@@ -238,11 +242,13 @@ fn separate_connections_cannot_admit_more_than_global_cap() {
     }
 
     barrier.wait();
+
     let successes = workers
         .into_iter()
         .map(|worker| worker.join().unwrap())
         .filter(|value| *value)
         .count();
+
     assert_eq!(
         successes,
         1
@@ -274,12 +280,14 @@ fn migration_blocks_until_trusted_inventory_is_complete() {
     drop(connection);
     let mut store = StateStore::open(&path).unwrap();
     assert!(!store.is_staging_quota_inventory_complete().unwrap());
+
     let legacy = get_binding(
         "a",
         "alias_a",
         11,
         MAX_STAGING_BYTES + 1
     );
+
     assert!(matches!(
         store.reserve_staging_quota(&legacy, 4 * MAX_STAGING_BYTES, 4 * MAX_STAGING_BYTES),
         Err(StateError::InventoryRequired)
@@ -340,12 +348,14 @@ fn validates_owner_and_pages_without_unbounded_results() {
         "alias_b",
         22
     );
+
     let mut invalid = get_binding(
         "a",
         "alias_b",
         11,
         1
     );
+
     assert!(matches!(
         store.reserve_staging_quota(&invalid, MAX_STAGING_BYTES * 2, MAX_STAGING_BYTES * 2),
         Err(StateError::IdempotencyConflict)
@@ -389,6 +399,7 @@ fn validates_owner_and_pages_without_unbounded_results() {
         "",
         1
     ).unwrap();
+
     assert_eq!(
         first[0].binding.object_id,
         "manifest_a"
@@ -433,6 +444,7 @@ fn staging_admission_counts_destination_growth_on_a_different_observed_device() 
         "unix:2:22"
     ).unwrap();
     store.seal_gateway_layout("gateway").unwrap();
+
     let growth = relic::volume_budget::GrowthBinding {
         operation_kind: "initialization".into(),
         operation_id: "gateway".into(),
@@ -444,6 +456,7 @@ fn staging_admission_counts_destination_growth_on_a_different_observed_device() 
         fence_generation: 1,
         max_bytes: 128
     };
+
     store
         .start_gateway_initialization_with_growth(
             "gateway",
@@ -460,6 +473,7 @@ fn staging_admission_counts_destination_growth_on_a_different_observed_device() 
         11,
         100
     );
+
     assert!(matches!(
         store.reserve_staging_quota(&binding, 4 * MAX_STAGING_BYTES, MIN_FREE_BYTES + 227),
         Err(StateError::QuotaExceeded)

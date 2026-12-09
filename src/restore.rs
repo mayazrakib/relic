@@ -88,6 +88,7 @@ mod unix {
 
             let name =
                 CString::new(component.0.as_slice()).map_err(|_| RestoreError::INVALID_NAME)?;
+
             let open_component = || {
                 // The parent descriptor and validated single component remain live for this call.
                 unsafe {
@@ -98,6 +99,7 @@ mod unix {
                     )
                 }
             };
+
             let mut descriptor = open_component();
             let mut is_created = false;
 
@@ -269,6 +271,7 @@ mod unix {
         }
 
         let final_name = CString::new(name.0.as_slice()).map_err(|_| RestoreError::INVALID_NAME)?;
+
         let staging_name = CString::new(format!(
             ".relic-{}.tmp",
             uuid::Uuid::now_v7()
@@ -302,6 +305,7 @@ mod unix {
 
         // openat returned a new owned descriptor, transferred exactly once to File.
         let staging_directory = unsafe { File::from_raw_fd(descriptor) };
+
         let mut staging = Staging {
             parent: directory,
             directory: staging_directory,
@@ -309,6 +313,7 @@ mod unix {
             is_file_present: false,
             is_directory_present: true
         };
+
         let metadata = staging.directory.metadata().map_err(RestoreError::IO)?;
         // geteuid has no pointer arguments and reads only the current process identity.
         let owner = unsafe { libc::geteuid() };
@@ -342,6 +347,7 @@ mod unix {
         // openat returned a new owned descriptor, transferred exactly once to File.
         let mut file = unsafe { File::from_raw_fd(descriptor) };
         staging.is_file_present = true;
+
         let result = (|| {
             let mut hasher = Sha256::new();
             let mut total_bytes = 0_u64;

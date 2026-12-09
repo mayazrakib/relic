@@ -19,16 +19,19 @@ fn grants_only_private_state_files_and_metadata_endpoint_has_no_read_access() {
         path.join("auth_token"),
         b"private"
     ).unwrap();
+
     let paths = get_readonly_state_paths(
         &state,
         &path
     ).unwrap();
+
     assert!(paths.iter().any(|entry| entry.ends_with("state.sqlite3")));
     assert!(paths.iter().all(|entry| matches!(
         entry.file_name().unwrap().to_str().unwrap(),
         "state.sqlite3" | "state.sqlite3-wal" | "state.sqlite3-shm"
     )));
     let metadata = std::fs::metadata(&path).unwrap();
+
     let endpoint = LocalEndpoint::resolve_metadata(
         &path,
         FileIdentity {
@@ -42,6 +45,7 @@ fn grants_only_private_state_files_and_metadata_endpoint_has_no_read_access() {
         endpoint.directory().as_raw_fd(),
         libc::F_GETFL
     ) };
+
     assert!(flags >= 0 && flags & libc::O_PATH != 0);
     get_physical_scope_observation(&endpoint).unwrap();
     let other = root.path().join("other");
@@ -92,18 +96,22 @@ fn grants_database_files_without_granting_other_state_files() {
         &secret,
         b"private"
     ).unwrap();
+
     let paths = get_readonly_state_paths(
         &state,
         &state_dir
     ).unwrap();
+
     let scripts = root.path().join("scripts");
     std::fs::create_dir(&scripts).unwrap();
     let script = scripts.join("worker.py");
+
     let code = format!(
         "#!/usr/bin/python3\nfrom pathlib import Path\nassert Path({:?}).read_bytes().startswith(b'SQLite format 3')\ntry:\n    Path({:?}).read_bytes()\n    raise RuntimeError('ungranted state file readable')\nexcept PermissionError:\n    pass\nprint('restricted')\n",
         state_dir.join("state.sqlite3").to_str().unwrap(),
         secret.to_str().unwrap()
     );
+
     std::fs::write(
         &script,
         code
@@ -112,6 +120,7 @@ fn grants_database_files_without_granting_other_state_files() {
         &script,
         std::fs::Permissions::from_mode(0o700)
     ).unwrap();
+
     let limits = WorkerLimits {
         memory_max_bytes: 32 * 1024 * 1024,
         memory_high_bytes: 24 * 1024 * 1024,
@@ -120,6 +129,7 @@ fn grants_database_files_without_granting_other_state_files() {
         max_runtime: Duration::from_secs(5),
         max_output_bytes: 4096
     };
+
     let output = execute_worker(
         &script,
         b"",
@@ -128,6 +138,7 @@ fn grants_database_files_without_granting_other_state_files() {
         limits,
         &StageGuard::default()
     ).unwrap();
+
     assert_eq!(
         output.stdout,
         b"restricted\n"

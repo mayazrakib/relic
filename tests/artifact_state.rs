@@ -39,10 +39,12 @@ fn preparation_seal_and_reopen_are_immutable() {
     let path = directory.path().join("state");
     let mut store = StateStore::open(&path).unwrap();
     store.bind_capture(&capture("capture_1")).unwrap();
+
     let binding = artifact(
         "one",
         "capture_1"
     );
+
     assert_eq!(
         store
             .prepare_manifest_artifact(&binding)
@@ -64,6 +66,7 @@ fn preparation_seal_and_reopen_are_immutable() {
         store.prepare_manifest_artifact(&changed),
         Err(StateError::IdempotencyConflict)
     ));
+
     let sealed = store
         .seal_manifest_artifact(
             "one",
@@ -73,6 +76,7 @@ fn preparation_seal_and_reopen_are_immutable() {
             5
         )
         .unwrap();
+
     assert_eq!(
         sealed.effect_state,
         "sealed"
@@ -118,10 +122,12 @@ fn conflicting_freeze_and_abandoned_capture_remain_blocked() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
     store.bind_capture(&capture("first")).unwrap();
+
     let first = artifact(
         "first",
         "first"
     );
+
     store.prepare_manifest_artifact(&first).unwrap();
     store
         .freeze_capture_manifest(
@@ -182,6 +188,7 @@ fn validates_filename_and_pages_pending() {
         "",
         1
     ).unwrap();
+
     assert_eq!(
         page.len(),
         1
@@ -193,10 +200,12 @@ fn validates_filename_and_pages_pending() {
             .len(),
         1
     );
+
     let mut invalid = artifact(
         "three",
         "one"
     );
+
     invalid.relative_name = "../secret".into();
     assert!(matches!(
         store.prepare_manifest_artifact(&invalid),

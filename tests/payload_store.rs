@@ -36,6 +36,7 @@ struct Fixture {
 
 fn open_store(path: &Path) -> ArtifactStore {
     let metadata = fs::metadata(path).unwrap();
+
     let endpoint = LocalEndpoint::resolve(
         path,
         FileIdentity {
@@ -169,6 +170,7 @@ impl Fixture {
         PayloadStage<'a>
     > {
         state.bind_capture(&self.capture).unwrap();
+
         let stage = self
             .store
             .begin_payload(
@@ -178,6 +180,7 @@ impl Fixture {
                 &self.guard
             )
             .unwrap();
+
         let mut capture = PayloadCapture::new(
             self.create_sorter(),
             stage,
@@ -187,6 +190,7 @@ impl Fixture {
             &self.guard
         )
         .unwrap();
+
         let entry = entry();
         capture
             .begin_file(
@@ -214,6 +218,7 @@ impl Fixture {
             relative_name: "artifact_one.sealed".into(),
             key_ref: "key_1".into()
         };
+
         let mut stage = self
             .store
             .begin(
@@ -223,6 +228,7 @@ impl Fixture {
                 &self.guard
             )
             .unwrap();
+
         let manifest = seal_sorted_manifest(
             sorter,
             1,
@@ -233,6 +239,7 @@ impl Fixture {
             &self.guard
         )
         .unwrap();
+
         self.store
             .commit(
                 stage,
@@ -311,10 +318,12 @@ fn commits_and_reopens_payload_bound_to_sealed_manifest() {
             .effect_state,
         "prepared"
     );
+
     let sealed = fixture.commit(
         stage,
         &mut state
     ).unwrap();
+
     assert_eq!(
         sealed.effect_state,
         "sealed"
@@ -328,6 +337,7 @@ fn commits_and_reopens_payload_bound_to_sealed_manifest() {
         Some("1")
     );
     let ciphertext = fs::read(fixture.artifacts.join("payload_one.sealed")).unwrap();
+
     let digest = format!(
         "sha256:{}",
         Sha256::digest(&ciphertext)
@@ -335,6 +345,7 @@ fn commits_and_reopens_payload_bound_to_sealed_manifest() {
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>()
     );
+
     assert_eq!(
         sealed.ciphertext_digest.as_deref(),
         Some(digest.as_str())
@@ -442,6 +453,7 @@ fn live_owner_blocks_payload_recovery_but_not_manifest_operations() {
         ),
         Err(ArtifactStoreError::BUSY)
     ));
+
     let manifest = fixture
         .store
         .reconcile(
@@ -453,6 +465,7 @@ fn live_owner_blocks_payload_recovery_but_not_manifest_operations() {
             &fixture.guard
         )
         .unwrap();
+
     assert_eq!(
         manifest.effect_state,
         "sealed"
@@ -614,16 +627,19 @@ fn refuses_changed_sealed_ciphertext_before_republication() {
     let fixture = Fixture::new();
     let mut state = fixture.open_state();
     let stage = fixture.write_pair(&mut state);
+
     let sealed = fixture.commit(
         stage,
         &mut state
     ).unwrap();
+
     let pending = fixture.artifacts.join(".payload_one.pending");
     let final_path = fixture.artifacts.join("payload_one.sealed");
     fs::rename(
         &final_path,
         &pending
     ).unwrap();
+
     let mut replacement = PayloadCapture::new(
         Discard,
         Vec::new(),
@@ -633,6 +649,7 @@ fn refuses_changed_sealed_ciphertext_before_republication() {
         &fixture.guard
     )
     .unwrap();
+
     let entry = entry();
     replacement
         .begin_file(
@@ -695,6 +712,7 @@ fn abandons_missing_prepared_payload_and_enforces_stage_quota_and_cancellation()
     let fixture = Fixture::new();
     let mut state = fixture.open_state();
     state.bind_capture(&fixture.capture).unwrap();
+
     let mut stage = fixture
         .store
         .begin_payload(
@@ -707,6 +725,7 @@ fn abandons_missing_prepared_payload_and_enforces_stage_quota_and_cancellation()
             &fixture.guard
         )
         .unwrap();
+
     assert!(stage.write_all(&[42; 61]).is_err());
     assert!(stage.flush().is_err());
     drop(stage);

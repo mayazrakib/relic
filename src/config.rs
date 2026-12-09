@@ -227,16 +227,20 @@ pub fn load_job(path: &Path) -> Result<
         parse_json_bytes(&bytes)?
     } else {
         let text = std::str::from_utf8(&bytes).map_err(|error| ConfigError(error.to_string()))?;
+
         let document: toml::Value =
             toml::from_str(text).map_err(|error| ConfigError(format!("invalid TOML: {error}")))?;
+
         let value =
             serde_json::to_value(document).map_err(|error| ConfigError(error.to_string()))?;
+
         check_depth(
             &value,
             0
         )?;
         value
     };
+
     normalize_job(&value)
 }
 
@@ -249,9 +253,11 @@ pub fn parse_json_bytes(bytes: &[u8]) -> Result<
     }
 
     let mut deserializer = serde_json::Deserializer::from_slice(bytes);
+
     let value = JsonSeed(0)
         .deserialize(&mut deserializer)
         .map_err(|error| ConfigError(error.to_string()))?;
+
     deserializer
         .end()
         .map_err(|error| ConfigError(error.to_string()))?;
@@ -299,9 +305,11 @@ pub fn normalize_job(document: &Value) -> Result<
         0
     )?;
     let mut normalized = document.clone();
+
     let object = normalized
         .as_object_mut()
         .ok_or_else(|| ConfigError("job must be an object".to_owned()))?;
+
     insert_default(
         object,
         "enabled",
@@ -345,11 +353,13 @@ pub fn normalize_job(document: &Value) -> Result<
             "protect_last": true
         })
     );
+
     let publication = if object["method"] == "replicate" {
         "data_verified"
     } else {
         "metadata_verified"
     };
+
     expand_object(
         object,
         "verification",

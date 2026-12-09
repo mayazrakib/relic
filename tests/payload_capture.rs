@@ -129,6 +129,7 @@ fn file_entry(
 
 fn capture(bytes: &[u8]) -> Vec<u8> {
     let key = Zeroizing::new([7; 32]);
+
     let mut capture = PayloadCapture::new(
         Entries::default(),
         Vec::new(),
@@ -138,10 +139,12 @@ fn capture(bytes: &[u8]) -> Vec<u8> {
         &StageGuard::default()
     )
     .unwrap();
+
     let entry = file_entry(
         "private_file",
         bytes
     );
+
     capture
         .begin_file(
             "documents",
@@ -227,6 +230,7 @@ fn recovers_empty_small_and_multirecord_payloads_with_bounded_chunks() {
         let bytes: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
         let ciphertext = capture(&bytes);
         let mut recovery = Recovery::default();
+
         let summary = visit_payload(
             ciphertext.as_slice(),
             &binding(),
@@ -236,6 +240,7 @@ fn recovers_empty_small_and_multirecord_payloads_with_bounded_chunks() {
             &mut recovery
         )
         .unwrap();
+
         assert_eq!(
             summary.payload_bytes,
             length as u64
@@ -302,10 +307,12 @@ fn rejects_authenticated_semantic_corruption_and_invalid_counts() {
         "private_file",
         b"good"
     );
+
     let mismatched_digest = raw_file(
         b"evil",
         &entry
     );
+
     let mut wrong_trailer = b"relic/source-payload/v1\0".to_vec();
     frame(
         &mut wrong_trailer,
@@ -325,19 +332,24 @@ fn rejects_authenticated_semantic_corruption_and_invalid_counts() {
         3,
         &other_entry
     );
+
     let mut wrong_summary = raw_file(
         b"good",
         &entry
     );
+
     let position = wrong_summary
         .windows(17)
         .position(|bytes| bytes == b"\"entry_count\":\"1\"")
         .unwrap();
+
     wrong_summary[position + 15] = b'2';
+
     let mut extra_plaintext = raw_file(
         b"good",
         &entry
     );
+
     extra_plaintext.push(1);
 
     for bytes in [
@@ -415,6 +427,7 @@ fn refuses_finalization_after_incomplete_file_or_any_capture_failure() {
 
     for failure in ["short", "long", "digest", "metadata", "limit"] {
         let key = Zeroizing::new([7; 32]);
+
         let mut capture = PayloadCapture::new(
             Entries::default(),
             Vec::new(),
@@ -424,6 +437,7 @@ fn refuses_finalization_after_incomplete_file_or_any_capture_failure() {
             &StageGuard::default()
         )
         .unwrap();
+
         capture.begin_file(
             "documents",
             &entry.path,
@@ -572,6 +586,7 @@ fn does_not_finalize_a_failed_destination_or_metadata_sink() {
         )
         .is_err()
     );
+
     let mut capture =
         PayloadCapture::new(
             FailedSink,
@@ -581,10 +596,12 @@ fn does_not_finalize_a_failed_destination_or_metadata_sink() {
             limits(),
             &guard
         ).unwrap();
+
     let entry = file_entry(
         "empty",
         b""
     );
+
     capture.begin_file(
         "documents",
         &entry.path,
@@ -620,6 +637,7 @@ fn does_not_accept_provisional_payload_without_final_authentication() {
 fn enforces_aggregate_byte_entry_and_ciphertext_limits() {
     let key = Zeroizing::new([7; 32]);
     let guard = StageGuard::default();
+
     let entry = file_entry(
         "first",
         b"ab"
@@ -645,6 +663,7 @@ fn enforces_aggregate_byte_entry_and_ciphertext_limits() {
             &guard
         )
         .unwrap();
+
         capture.begin_file(
             "documents",
             &entry.path,
@@ -680,6 +699,7 @@ fn enforces_aggregate_byte_entry_and_ciphertext_limits() {
     assert!(recovery.files.is_empty());
     let mut constrained = limits();
     constrained.spool.ciphertext_bytes = 60;
+
     let mut capture = PayloadCapture::new(
         Entries::default(),
         Vec::new(),
@@ -689,10 +709,12 @@ fn enforces_aggregate_byte_entry_and_ciphertext_limits() {
         &guard
     )
     .unwrap();
+
     let entry = file_entry(
         "private_file",
         b""
     );
+
     capture.begin_file(
         "documents",
         &entry.path,
@@ -767,14 +789,17 @@ mod unix {
             b""
         ).unwrap();
         let guard = StageGuard::default();
+
         let pool = ResourcePool::new(
             ResourceClass::BALANCED,
             2
         );
+
         let job = pool.admit_job(
             "job_1",
             &guard
         ).unwrap();
+
         let reservation = job
             .reserve_stage(
                 Some("capture_endpoint"),
@@ -789,7 +814,9 @@ mod unix {
                 &guard
             )
             .unwrap();
+
         let metadata = fs::metadata(&source).unwrap();
+
         let endpoint = LocalEndpoint::resolve(
             &source,
             FileIdentity {
@@ -798,16 +825,19 @@ mod unix {
             }
         )
         .unwrap();
+
         let binding = binding();
         let mut state = StateStore::open(&root.join("state")).unwrap();
         state.bind_capture(&binding).unwrap();
         let artifact_path = root.join("payload.sealed");
+
         let destination = OpenOptions::new()
             .create_new(true)
             .write(true)
             .mode(0o600)
             .open(&artifact_path)
             .unwrap();
+
         let capture = PayloadCapture::new(
             create_sorter(
                 &runs,
@@ -820,6 +850,7 @@ mod unix {
             &guard
         )
         .unwrap();
+
         let (capture, count) = scan_source_pinned(
             &endpoint,
             "documents",
@@ -834,9 +865,11 @@ mod unix {
             &guard
         )
         .unwrap();
+
         let mut result = capture.finish().unwrap();
         result.destination.sync_all().unwrap();
         File::open(&root).unwrap().sync_all().unwrap();
+
         let expected = ManifestArtifact {
             digest: result
                 .metadata
@@ -847,6 +880,7 @@ mod unix {
                 .unwrap(),
             entry_count: count
         };
+
         assert_eq!(
             count,
             4
@@ -863,10 +897,12 @@ mod unix {
         drop(endpoint);
         fs::remove_dir_all(&source).unwrap();
         assert!(!source.exists());
+
         let mut verified_sorter = create_sorter(
             &runs,
             &guard
         );
+
         let verified = verify_payload(
             File::open(&artifact_path).unwrap(),
             &binding,
@@ -877,6 +913,7 @@ mod unix {
             &expected
         )
         .unwrap();
+
         assert_eq!(
             verified.payload_bytes,
             original.len() as u64
@@ -919,6 +956,7 @@ mod unix {
                         || false
                     )
                         .unwrap();
+
                 let bytes = payloads.next().unwrap();
                 restore_file(
                     &parent,
@@ -969,10 +1007,12 @@ mod unix {
         ).unwrap();
         let guard = StageGuard::default();
         let key = Zeroizing::new([7; 32]);
+
         let entry = file_entry(
             "private_file",
             b""
         );
+
         let mut capture = PayloadCapture::new(
             Entries::default(),
             Vec::new(),
@@ -1091,6 +1131,7 @@ mod unix {
             vec![42; 128 * 1024]
         ).unwrap();
         let metadata = fs::metadata(&source).unwrap();
+
         let endpoint = LocalEndpoint::resolve(
             &source,
             FileIdentity {
@@ -1099,9 +1140,11 @@ mod unix {
             }
         )
         .unwrap();
+
         let mut ciphertext = Vec::new();
         let guard = StageGuard::default();
         let key = Zeroizing::new([7; 32]);
+
         let capture = PayloadCapture::new(
             Entries::default(),
             &mut ciphertext,
@@ -1111,6 +1154,7 @@ mod unix {
             &guard
         )
         .unwrap();
+
         let result = scan_source_pinned(
             &endpoint,
             "documents",
@@ -1128,6 +1172,7 @@ mod unix {
             },
             &guard
         );
+
         assert!(matches!(result, Err(ScanError::CHANGED)));
         assert!(
             visit_payload(

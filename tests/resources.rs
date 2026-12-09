@@ -15,6 +15,7 @@ fn admission_is_atomic_and_releases_every_counter() {
         ResourceClass::BALANCED,
         8
     );
+
     let demand = Demand {
         data_bytes: 1024,
         spool_bytes: 2048,
@@ -24,6 +25,7 @@ fn admission_is_atomic_and_releases_every_counter() {
         jobs: 1,
         ..Demand::default()
     };
+
     let reservation = pool
         .reserve(
             "job",
@@ -32,14 +34,17 @@ fn admission_is_atomic_and_releases_every_counter() {
             &guard()
         )
         .unwrap();
+
     assert_eq!(
         pool.usage().unwrap().0,
         demand
     );
+
     let invalid = Demand {
         streams: 5,
         ..Demand::default()
     };
+
     assert!(matches!(
         pool.reserve("job", Some("endpoint"), invalid, &guard()),
         Err(ResourceError::EXHAUSTED)
@@ -61,7 +66,9 @@ fn endpoint_limits_preserve_other_endpoint_and_control_capacity() {
         ResourceClass::BALANCED,
         8
     );
+
     let endpoint_limit = pool.caps().endpoint;
+
     let slow = pool
         .reserve(
             "job_1",
@@ -74,6 +81,7 @@ fn endpoint_limits_preserve_other_endpoint_and_control_capacity() {
             &guard()
         )
         .unwrap();
+
     assert!(matches!(
         pool.reserve(
             "job_1",
@@ -86,6 +94,7 @@ fn endpoint_limits_preserve_other_endpoint_and_control_capacity() {
         ),
         Err(ResourceError::EXHAUSTED)
     ));
+
     let fast = pool
         .reserve(
             "job_2",
@@ -98,12 +107,14 @@ fn endpoint_limits_preserve_other_endpoint_and_control_capacity() {
             &guard()
         )
         .unwrap();
+
     let control = pool
         .reserve_control(
             pool.caps().control_bytes,
             &guard()
         )
         .unwrap();
+
     assert!(matches!(
         pool.reserve_control(1, &guard()),
         Err(ResourceError::EXHAUSTED)
@@ -121,10 +132,12 @@ fn low_profile_and_caps_only_reduce_limits() {
         ResourceClass::BALANCED,
         8
     ).caps();
+
     let low = ResourcePool::new(
         ResourceClass::LOW,
         8
     ).caps();
+
     assert_eq!(
         low.global.data_bytes * 2,
         balanced.global.data_bytes
@@ -144,11 +157,13 @@ fn low_profile_and_caps_only_reduce_limits() {
     let mut requested = balanced;
     requested.global.data_bytes = u64::MAX;
     requested.endpoint.streams = 2;
+
     let capped = ResourcePool::with_caps(
         ResourceClass::BALANCED,
         8,
         requested
     ).caps();
+
     assert_eq!(
         capped.global.data_bytes,
         balanced.global.data_bytes
@@ -165,6 +180,7 @@ fn shared_buffer_is_charged_until_last_owner_drops() {
         ResourceClass::BALANCED,
         8
     );
+
     let buffer = SharedBuffer::new(
         &pool,
         "job",
@@ -172,6 +188,7 @@ fn shared_buffer_is_charged_until_last_owner_drops() {
         1024,
         &guard()
     ).unwrap();
+
     let copy = buffer.clone();
     assert_eq!(
         buffer.as_slice().len(),
@@ -199,6 +216,7 @@ fn cancellation_deadline_and_overflow_fail_without_charging() {
         ResourceClass::BALANCED,
         8
     );
+
     let canceled = guard();
     canceled.cancellation.cancel();
     assert!(matches!(
@@ -213,14 +231,17 @@ fn cancellation_deadline_and_overflow_fail_without_charging() {
         ),
         Err(ResourceError::CANCELED)
     ));
+
     let expired = StageGuard {
         deadline: Some(Instant::now() - Duration::from_secs(1)),
         ..guard()
     };
+
     assert!(matches!(
         pool.reserve_control(1, &expired),
         Err(ResourceError::DEADLINE_EXCEEDED)
     ));
+
     let held = pool
         .reserve(
             "job",
@@ -232,6 +253,7 @@ fn cancellation_deadline_and_overflow_fail_without_charging() {
             &guard()
         )
         .unwrap();
+
     assert!(matches!(
         pool.reserve(
             "job",
@@ -257,6 +279,7 @@ fn concurrent_admission_never_oversubscribes() {
         ResourceClass::LOW,
         2
     );
+
     let start = Arc::new(Barrier::new(3));
     let finish = Arc::new(Barrier::new(3));
     let mut threads = Vec::new();
@@ -267,6 +290,7 @@ fn concurrent_admission_never_oversubscribes() {
         let finish = finish.clone();
         threads.push(std::thread::spawn(move || {
             start.wait();
+
             let result = pool.reserve(
                 job,
                 None,
@@ -276,6 +300,7 @@ fn concurrent_admission_never_oversubscribes() {
                 },
                 &guard()
             );
+
             finish.wait();
             result.is_ok()
         }));
@@ -283,11 +308,13 @@ fn concurrent_admission_never_oversubscribes() {
 
     start.wait();
     finish.wait();
+
     let successes = threads
         .into_iter()
         .map(|thread| thread.join().unwrap())
         .filter(|is_success| *is_success)
         .count();
+
     assert_eq!(
         successes,
         1
@@ -304,6 +331,7 @@ fn releases_interleaved_reservations_without_losing_shared_identity() {
         ResourceClass::BALANCED,
         4
     );
+
     let first = pool
         .reserve(
             "job",
@@ -315,6 +343,7 @@ fn releases_interleaved_reservations_without_losing_shared_identity() {
             &guard()
         )
         .unwrap();
+
     let second = pool
         .reserve(
             "job",
@@ -326,6 +355,7 @@ fn releases_interleaved_reservations_without_losing_shared_identity() {
             &guard()
         )
         .unwrap();
+
     let third = pool
         .reserve(
             "other",
@@ -337,6 +367,7 @@ fn releases_interleaved_reservations_without_losing_shared_identity() {
             &guard()
         )
         .unwrap();
+
     drop(first);
     assert_eq!(
         pool.usage().unwrap().0.streams,
@@ -360,10 +391,12 @@ fn active_job_remains_admitted_until_all_stages_are_dropped() {
         ResourceClass::LOW,
         4
     );
+
     let job = pool.admit_job(
         "job_1",
         &guard()
     ).unwrap();
+
     let stage = job
         .reserve_stage(
             Some("destination"),
@@ -375,6 +408,7 @@ fn active_job_remains_admitted_until_all_stages_are_dropped() {
             &guard()
         )
         .unwrap();
+
     let other_stage = job
         .reserve_stage(
             Some("destination"),
@@ -385,6 +419,7 @@ fn active_job_remains_admitted_until_all_stages_are_dropped() {
             &guard()
         )
         .unwrap();
+
     assert!(matches!(
         job.reserve_stage(
             None,
@@ -424,16 +459,19 @@ fn failed_or_canceled_stage_does_not_change_job_lease() {
         ResourceClass::LOW,
         4
     );
+
     let canceled = guard();
     canceled.cancellation.cancel();
     assert!(matches!(
         pool.admit_job("job", &canceled),
         Err(ResourceError::CANCELED)
     ));
+
     let job = pool.admit_job(
         "job",
         &guard()
     ).unwrap();
+
     assert!(matches!(
         job.reserve_stage(
             None,

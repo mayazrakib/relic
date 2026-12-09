@@ -51,6 +51,7 @@ pub fn get_readonly_state_paths(
         .enumerate()
     {
         let path = directory.join(name);
+
         let metadata = match std::fs::symlink_metadata(&path) {
             Ok(metadata) => metadata,
             Err(error) if index != 0 && error.kind() == std::io::ErrorKind::NotFound => continue,

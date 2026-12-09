@@ -102,12 +102,14 @@ impl WriteBackend for TestBackend {
 #[test]
 fn admits_exact_budget_and_rejects_excess_before_native_write() {
     let inner = Arc::new(TestBackend::default());
+
     let backend = ArchiveBudgetBackend::new(
         inner.clone(),
         5,
         true,
         StageGuard::default()
     ).unwrap();
+
     let mut chunks = BytesList::from(Bytes::from_static(b"ab"));
     chunks.add(Bytes::from_static(b"cde"));
     backend.create().unwrap();
@@ -150,6 +152,7 @@ fn failed_native_write_stays_charged_and_blocks_later_mutations() {
         true,
         Ordering::Release
     );
+
     let backend =
         ArchiveBudgetBackend::new(
             inner.clone(),
@@ -157,6 +160,7 @@ fn failed_native_write_stays_charged_and_blocks_later_mutations() {
             true,
             StageGuard::default()
         ).unwrap();
+
     let error = backend
         .write_bytes(
             FileType::Pack,
@@ -169,6 +173,7 @@ fn failed_native_write_stays_charged_and_blocks_later_mutations() {
             ].into()
         )
         .unwrap_err();
+
     assert!(!error.to_string().contains("secret backend detail"));
     assert_eq!(
         backend.get_written_bytes(),
@@ -197,6 +202,7 @@ fn failed_native_write_stays_charged_and_blocks_later_mutations() {
 #[test]
 fn readonly_backend_never_delegates_mutation_or_warmup() {
     let inner = Arc::new(TestBackend::default());
+
     let backend =
         ArchiveBudgetBackend::new(
             inner.clone(),
@@ -204,6 +210,7 @@ fn readonly_backend_never_delegates_mutation_or_warmup() {
             false,
             StageGuard::default()
         ).unwrap();
+
     assert!(backend.create().is_err());
     assert!(
         backend
@@ -237,6 +244,7 @@ fn readonly_backend_never_delegates_mutation_or_warmup() {
 #[test]
 fn parallel_writers_never_exceed_budget() {
     let inner = Arc::new(TestBackend::default());
+
     let backend =
         Arc::new(ArchiveBudgetBackend::new(
             inner.clone(),
@@ -244,6 +252,7 @@ fn parallel_writers_never_exceed_budget() {
             true,
             StageGuard::default()
         ).unwrap());
+
     let barrier = Arc::new(Barrier::new(17));
     let mut workers = Vec::new();
 
@@ -264,11 +273,13 @@ fn parallel_writers_never_exceed_budget() {
     }
 
     barrier.wait();
+
     let accepted = workers
         .into_iter()
         .map(|worker| worker.join().unwrap())
         .filter(|success| *success)
         .count();
+
     assert_eq!(
         accepted,
         8
@@ -296,6 +307,7 @@ fn rejects_invalid_limits_and_bounds_write_count() {
         )
         .is_err()
     );
+
     let backend = ArchiveBudgetBackend::new(
         inner.clone(),
         1,

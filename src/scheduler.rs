@@ -52,6 +52,7 @@ impl Field {
         for item in text.split(',') {
             let mut step_parts = item.split('/');
             let range = step_parts.next().ok_or(ScheduleError::InvalidCron)?;
+
             let step = match step_parts.next() {
                 Some(value) => value
                     .parse::<u32>()
@@ -77,6 +78,7 @@ impl Field {
                 let number = range
                     .parse::<u32>()
                     .map_err(|_| ScheduleError::InvalidCron)?;
+
                 (number, if item.contains('/') {
                     maximum
                 } else {
@@ -164,6 +166,7 @@ impl CronSchedule {
     ) -> bool {
         let day = self.day.matches(local.day());
         let weekday = self.weekday.matches(local.weekday().num_days_from_sunday());
+
         let is_day_match = if self.day.is_restricted && self.weekday.is_restricted {
             day || weekday
         } else {
@@ -260,6 +263,7 @@ impl CalendarProjection {
                         intended_utc_instant: instant.format("%Y-%m-%dT%H:%M:%S%.9fZ").to_string(),
                         fold_ordinal: ordinal
                     };
+
                     results.push(Projection {
                         occurrence_id: calendar.digest().map_err(ScheduleError::Identity)?,
                         intended_local_time: local,
@@ -297,6 +301,7 @@ impl CalendarProjection {
             LocalResult::Ambiguous(first, second) => {
                 let first = first.with_timezone(&Utc);
                 let second = second.with_timezone(&Utc);
+
                 let (first, second) = if first <= second {
                     (first, second)
                 } else {
@@ -381,6 +386,7 @@ pub fn select_catch_up(
     let earliest = now
         .checked_sub_signed(horizon)
         .ok_or(ScheduleError::InvalidBounds)?;
+
     projections.sort_by_key(|projection| {
         (
             projection.intended_utc_instant,
@@ -390,6 +396,7 @@ pub fn select_catch_up(
     });
     let mut selected = Vec::new();
     let mut dropped = Vec::new();
+
     let eligible = projections
         .into_iter()
         .filter(|projection| {
@@ -401,6 +408,7 @@ pub fn select_catch_up(
             }
         })
         .collect::<Vec<_>>();
+
     let count = eligible.len();
 
     for (index, projection) in eligible.into_iter().enumerate() {

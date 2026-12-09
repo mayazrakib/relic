@@ -41,11 +41,13 @@ fn create_fixture() -> Fixture {
     ).unwrap();
     let state = StateStore::open(&directory.path().join("state")).unwrap();
     let endpoint = get_endpoint(&root);
+
     let store = LocalGatewayStore::new(
         endpoint,
         &root,
         "endpoint"
     ).unwrap();
+
     let binding = GatewayResourceBinding {
         resource_id: "resource".into(),
         authority_id: "authority".into(),
@@ -53,6 +55,7 @@ fn create_fixture() -> Fixture {
         storage_identity: store.storage_identity().into(),
         repository_key_ref: "target_key".into()
     };
+
     Fixture {
         directory,
         state,
@@ -74,6 +77,7 @@ fn get_limits() -> WorkerLimits {
 fn creates_private_layout_and_replays_immutable_identities() {
     let mut fixture = create_fixture();
     let guard = StageGuard::default();
+
     let layout = fixture
         .store
         .prepare(
@@ -82,6 +86,7 @@ fn creates_private_layout_and_replays_immutable_identities() {
             &guard
         )
         .unwrap();
+
     assert_eq!(
         layout.effect_state,
         "ready"
@@ -134,6 +139,7 @@ fn gateway_preparation_respects_registered_physical_roots() {
 
     let mut fixture = create_fixture();
     let guard = StageGuard::default();
+
     let layout = fixture
         .store
         .prepare(
@@ -142,6 +148,7 @@ fn gateway_preparation_respects_registered_physical_roots() {
             &guard
         )
         .unwrap();
+
     assert_eq!(
         fixture
             .store
@@ -191,6 +198,7 @@ fn gateway_preparation_respects_registered_physical_roots() {
             path,
             "endpoint"
         ).unwrap();
+
         let binding = GatewayResourceBinding {
             resource_id: id.into(),
             authority_id: "authority".into(),
@@ -198,6 +206,7 @@ fn gateway_preparation_respects_registered_physical_roots() {
             storage_identity: store.storage_identity().into(),
             repository_key_ref: "target_key".into()
         };
+
         assert!(store.prepare(&mut fixture.state, &binding, &guard).is_err());
         assert!(fixture.state.get_gateway_resource(id).unwrap().is_none());
         assert!(!path.join(".relic-owner.lock").exists());
@@ -210,11 +219,13 @@ fn gateway_preparation_respects_registered_physical_roots() {
         &sibling,
         fs::Permissions::from_mode(0o700)
     ).unwrap();
+
     let store = LocalGatewayStore::new(
         get_endpoint(&sibling),
         &sibling,
         "endpoint"
     ).unwrap();
+
     let binding = GatewayResourceBinding {
         resource_id: "sibling".into(),
         authority_id: "authority".into(),
@@ -222,6 +233,7 @@ fn gateway_preparation_respects_registered_physical_roots() {
         storage_identity: store.storage_identity().into(),
         repository_key_ref: "target_key".into()
     };
+
     assert_eq!(
         store
             .prepare(&mut fixture.state, &binding, &guard)
@@ -320,11 +332,14 @@ fn wrong_key_and_cancellation_do_not_record_initialization_attempts() {
         ResourceClass::BALANCED,
         8
     );
+
     let job = pool.admit_job(
         "job",
         &guard
     ).unwrap();
+
     let state_dir = fixture.directory.path().join("state");
+
     let context = GatewayExecutionContext {
         executable: Path::new("/does-not-exist"),
         state_dir: &state_dir,
@@ -335,6 +350,7 @@ fn wrong_key_and_cancellation_do_not_record_initialization_attempts() {
         job: &job,
         guard: &guard
     };
+
     assert!(matches!(
         fixture
             .store
@@ -368,22 +384,27 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
         store,
         binding
     } = create_fixture();
+
     let guard = StageGuard::default();
     store.prepare(
         &mut state,
         &binding,
         &guard
     ).unwrap();
+
     let pool = ResourcePool::new(
         ResourceClass::BALANCED,
         8
     );
+
     let job = pool.admit_job(
         "job",
         &guard
     ).unwrap();
+
     let state_dir = directory.path().join("state");
     let executable = Path::new(env!("CARGO_BIN_EXE_relic-gateway-worker"));
+
     let context = GatewayExecutionContext {
         executable,
         state_dir: &state_dir,
@@ -394,11 +415,13 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
         job: &job,
         guard: &guard
     };
+
     let resource = store.initialize(
         &mut state,
         "resource",
         &context
     ).unwrap();
+
     assert_eq!(
         resource.effect_state,
         "ready"
@@ -442,11 +465,13 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
     drop(connection);
     let mut state = StateStore::open(&state_dir).unwrap();
     let root = directory.path().join("target");
+
     let store = LocalGatewayStore::new(
         get_endpoint(&root),
         &root,
         "endpoint"
     ).unwrap();
+
     let recovered = store
         .reconcile_initialization(
             &mut state,
@@ -454,6 +479,7 @@ fn initializes_and_recovers_completed_native_repository_after_store_restart() {
             &context
         )
         .unwrap();
+
     assert_eq!(
         recovered.effect_state,
         "ready"
@@ -488,6 +514,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         store,
         binding
     } = create_fixture();
+
     let guard = StageGuard::default();
     store.prepare(
         &mut state,
@@ -528,6 +555,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
     )
     .unwrap();
     drop(scratch);
+
     let growth = relic::volume_budget::GrowthBinding {
         operation_kind: "initialization".into(),
         operation_id: "resource".into(),
@@ -542,6 +570,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         fence_generation: 1,
         max_bytes: 32 * 1024 * 1024
     };
+
     state
         .start_gateway_initialization_with_growth(
             "resource",
@@ -578,6 +607,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
     let child_state = state_dir.clone();
     let child_target = target.clone();
     let child_markers = markers.clone();
+
     let worker = std::thread::spawn(move || {
         let limits = WorkerLimits {
             memory_max_bytes: 32 * 1024 * 1024,
@@ -587,6 +617,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
             max_runtime: Duration::from_secs(30),
             max_output_bytes: 4096
         };
+
         execute_worker_recorded(
             &script,
             b"",
@@ -609,6 +640,7 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
             }
         )
     });
+
     bound_rx.recv_timeout(Duration::from_secs(5)).unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
 
@@ -617,14 +649,17 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
     }
 
     assert!(marker.exists());
+
     let pool = ResourcePool::new(
         ResourceClass::BALANCED,
         8
     );
+
     let job = pool.admit_job(
         "job",
         &guard
     ).unwrap();
+
     let context = GatewayExecutionContext {
         executable: Path::new(env!("CARGO_BIN_EXE_relic-gateway-worker")),
         state_dir: &state_dir,
@@ -641,17 +676,20 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         "resource",
         &context
     );
+
     assert!(matches!(result, Err(GatewayStoreError::OUTCOME_UNKNOWN)));
     assert_eq!(
         state.get_total_held_destination_growth().unwrap(),
         growth.max_bytes
     );
+
     let recorded = state
         .get_gateway_layout("resource")
         .unwrap()
         .unwrap()
         .containment
         .unwrap();
+
     assert!(
         !Path::new("/sys/fs/cgroup")
             .join(recorded.group_path.trim_start_matches('/'))

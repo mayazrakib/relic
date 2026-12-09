@@ -54,17 +54,21 @@ fn decrypt(
 #[test]
 fn round_trip_and_unique_nonces() {
     let key = Zeroizing::new([13_u8; 32]);
+
     let bytes: Vec<u8> = (0..150_000)
         .map(|index| ((index * 17 + index / 251) % 256) as u8)
         .collect();
+
     let first = encrypt(
         &bytes,
         &key
     );
+
     let second = encrypt(
         &bytes,
         &key
     );
+
     assert_ne!(
         &first[8..24],
         &second[8..24]
@@ -74,10 +78,12 @@ fn round_trip_and_unique_nonces() {
         decrypt(&first, &key, b"job-1/manifest").unwrap(),
         bytes
     );
+
     let empty = encrypt(
         b"",
         &key
     );
+
     assert!(decrypt(&empty, &key, b"job-1/manifest").unwrap().is_empty());
 }
 
@@ -85,10 +91,12 @@ fn round_trip_and_unique_nonces() {
 fn rejects_tampering_truncation_reordering_and_wrong_context() {
     let key = Zeroizing::new([14_u8; 32]);
     let bytes = vec![9_u8; 150_000];
+
     let encrypted = encrypt(
         &bytes,
         &key
     );
+
     let mut modified = encrypted.clone();
     modified[50] ^= 1;
     assert!(decrypt(&modified, &key, b"job-1/manifest").is_err());
@@ -103,10 +111,12 @@ fn rejects_tampering_truncation_reordering_and_wrong_context() {
     reordered[24 + frame_len..24 + frame_len * 2].copy_from_slice(&encrypted[24..24 + frame_len]);
     assert!(decrypt(&reordered, &key, b"job-1/manifest").is_err());
     let mut substituted = encrypted.clone();
+
     let other = encrypt(
         &bytes,
         &key
     );
+
     substituted[24..24 + frame_len].copy_from_slice(&other[24..24 + frame_len]);
     assert!(decrypt(&substituted, &key, b"job-1/manifest").is_err());
 }
@@ -114,11 +124,14 @@ fn rejects_tampering_truncation_reordering_and_wrong_context() {
 #[test]
 fn enforces_quotas_and_cancellation() {
     let key = Zeroizing::new([15_u8; 32]);
+
     let limits = SpoolLimits {
         plaintext_bytes: 2,
         ciphertext_bytes: 1000
     };
+
     let mut output = Vec::new();
+
     let result = encrypt_spool(
         &mut Cursor::new(b"abc"),
         &mut output,
@@ -127,10 +140,12 @@ fn enforces_quotas_and_cancellation() {
         limits,
         &StageGuard::default()
     );
+
     assert!(matches!(result, Err(SpoolError::BUDGET_EXCEEDED)));
     let guard = StageGuard::default();
     guard.cancellation.cancel();
     let mut output = Vec::new();
+
     let result = encrypt_spool(
         &mut Cursor::new(b"a"),
         &mut output,
@@ -139,16 +154,20 @@ fn enforces_quotas_and_cancellation() {
         get_limits(),
         &guard
     );
+
     assert!(matches!(result, Err(SpoolError::RESOURCE)));
     assert!(output.is_empty());
+
     let encrypted = encrypt(
         b"example",
         &key
     );
+
     let limits = SpoolLimits {
         plaintext_bytes: 100,
         ciphertext_bytes: 30
     };
+
     let result = decrypt_spool(
         &mut Cursor::new(encrypted),
         &mut Vec::new(),
@@ -157,6 +176,7 @@ fn enforces_quotas_and_cancellation() {
         limits,
         &StageGuard::default()
     );
+
     assert!(matches!(result, Err(SpoolError::BUDGET_EXCEEDED)));
 }
 
@@ -164,6 +184,7 @@ fn enforces_quotas_and_cancellation() {
 fn streaming_writer_round_trips_and_requires_finish() {
     let key = Zeroizing::new([16_u8; 32]);
     let bytes = vec![47_u8; 150_000];
+
     let mut writer = EncryptedSpoolWriter::new(
         Vec::new(),
         &key,
@@ -193,6 +214,7 @@ fn streaming_writer_round_trips_and_requires_finish() {
             &StageGuard::default()
         )
         .unwrap();
+
         writer.write_all(b"not finalized").unwrap();
     }
     assert!(decrypt(&unfinished, &key, b"job-1/manifest").is_err());
@@ -220,6 +242,7 @@ fn streaming_writer_poisoned_after_quota_or_sink_failure() {
     }
 
     let key = Zeroizing::new([17_u8; 32]);
+
     let mut writer = EncryptedSpoolWriter::new(
         Vec::new(),
         &key,
@@ -231,9 +254,11 @@ fn streaming_writer_poisoned_after_quota_or_sink_failure() {
         &StageGuard::default()
     )
     .unwrap();
+
     assert!(writer.write_all(b"abc").is_err());
     assert!(writer.write_all(b"a").is_err());
     assert!(matches!(writer.finish(), Err(SpoolError::POISONED)));
+
     let mut writer = EncryptedSpoolWriter::new(
         FailingWriter,
         &key,
@@ -242,6 +267,7 @@ fn streaming_writer_poisoned_after_quota_or_sink_failure() {
         &StageGuard::default()
     )
     .unwrap();
+
     assert!(writer.write_all(&vec![42; 65_536]).is_err());
     assert!(matches!(writer.finish(), Err(SpoolError::POISONED)));
 }
@@ -250,10 +276,12 @@ fn streaming_writer_poisoned_after_quota_or_sink_failure() {
 fn streaming_reader_authenticates_final_before_eof() {
     let key = Zeroizing::new([18_u8; 32]);
     let bytes = vec![83_u8; 150_000];
+
     let encrypted = encrypt(
         &bytes,
         &key
     );
+
     let mut reader = EncryptedSpoolReader::new(
         Cursor::new(&encrypted),
         &key,
@@ -262,6 +290,7 @@ fn streaming_reader_authenticates_final_before_eof() {
         &StageGuard::default()
     )
     .unwrap();
+
     let mut restored = Vec::new();
     let mut buffer = [0_u8; 317];
 
@@ -280,6 +309,7 @@ fn streaming_reader_authenticates_final_before_eof() {
         bytes
     );
     reader.finish().unwrap();
+
     let mut partial = EncryptedSpoolReader::new(
         Cursor::new(&encrypted),
         &key,
@@ -288,6 +318,7 @@ fn streaming_reader_authenticates_final_before_eof() {
         &StageGuard::default()
     )
     .unwrap();
+
     partial.read_exact(&mut [0_u8; 7]).unwrap();
     partial.finish().unwrap();
 }
@@ -295,10 +326,12 @@ fn streaming_reader_authenticates_final_before_eof() {
 #[test]
 fn streaming_reader_poisoned_on_missing_or_corrupt_final() {
     let key = Zeroizing::new([19_u8; 32]);
+
     let encrypted = encrypt(
         b"authenticated chunk",
         &key
     );
+
     let mut truncated = EncryptedSpoolReader::new(
         Cursor::new(&encrypted[..encrypted.len() - 1]),
         &key,
@@ -307,6 +340,7 @@ fn streaming_reader_poisoned_on_missing_or_corrupt_final() {
         &StageGuard::default()
     )
     .unwrap();
+
     let mut output = Vec::new();
     assert!(truncated.read_to_end(&mut output).is_err());
     assert_eq!(
@@ -318,6 +352,7 @@ fn streaming_reader_poisoned_on_missing_or_corrupt_final() {
     let mut changed = encrypted.clone();
     let last = changed.len() - 1;
     changed[last] ^= 1;
+
     let reader = EncryptedSpoolReader::new(
         Cursor::new(changed),
         &key,
@@ -326,5 +361,6 @@ fn streaming_reader_poisoned_on_missing_or_corrupt_final() {
         &StageGuard::default()
     )
     .unwrap();
+
     assert!(reader.finish().is_err());
 }

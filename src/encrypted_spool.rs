@@ -97,15 +97,19 @@ pub fn encrypt_spool<
     }
 
     guard.check().map_err(|_| SpoolError::RESOURCE)?;
+
     let mut written = count_bytes(
         0,
         HEADER_BYTES + FINAL_BYTES,
         limits.ciphertext_bytes
     )?;
+
     let mut prefix = [0_u8; 16];
     getrandom::fill(&mut prefix).map_err(|_| SpoolError::RANDOM)?;
+
     let cipher =
         XChaCha20Poly1305::new_from_slice(key.as_ref()).map_err(|_| SpoolError::INVALID_INPUT)?;
+
     destination.write_all(MAGIC).map_err(SpoolError::IO)?;
     destination.write_all(&prefix).map_err(SpoolError::IO)?;
     let mut buffer = Zeroizing::new([0_u8; CHUNK_BYTES]);
@@ -131,12 +135,14 @@ pub fn encrypt_spool<
             limits.ciphertext_bytes
         )?;
         let length = count as u32;
+
         let aad = get_aad(
             context,
             0,
             counter,
             length
         );
+
         let encrypted = cipher
             .encrypt(
                 &Array(get_nonce(
@@ -149,6 +155,7 @@ pub fn encrypt_spool<
                 }
             )
             .map_err(|_| SpoolError::AUTHENTICATION)?;
+
         guard.check().map_err(|_| SpoolError::RESOURCE)?;
         destination
             .write_all(&length.to_be_bytes())
@@ -161,12 +168,14 @@ pub fn encrypt_spool<
     let mut final_record = [0_u8; 16];
     final_record[..8].copy_from_slice(&plaintext.to_be_bytes());
     final_record[8..].copy_from_slice(&counter.to_be_bytes());
+
     let aad = get_aad(
         context,
         1,
         counter,
         0
     );
+
     let encrypted = cipher
         .encrypt(
             &Array(get_nonce(
@@ -179,6 +188,7 @@ pub fn encrypt_spool<
             }
         )
         .map_err(|_| SpoolError::AUTHENTICATION)?;
+
     destination
         .write_all(&0_u32.to_be_bytes())
         .map_err(SpoolError::IO)?;
@@ -205,11 +215,13 @@ pub fn decrypt_spool<
     }
 
     guard.check().map_err(|_| SpoolError::RESOURCE)?;
+
     let mut read_bytes = count_bytes(
         0,
         HEADER_BYTES,
         limits.ciphertext_bytes
     )?;
+
     let mut header = [0_u8; HEADER_BYTES as usize];
     source.read_exact(&mut header).map_err(SpoolError::IO)?;
 
@@ -219,8 +231,10 @@ pub fn decrypt_spool<
 
     let mut prefix = [0_u8; 16];
     prefix.copy_from_slice(&header[8..]);
+
     let cipher =
         XChaCha20Poly1305::new_from_slice(key.as_ref()).map_err(|_| SpoolError::INVALID_INPUT)?;
+
     let mut counter = 0_u64;
     let mut plaintext = 0_u64;
 
@@ -242,11 +256,13 @@ pub fn decrypt_spool<
         }
 
         let is_final = length == 0;
+
         let encrypted_len = if is_final {
             16 + TAG_BYTES
         } else {
             length as usize + TAG_BYTES
         };
+
         read_bytes = count_bytes(
             read_bytes,
             encrypted_len as u64,
@@ -254,12 +270,14 @@ pub fn decrypt_spool<
         )?;
         let mut encrypted = vec![0_u8; encrypted_len];
         source.read_exact(&mut encrypted).map_err(SpoolError::IO)?;
+
         let aad = get_aad(
             context,
             u8::from(is_final),
             counter,
             length
         );
+
         let decrypted = cipher
             .decrypt(
                 &Array(get_nonce(
@@ -272,6 +290,7 @@ pub fn decrypt_spool<
                 }
             )
             .map_err(|_| SpoolError::AUTHENTICATION)?;
+
         let decrypted = Zeroizing::new(decrypted);
 
         if is_final {
@@ -334,15 +353,19 @@ impl<W: Write> EncryptedSpoolWriter<W> {
         }
 
         guard.check().map_err(|_| SpoolError::RESOURCE)?;
+
         let ciphertext_bytes = count_bytes(
             0,
             HEADER_BYTES + FINAL_BYTES,
             limits.ciphertext_bytes
         )?;
+
         let mut prefix = [0_u8; 16];
         getrandom::fill(&mut prefix).map_err(|_| SpoolError::RANDOM)?;
+
         let cipher = XChaCha20Poly1305::new_from_slice(key.as_ref())
             .map_err(|_| SpoolError::INVALID_INPUT)?;
+
         destination.write_all(MAGIC).map_err(SpoolError::IO)?;
         destination.write_all(&prefix).map_err(SpoolError::IO)?;
 
@@ -371,21 +394,25 @@ impl<W: Write> EncryptedSpoolWriter<W> {
 
         self.guard.check().map_err(|_| SpoolError::RESOURCE)?;
         let length = self.buffer.len() as u32;
+
         let next_counter = self
             .counter
             .checked_add(1)
             .ok_or(SpoolError::BUDGET_EXCEEDED)?;
+
         let next_bytes = count_bytes(
             self.ciphertext_bytes,
             4 + u64::from(length) + TAG_BYTES as u64,
             self.limits.ciphertext_bytes
         )?;
+
         let aad = get_aad(
             &self.context,
             0,
             self.counter,
             length
         );
+
         self.cipher
             .encrypt_in_place(
                 &Array(get_nonce(
@@ -423,12 +450,14 @@ impl<W: Write> EncryptedSpoolWriter<W> {
         let mut final_record = [0_u8; 16];
         final_record[..8].copy_from_slice(&self.plaintext_bytes.to_be_bytes());
         final_record[8..].copy_from_slice(&self.counter.to_be_bytes());
+
         let aad = get_aad(
             &self.context,
             1,
             self.counter,
             0
         );
+
         let encrypted = self
             .cipher
             .encrypt(
@@ -442,6 +471,7 @@ impl<W: Write> EncryptedSpoolWriter<W> {
                 }
             )
             .map_err(|_| SpoolError::AUTHENTICATION)?;
+
         self.guard.check().map_err(|_| SpoolError::RESOURCE)?;
         self.destination
             .write_all(&0_u32.to_be_bytes())
@@ -468,11 +498,13 @@ impl<W: Write> Write for EncryptedSpoolWriter<W> {
         > = (|| {
             self.guard.check().map_err(|_| SpoolError::RESOURCE)?;
             let count = bytes.len().min(CHUNK_BYTES - self.buffer.len());
+
             let next_plaintext = count_bytes(
                 self.plaintext_bytes,
                 count as u64,
                 self.limits.plaintext_bytes
             )?;
+
             self.buffer.extend_from_slice(&bytes[..count]);
             self.plaintext_bytes = next_plaintext;
 
@@ -543,11 +575,13 @@ impl<R: Read> EncryptedSpoolReader<R> {
         }
 
         guard.check().map_err(|_| SpoolError::RESOURCE)?;
+
         let ciphertext_bytes = count_bytes(
             0,
             HEADER_BYTES,
             limits.ciphertext_bytes
         )?;
+
         let mut header = [0_u8; HEADER_BYTES as usize];
         source.read_exact(&mut header).map_err(SpoolError::IO)?;
 
@@ -557,6 +591,7 @@ impl<R: Read> EncryptedSpoolReader<R> {
 
         let mut prefix = [0_u8; 16];
         prefix.copy_from_slice(&header[8..]);
+
         let cipher = XChaCha20Poly1305::new_from_slice(key.as_ref())
             .map_err(|_| SpoolError::INVALID_INPUT)?;
 
@@ -602,11 +637,13 @@ impl<R: Read> EncryptedSpoolReader<R> {
         }
 
         let is_final = length == 0;
+
         let encrypted_bytes = if is_final {
             16 + TAG_BYTES
         } else {
             length as usize + TAG_BYTES
         };
+
         self.ciphertext_bytes = count_bytes(
             self.ciphertext_bytes,
             encrypted_bytes as u64,
@@ -625,6 +662,7 @@ impl<R: Read> EncryptedSpoolReader<R> {
             self.counter,
             length
         );
+
         self.cipher
             .decrypt_in_place(
                 &Array(get_nonce(
@@ -745,11 +783,14 @@ mod memory_tests {
     #[test]
     fn streams_reuse_one_record_buffer_and_release_it_at_verified_eof() {
         let key = Zeroizing::new([23_u8; 32]);
+
         let limits = SpoolLimits {
             plaintext_bytes: 4 * CHUNK_BYTES as u64,
             ciphertext_bytes: 5 * CHUNK_BYTES as u64
         };
+
         let guard = StageGuard::default();
+
         let mut writer =
             EncryptedSpoolWriter::new(
                 Vec::new(),
@@ -759,6 +800,7 @@ mod memory_tests {
                 &guard
             )
                 .unwrap();
+
         let input = [0x5a_u8; 8192];
 
         for _ in 0..24 {
@@ -767,6 +809,7 @@ mod memory_tests {
         }
 
         let ciphertext = writer.finish().unwrap();
+
         let mut reader =
             EncryptedSpoolReader::new(
                 &ciphertext[..],
@@ -776,6 +819,7 @@ mod memory_tests {
                 &guard
             )
                 .unwrap();
+
         let mut output = [0_u8; 8192];
         let mut total_bytes = 0;
 

@@ -67,6 +67,7 @@ fn encrypt_raw(
 #[test]
 fn seals_and_authenticates_golden_manifest() {
     let directory = private_directory();
+
     let mut spool = ManifestSpool::create(
         &directory.path().join("manifest.sqlite"),
         relic::manifest_spool::SpoolLimits {
@@ -76,12 +77,15 @@ fn seals_and_authenticates_golden_manifest() {
         }
     )
     .unwrap();
+
     let entry: ManifestEntry =
         serde_json::from_str(include_str!("../fixtures/contracts/manifest_entry.json")).unwrap();
+
     spool.add_entry(&entry).unwrap();
     let key = Zeroizing::new([7_u8; 32]);
     let binding = binding();
     let mut ciphertext = Vec::new();
+
     let sealed = seal_manifest(
         &spool,
         &binding,
@@ -91,6 +95,7 @@ fn seals_and_authenticates_golden_manifest() {
         &StageGuard::default()
     )
     .unwrap();
+
     assert_eq!(
         sealed.digest,
         "sha256:e77e8179915ad471fadc683b82f6a8a016c9e11319b14688e10cf37cb45a6d85"
@@ -150,11 +155,13 @@ fn rejects_noncanonical_and_oversized_frames_even_when_authenticated() {
     let binding = binding();
     let mut malformed = b"relic/logical-manifest/v1\0".to_vec();
     malformed.extend_from_slice(&(1024_u32 * 1024 + 1).to_be_bytes());
+
     let ciphertext = encrypt_raw(
         &malformed,
         &binding,
         &key
     );
+
     assert!(
         verify_sealed_manifest(
             &mut &ciphertext[..],
@@ -170,11 +177,13 @@ fn rejects_noncanonical_and_oversized_frames_even_when_authenticated() {
     let header = br#"{ "schema_version":1,"capture_id":"capture_1","entry_count":"0"}"#;
     noncanonical.extend_from_slice(&(header.len() as u32).to_be_bytes());
     noncanonical.extend_from_slice(header);
+
     let ciphertext = encrypt_raw(
         &noncanonical,
         &binding,
         &key
     );
+
     assert!(
         verify_sealed_manifest(
             &mut &ciphertext[..],
@@ -197,6 +206,7 @@ fn sorter_failure_never_finishes_artifact_authentication() {
     let directory = private_directory();
     let key = Zeroizing::new([7; 32]);
     let guard = StageGuard::default();
+
     let mut sorter = EncryptedManifestSort::create(
         directory.path(),
         &key,
@@ -213,8 +223,10 @@ fn sorter_failure_never_finishes_artifact_authentication() {
         &guard
     )
     .unwrap();
+
     let entry: ManifestEntry =
         serde_json::from_str(include_str!("../fixtures/contracts/manifest_entry.json")).unwrap();
+
     sorter.add_entry(&entry).unwrap();
     sorter.add_entry(&entry).unwrap();
     let mut ciphertext = Vec::new();

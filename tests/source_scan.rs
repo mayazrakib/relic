@@ -56,6 +56,7 @@ fn scans_unsorted_names_and_hashes_file_bytes() {
         root.join("z_last"),
         b""
     ).unwrap();
+
     let spool = scan_source(
         &root,
         "source_1",
@@ -64,6 +65,7 @@ fn scans_unsorted_names_and_hashes_file_bytes() {
         &StageGuard::default()
     )
     .unwrap();
+
     assert_eq!(
         spool.get_entry_count(),
         4
@@ -99,6 +101,7 @@ fn preserves_non_utf8_names_on_linux_filesystem() {
         root.join(std::ffi::OsString::from_vec(vec![0xff])),
         b""
     ).unwrap();
+
     let spool = scan_source(
         &root,
         "source_1",
@@ -107,6 +110,7 @@ fn preserves_non_utf8_names_on_linux_filesystem() {
         &StageGuard::default()
     )
     .unwrap();
+
     let mut files = Vec::new();
     spool
         .visit_sorted(|entry| {
@@ -156,6 +160,7 @@ fn rejects_symlinks_limits_and_cancellation_without_returning_spool() {
             limits,
             &guard
         );
+
         assert!(
             result.is_err(),
             "accepted {scenario}"
@@ -178,6 +183,7 @@ fn pinned_scan_rejects_replaced_endpoint_before_enumeration() {
     let source = root.join("source");
     fs::create_dir(&source).unwrap();
     let metadata = fs::metadata(&source).unwrap();
+
     let endpoint = LocalEndpoint::resolve(
         &source,
         FileIdentity {
@@ -186,11 +192,13 @@ fn pinned_scan_rejects_replaced_endpoint_before_enumeration() {
         }
     )
     .unwrap();
+
     fs::rename(
         &source,
         root.join("old")
     ).unwrap();
     fs::create_dir(&source).unwrap();
+
     let result = scan_source_pinned(
         &endpoint,
         "source_1",
@@ -198,5 +206,6 @@ fn pinned_scan_rejects_replaced_endpoint_before_enumeration() {
         get_limits(),
         &StageGuard::default()
     );
+
     assert!(matches!(result, Err(ScanError::ENDPOINT)));
 }

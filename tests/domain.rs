@@ -30,6 +30,7 @@ fn binding(
 #[test]
 fn aggregates_across_attempts_and_preserves_canceled_receipts() {
     let destinations = BTreeSet::from([DestinationId("a".into()), DestinationId("b".into())]);
+
     let mut occurrence = Occurrence::new(
         OccurrenceId("one".into()),
         CaptureId("capture".into()),
@@ -37,6 +38,7 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
         None
     )
     .unwrap();
+
     occurrence.set_ready().unwrap();
     occurrence
         .admit_attempt(&Attempt::new(
@@ -49,6 +51,7 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
         "one",
         "capture"
     );
+
     occurrence.bind_publication(first.clone()).unwrap();
     occurrence.record_receipt(&first).unwrap();
     occurrence.record_receipt(&first).unwrap();
@@ -71,6 +74,7 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
         "one",
         "capture"
     );
+
     occurrence.bind_publication(second.clone()).unwrap();
     occurrence
         .mark_uncertain(&DestinationId("b".into()))
@@ -98,6 +102,7 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
         Some(OccurrenceId("one".into()))
     )
     .unwrap();
+
     assert!(canceled.get_receipts().is_empty());
     canceled.set_ready().unwrap();
     canceled
@@ -114,6 +119,7 @@ fn aggregates_across_attempts_and_preserves_canceled_receipts() {
         "two",
         "new"
     );
+
     canceled.bind_publication(bound.clone()).unwrap();
     let mut changed = bound.clone();
     changed.source_view_id = SourceViewId("changed".into());

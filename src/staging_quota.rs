@@ -88,6 +88,7 @@ pub fn reserve_owned_staging_quota(
         &crate::resources::StageGuard::default()
     )
     .map_err(|_| StateError::EffectConflict)?;
+
     let capacity = endpoint
         .capacity()
         .map_err(|_| StateError::EffectConflict)?;
@@ -144,6 +145,7 @@ fn is_empty(
         libc::F_DUPFD_CLOEXEC,
         3
     ) };
+
     let duplicate_error = if fd < 0 {
         Some(std::io::Error::last_os_error())
     } else {

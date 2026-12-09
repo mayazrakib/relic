@@ -114,6 +114,7 @@ fn read_resource(
             row.get(4)?
         ))
     ).optional()?;
+
     row.map(|(binding, epoch, fence, effect_state, repository_id)| {
         Ok(GatewayResourceRecord {
             binding: serde_json::from_str(&binding)?,
@@ -143,6 +144,7 @@ fn read_admission(
             row.get(4)?
         ))
     ).optional()?;
+
     row.map(
         |(binding, epoch, fence, request_type, admission_decision)| {
             if request_type != "publication" || admission_decision != "accepted" {
@@ -178,6 +180,7 @@ fn read_execution(
         u32,
         Option<String>
     );
+
     let row: Option<ExecutionRow> = connection.query_row(
         "SELECT resource_id,receiver_epoch,fence_generation,effect_state,native_result_id,worker_identity,verify_attempts,verification_worker_identity FROM gateway_executions WHERE admission_id=?1 AND ordinal=?2",
         params![
@@ -195,6 +198,7 @@ fn read_execution(
             row.get(7)?
         ))
     ).optional()?;
+
     row.map(
         |(
             resource_id,
@@ -277,6 +281,7 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         if let Some(old) = read_resource(
             &tx,
             &binding.resource_id
@@ -298,10 +303,12 @@ impl StateStore {
                 encode_canonical(binding)?
             ]
         )?;
+
         let result = read_resource(
             &tx,
             &binding.resource_id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -322,15 +329,18 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let old = read_resource(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         check_epoch(
             &old,
             epoch,
             fence
         )?;
+
         let layout_state: Option<String> = tx
             .query_row(
                 "SELECT effect_state FROM gateway_layouts WHERE resource_id=?1",
@@ -338,6 +348,7 @@ impl StateStore {
                 |row| row.get(0)
             )
             .optional()?;
+
         if layout_state.is_some_and(|state| state != "initialized") {
             return Err(StateError::EffectConflict);
         }
@@ -362,6 +373,7 @@ impl StateStore {
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -377,10 +389,12 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let record = read_resource(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         check_epoch(
             &record,
             epoch,
@@ -390,10 +404,12 @@ impl StateStore {
             "UPDATE gateway_resources SET effect_state='blocked' WHERE resource_id=?1",
             [id]
         )?;
+
         let result = read_resource(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -412,10 +428,12 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let old = read_resource(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         check_epoch(
             &old,
             epoch,
@@ -451,10 +469,12 @@ impl StateStore {
                 id
             ]
         )?;
+
         let result = read_resource(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -497,6 +517,7 @@ impl StateStore {
             .effective_policy
             .as_object()
             .ok_or(StateError::InvalidInput)?;
+
         let fields = [
             "job",
             "destination",
@@ -532,13 +553,16 @@ impl StateStore {
 
         let key = encode_canonical(&binding.commit_key)?;
         let encoded = encode_canonical(binding)?;
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let res = read_resource(
             &tx,
             &binding.resource_id
         )?.ok_or(StateError::EffectConflict)?;
+
         check_epoch(
             &res,
             epoch,
@@ -577,6 +601,7 @@ impl StateStore {
                 &tx,
                 &id
             )?.ok_or(StateError::EffectConflict)?;
+
             tx.commit()?;
 
             return Ok(result);
@@ -605,14 +630,17 @@ impl StateStore {
                 row.get(2)?
             ))
         ).optional()?;
+
         let (hash, publication, state) = pubrow.ok_or(StateError::EffectConflict)?;
         let publication: Value = serde_json::from_str(&publication)?;
+
         let policy_digest =
             crate::identity::hash_domain(
                 "relic/effective-policy/v1",
                 &binding.effective_policy
             )
                 .map_err(|_| StateError::InvalidInput)?;
+
         if publication["policy_digest"] != policy_digest
             || hash != binding.payload_hash
             || publication["capture_id"] != binding.capture_id
@@ -667,11 +695,13 @@ impl StateStore {
             "UPDATE publication_intents SET effect_state='admitted' WHERE commit_key=?1 AND effect_state='prepared'",
             [key]
         )?;
+
         let result =
             read_admission(
                 &tx,
                 &binding.admission_id
             )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -724,15 +754,18 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let item = read_admission(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         let res =
             read_resource(
                 &tx,
                 &item.binding.resource_id
             )?.ok_or(StateError::EffectConflict)?;
+
         check_epoch(
             &res,
             epoch,
@@ -764,6 +797,7 @@ impl StateStore {
                 row.get(1)?
             ))
         ).optional()?;
+
         let ordinal = match last {
             None => 1,
             Some((n, state)) if state == "proven_unpublished" && n < 3 => n + 1,
@@ -806,6 +840,7 @@ impl StateStore {
             id,
             ordinal
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -830,15 +865,18 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let old = read_execution(
             &tx,
             id,
             ordinal
         )?.ok_or(StateError::EffectConflict)?;
+
         let resource = read_resource(
             &tx,
             &old.resource_id
         )?.ok_or(StateError::EffectConflict)?;
+
         check_epoch(
             &resource,
             epoch,
@@ -872,6 +910,7 @@ impl StateStore {
             id,
             ordinal
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -891,16 +930,19 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let execution = read_execution(
             &tx,
             id,
             ordinal
         )?.ok_or(StateError::EffectConflict)?;
+
         let resource =
             read_resource(
                 &tx,
                 &execution.resource_id
             )?.ok_or(StateError::EffectConflict)?;
+
         check_epoch(
             &resource,
             epoch,
@@ -929,11 +971,13 @@ impl StateStore {
                 ordinal
             ]
         )?;
+
         let result = read_execution(
             &tx,
             id,
             ordinal
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -960,16 +1004,19 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let execution = read_execution(
             &tx,
             id,
             ordinal
         )?.ok_or(StateError::EffectConflict)?;
+
         let resource =
             read_resource(
                 &tx,
                 &execution.resource_id
             )?.ok_or(StateError::EffectConflict)?;
+
         check_epoch(
             &resource,
             epoch,
@@ -1011,6 +1058,7 @@ impl StateStore {
             id,
             ordinal
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -1084,15 +1132,18 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let old = read_execution(
             &tx,
             id,
             ordinal
         )?.ok_or(StateError::EffectConflict)?;
+
         let res = read_resource(
             &tx,
             &old.resource_id
         )?.ok_or(StateError::EffectConflict)?;
+
         check_epoch(
             &res,
             epoch,
@@ -1147,6 +1198,7 @@ impl StateStore {
                 ordinal
             ]
         )?;
+
         let key = encode_canonical(
             &read_admission(
                 &tx,
@@ -1186,6 +1238,7 @@ impl StateStore {
             id,
             ordinal
         )?.ok_or(StateError::EffectConflict)?;
+
         tx.commit()?;
         Ok(result)
     }
@@ -1247,22 +1300,27 @@ impl StateStore {
         StateError
     > {
         crate::contracts::validate_record(receipt).map_err(|_| StateError::InvalidInput)?;
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let old = read_execution(
             &tx,
             id,
             ordinal
         )?.ok_or(StateError::EffectConflict)?;
+
         let item = read_admission(
             &tx,
             id
         )?.ok_or(StateError::EffectConflict)?;
+
         let res = read_resource(
             &tx,
             &old.resource_id
         )?.ok_or(StateError::EffectConflict)?;
+
         check_epoch(
             &res,
             epoch,
@@ -1286,8 +1344,10 @@ impl StateStore {
                 [encode_canonical(&item.binding.commit_key)?],
                 |row| row.get(0)
             ).optional()?.flatten();
+
             let existing: Value =
                 serde_json::from_str(existing.as_deref().ok_or(StateError::EffectConflict)?)?;
+
             if existing != *receipt {
                 return Err(StateError::IdempotencyConflict);
             }
@@ -1328,6 +1388,7 @@ impl StateStore {
         }
 
         let key = encode_canonical(&item.binding.commit_key)?;
+
         let (binding,state,native):(String,String,Option<String>)=tx.query_row(
             "SELECT binding,effect_state,native_result_id FROM publication_intents WHERE commit_key=?1",
             [&key],
@@ -1337,6 +1398,7 @@ impl StateStore {
                 row.get(2)?
             ))
         )?;
+
         let binding: Value = serde_json::from_str(&binding)?;
 
         if state != "published"
@@ -1419,6 +1481,7 @@ impl StateStore {
         }
 
         let mut statement=self.connection.prepare("SELECT a.admission_id FROM gateway_admissions a JOIN publication_intents p ON p.commit_key=a.commit_key WHERE a.resource_id=?1 AND a.admission_id>?2 AND p.effect_state!='verified' ORDER BY a.admission_id LIMIT ?3")?;
+
         let rows = statement.query_map(
             params![
                 resource_id,
@@ -1432,6 +1495,7 @@ impl StateStore {
             >(0)
         }
         )?;
+
         let mut result = Vec::new();
 
         for row in rows {

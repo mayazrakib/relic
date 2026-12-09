@@ -149,6 +149,7 @@ mod unix {
         ) -> std::io::Result<usize> {
             self.guard.check().map_err(std::io::Error::other)?;
             let count = self.file.read(bytes)?;
+
             let total = self
                 .read_bytes
                 .checked_add(count as u64)
@@ -396,6 +397,7 @@ mod unix {
         > {
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
             let digest = Sha256::digest(id.as_bytes());
+
             let name = format!(
                 ".{}_{}.lock",
                 kind.get_lock_prefix(),
@@ -404,6 +406,7 @@ mod unix {
                     .map(|byte| format!("{byte:02x}"))
                     .collect::<String>()
             );
+
             let file = self.open_file(
                 &name,
                 libc::O_RDWR | libc::O_CREAT
@@ -551,6 +554,7 @@ mod unix {
                 .endpoint
                 .capacity()
                 .map_err(|_| ArtifactStoreError::WRONG_STORAGE)?;
+
             let reserve = MIN_FREE_BYTES.max(capacity.capacity_bytes.div_ceil(20));
 
             if limits
@@ -569,17 +573,20 @@ mod unix {
                         .effect_state
                 }
             };
+
             self.reserve_quota(
                 state,
                 binding,
                 kind,
                 limits
             )?;
+
             let lock = self.acquire_lock(
                 &binding.capture_id,
                 kind,
                 guard
             )?;
+
             let pending = kind.get_pending_name(&binding.artifact_id);
 
             if effect_state != "prepared"
@@ -590,6 +597,7 @@ mod unix {
             }
 
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
+
             let file = self.open_file(
                 &pending,
                 libc::O_RDWR | libc::O_CREAT | libc::O_EXCL
@@ -623,6 +631,7 @@ mod unix {
             let capture = state
                 .get_capture(&record.binding.capture_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
+
             let (digest, length, manifest) =
                 Self::inspect_file(
                     file,
@@ -690,6 +699,7 @@ mod unix {
             }
 
             file.seek(SeekFrom::Start(0))?;
+
             let (manifest, read_bytes, hash) = {
                 let mut reader = CiphertextReader {
                     file,
@@ -698,6 +708,7 @@ mod unix {
                     read_bytes: 0,
                     limit_bytes: length
                 };
+
                 let manifest = inspect(&mut reader)?;
 
                 (manifest, reader.read_bytes, reader.hasher)
@@ -732,6 +743,7 @@ mod unix {
                     &kind.get_pending_name(&binding.artifact_id),
                     libc::O_RDONLY
                 )?;
+
             let expected = file.metadata()?;
             let observed = staged.metadata()?;
 
@@ -741,6 +753,7 @@ mod unix {
 
             let pending = CString::new(kind.get_pending_name(&binding.artifact_id))
                 .map_err(|_| ArtifactStoreError::INVALID)?;
+
             let final_name = CString::new(binding.relative_name.as_str())
                 .map_err(|_| ArtifactStoreError::INVALID)?;
             // Generated single components and the pinned directory descriptor stay valid throughout linkat.
@@ -766,6 +779,7 @@ mod unix {
                 &binding.relative_name,
                 libc::O_RDONLY
             )?;
+
             let expected = file.metadata()?;
             let actual = final_file.metadata()?;
 
@@ -827,9 +841,11 @@ mod unix {
 
             stage.guard.check().map_err(ArtifactStoreError::RESOURCE)?;
             stage.file.sync_all()?;
+
             let record = state
                 .get_manifest_artifact(&stage.binding.artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
+
             let (cipher_digest, length, actual) = self.verify_file(
                 state,
                 &record,
@@ -876,13 +892,16 @@ mod unix {
             ArtifactStoreError
         > {
             check_limits(verification.limits.spool)?;
+
             let capture = state
                 .get_capture(&record.binding.capture_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
+
             let manifest_id = capture
                 .manifest_artifact_id
                 .as_deref()
                 .ok_or(ArtifactStoreError::RECONCILIATION_REQUIRED)?;
+
             let manifest_record = state
                 .get_manifest_artifact(manifest_id)?
                 .ok_or(ArtifactStoreError::RECONCILIATION_REQUIRED)?;
@@ -910,6 +929,7 @@ mod unix {
                     .parse()
                     .map_err(|_| ArtifactStoreError::INVALID)?
             };
+
             let (ciphertext_digest, ciphertext_bytes, summary) = Self::inspect_file(
                 file,
                 verification.limits.spool.ciphertext_bytes,
@@ -928,6 +948,7 @@ mod unix {
                     .map_err(ArtifactStoreError::PAYLOAD)
                 }
             )?;
+
             let seal = PayloadArtifactSeal {
                 ciphertext_digest,
                 ciphertext_bytes,
@@ -987,6 +1008,7 @@ mod unix {
             }
 
             stage.guard.check().map_err(ArtifactStoreError::RESOURCE)?;
+
             let record = state
                 .get_payload_artifact(&stage.binding.artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
@@ -998,6 +1020,7 @@ mod unix {
             }
 
             stage.file.sync_all()?;
+
             let seal = self.verify_payload_file(
                 state,
                 &record,
@@ -1006,6 +1029,7 @@ mod unix {
                 &stage.guard,
                 &mut DiscardPayload
             )?;
+
             stage.guard.check().map_err(ArtifactStoreError::RESOURCE)?;
             self.publish_file(
                 &stage.binding,
@@ -1032,9 +1056,11 @@ mod unix {
         > {
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
             check_limits(verification.limits.spool)?;
+
             let record = state
                 .get_payload_artifact(artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
+
             let location = get_payload_location(&record.binding);
             self.check_binding(
                 &location,
@@ -1051,12 +1077,14 @@ mod unix {
                 ArtifactKind::PAYLOAD,
                 verification.limits.spool
             )?;
+
             let _lock =
                 self.acquire_lock(
                     &record.binding.capture_id,
                     ArtifactKind::PAYLOAD,
                     guard
                 )?;
+
             let record = state
                 .get_payload_artifact(artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
@@ -1082,10 +1110,12 @@ mod unix {
             } else {
                 &pending
             };
+
             let mut file = self.open_file(
                 name,
                 libc::O_RDONLY
             )?;
+
             let seal = self.verify_payload_file(
                 state,
                 &record,
@@ -1094,6 +1124,7 @@ mod unix {
                 guard,
                 &mut DiscardPayload
             )?;
+
             file.sync_all()?;
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
 
@@ -1135,6 +1166,7 @@ mod unix {
             let record = state
                 .get_payload_artifact(artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
+
             let location = get_payload_location(&record.binding);
             self.check_binding(
                 &location,
@@ -1151,6 +1183,7 @@ mod unix {
                     ArtifactKind::PAYLOAD,
                     guard
                 )?;
+
             let record = state
                 .get_payload_artifact(artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
@@ -1163,6 +1196,7 @@ mod unix {
                 &location.relative_name,
                 libc::O_RDONLY
             )?;
+
             self.verify_payload_file(
                 state,
                 &record,
@@ -1194,9 +1228,11 @@ mod unix {
         > {
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
             check_limits(limits)?;
+
             let record = state
                 .get_manifest_artifact(artifact_id)?
                 .ok_or(ArtifactStoreError::INVALID)?;
+
             self.check_binding(
                 &record.binding,
                 ArtifactKind::MANIFEST
@@ -1212,6 +1248,7 @@ mod unix {
                 ArtifactKind::MANIFEST,
                 limits
             )?;
+
             let _lock =
                 self.acquire_lock(
                     &record.binding.capture_id,
@@ -1240,10 +1277,12 @@ mod unix {
             } else {
                 &pending
             };
+
             let mut file = self.open_file(
                 name,
                 libc::O_RDONLY
             )?;
+
             let (cipher_digest, length, manifest) =
                 self.verify_file(
                     state,
@@ -1253,6 +1292,7 @@ mod unix {
                     limits,
                     guard
                 )?;
+
             file.sync_all()?;
             guard.check().map_err(ArtifactStoreError::RESOURCE)?;
 
@@ -1293,6 +1333,7 @@ mod unix {
 
             let result = (|| {
                 self.guard.check().map_err(std::io::Error::other)?;
+
                 let maximum = self
                     .written_bytes
                     .checked_add(bytes.len() as u64)

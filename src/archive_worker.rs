@@ -243,10 +243,12 @@ mod linux {
         WorkerProtocolError
     > {
         endpoint.revalidate().map_err(|_| WorkerProtocolError::IO)?;
+
         let name = format!(
             ".relic-sort-{}",
             uuid::Uuid::now_v7().simple()
         );
+
         let component =
             std::ffi::CString::new(name.as_str()).map_err(|_| WorkerProtocolError::INVALID)?;
         // SAFETY: the pinned directory descriptor and NUL-terminated component remain live.
@@ -283,6 +285,7 @@ mod linux {
         let scratch = ScratchDirectory {
             path: base.join(name)
         };
+
         endpoint.revalidate().map_err(|_| WorkerProtocolError::IO)?;
         Ok(scratch)
     }
@@ -376,6 +379,7 @@ mod linux {
             pinned.as_raw_fd()
         ))
             .map_err(|_| WorkerProtocolError::IO)?;
+
         let actual = file.metadata().map_err(|_| WorkerProtocolError::IO)?;
 
         if actual.dev() != metadata.dev() || actual.ino() != metadata.ino() {
@@ -393,10 +397,12 @@ mod linux {
         WorkerProtocolError
     > {
         use std::os::unix::ffi::OsStrExt;
+
         let parent_path = request
             .owner_lock
             .parent()
             .ok_or(WorkerProtocolError::INVALID)?;
+
         if request.repository_dir.parent() != Some(parent_path)
             || request.scratch_dir.parent() != Some(parent_path)
         {
@@ -417,20 +423,24 @@ mod linux {
                 .as_bytes()
         )
         .map_err(|_| WorkerProtocolError::INVALID)?;
+
         let file = open_regular(
             parent.directory(),
             &name
         )?;
+
         let identity = FileIdentity {
             device: request.owner_lock_identity.device,
             inode: request.owner_lock_identity.inode
         };
+
         let lease = OwnerLease {
             file,
             parent,
             name,
             identity
         };
+
         lease.check()?;
         lease
             .file
@@ -528,11 +538,13 @@ mod linux {
             }
 
             let directory_before = directory.metadata().map_err(|_| WorkerProtocolError::IO)?;
+
             let entries = fs::read_dir(format!(
                 "/proc/self/fd/{}",
                 directory.as_raw_fd()
             ))
                 .map_err(|_| WorkerProtocolError::IO)?;
+
             for entry in entries {
                 guard.check().map_err(|_| WorkerProtocolError::RESOURCE)?;
                 let entry = entry.map_err(|_| WorkerProtocolError::IO)?;
@@ -542,8 +554,10 @@ mod linux {
                 }
 
                 let name = entry.file_name();
+
                 let name =
                     std::ffi::CString::new(name.as_bytes()).map_err(|_| WorkerProtocolError::IO)?;
+
                 let kind = entry.file_type().map_err(|_| WorkerProtocolError::IO)?;
 
                 if kind.is_dir() {
@@ -591,6 +605,7 @@ mod linux {
                         directory,
                         &name
                     )?;
+
                     let before = file.metadata().map_err(|_| WorkerProtocolError::IO)?;
                     check_entry(
                         directory,
@@ -680,6 +695,7 @@ mod linux {
 
         let state_metadata =
             fs::symlink_metadata(&request.state_dir).map_err(|_| WorkerProtocolError::IO)?;
+
         let state_endpoint = LocalEndpoint::resolve_metadata(
             &request.state_dir,
             FileIdentity {
@@ -688,6 +704,7 @@ mod linux {
             }
         )
         .map_err(|_| WorkerProtocolError::STATE)?;
+
         let repo_endpoint = get_endpoint(&request.repository_dir)?;
         let scratch_endpoint = get_endpoint(&request.scratch_dir)?;
 
@@ -709,6 +726,7 @@ mod linux {
             .map_err(|_| WorkerProtocolError::INVALID)?;
         let state = StateStore::open_readonly(&request.state_dir)
             .map_err(|_| WorkerProtocolError::STATE)?;
+
         if !state
             .is_staging_quota_inventory_complete()
             .map_err(|_| WorkerProtocolError::STATE)?
@@ -723,10 +741,12 @@ mod linux {
             .get_native_run(&request.run_id)
             .map_err(|_| WorkerProtocolError::STATE)?
             .ok_or(WorkerProtocolError::STATE)?;
+
         let stage = state
             .get_archive_stage(&request.stage_binding.stage_id)
             .map_err(|_| WorkerProtocolError::STATE)?
             .ok_or(WorkerProtocolError::STATE)?;
+
         if run.scope_protocol != 1
             || run.operation_token.as_deref() != Some(request.operation_token.as_str())
             || run.effect_state != "running"
@@ -781,14 +801,17 @@ mod linux {
             .get_capture(&stage.binding.capture_id)
             .map_err(|_| WorkerProtocolError::STATE)?
             .ok_or(WorkerProtocolError::STATE)?;
+
         let count = run
             .manifest_entry_count
             .parse::<u64>()
             .map_err(|_| WorkerProtocolError::STATE)?;
+
         let total_bytes = run
             .payload_bytes
             .parse::<u64>()
             .map_err(|_| WorkerProtocolError::STATE)?;
+
         if count == 0
             || count > 10_000
             || capture.manifest_digest.as_deref() != Some(run.manifest_digest.as_str())
@@ -820,22 +843,27 @@ mod linux {
                 usize::from
             )
         );
+
         let job = pool
             .admit_job(
                 &capture.binding.job_id,
                 &guard
             )
             .map_err(|_| WorkerProtocolError::RESOURCE)?;
+
         let key = Zeroizing::new(request.archive_key);
         let can_create = request.operation == ArchiveWorkerOperation::CREATE;
+
         let repository_path = request
             .repository_dir
             .to_str()
             .ok_or(WorkerProtocolError::INVALID)?;
+
         let native = BackendOptions::default()
             .repository(repository_path)
             .to_backends()
             .map_err(|_| WorkerProtocolError::ENGINE)?;
+
         let budget = ArchiveBudgetBackend::new(
             native.repository(),
             request.repository_max_bytes,
@@ -843,16 +871,20 @@ mod linux {
             guard.clone()
         )
         .map_err(|_| WorkerProtocolError::RESOURCE)?;
+
         let backends = RepositoryBackends::new(
             Arc::new(budget),
             None
         );
+
         let options = RepositoryOptions::default().no_cache(true);
         let credentials = Credentials::password(request.repository_password.as_str());
+
         let run_tag = format!(
             "relic-run-{}",
             request.run_id
         );
+
         let stage_tag = format!(
             "relic-stage-{}",
             stage.binding.stage_id
@@ -864,6 +896,7 @@ mod linux {
                 repo_endpoint.directory().as_raw_fd()
             ))
             .map_err(|_| WorkerProtocolError::IO)?;
+
             if entries.next().is_some() {
                 return Err(WorkerProtocolError::STATE);
             }
@@ -890,6 +923,7 @@ mod linux {
                 &stage.binding.storage_endpoint_id
             )
                 .map_err(|_| WorkerProtocolError::STATE)?;
+
             let source = disk
                 .reopen_source(
                     &state,
@@ -902,6 +936,7 @@ mod linux {
                     &job
                 )
                 .map_err(|_| WorkerProtocolError::STATE)?;
+
             let repository = Repository::new(
                 &options,
                 &backends
@@ -915,13 +950,16 @@ mod linux {
                 .map_err(|_| WorkerProtocolError::ENGINE)?
                 .to_indexed_ids()
                 .map_err(|_| WorkerProtocolError::ENGINE)?;
+
             let mut backup = BackupOptions::default();
             backup.parent_opts = ParentOptions::default().force(true);
+
             let snapshot_options = SnapshotOptions::default()
                 .add_tags(&run_tag)
                 .map_err(|_| WorkerProtocolError::INVALID)?
                 .add_tags(&stage_tag)
                 .map_err(|_| WorkerProtocolError::INVALID)?;
+
             repository
                 .archive(
                     &backup,
@@ -938,6 +976,7 @@ mod linux {
 
         owner.check()?;
         guard.check().map_err(|_| WorkerProtocolError::RESOURCE)?;
+
         let repository = Repository::new(
             &options,
             &backends
@@ -947,6 +986,7 @@ mod linux {
             .map_err(|_| WorkerProtocolError::ENGINE)?
             .to_indexed()
             .map_err(|_| WorkerProtocolError::ENGINE)?;
+
         let mut snapshots = crate::archive_snapshot::get_snapshots_checked(
             &repository,
             &repo_endpoint,
@@ -958,6 +998,7 @@ mod linux {
             &guard
         )
         .map_err(|_| WorkerProtocolError::VERIFICATION)?;
+
         if snapshots.len() != 1 {
             return Err(WorkerProtocolError::VERIFICATION);
         }
@@ -980,6 +1021,7 @@ mod linux {
                 "sources"
             )
             .map_err(|_| WorkerProtocolError::VERIFICATION)?;
+
         let mut source_encodings = BTreeMap::new();
         let mut list_options = LsOptions::default();
         list_options.recursive = false;
@@ -1005,6 +1047,7 @@ mod linux {
                 .to_str()
                 .ok_or(WorkerProtocolError::VERIFICATION)?
                 .to_owned();
+
             if source_encodings
                 .insert(
                     id,
@@ -1029,21 +1072,26 @@ mod linux {
                 &guard
             )
             .map_err(|_| WorkerProtocolError::RESOURCE)?;
+
         let retained_scratch_bytes = sync_repository(
             &scratch_endpoint,
             8 * 1024 * 1024,
             &guard
         )?;
+
         let available_scratch_bytes = (8 * 1024 * 1024u64)
             .checked_sub(retained_scratch_bytes)
             .filter(|bytes| *bytes > 0)
             .ok_or(WorkerProtocolError::RESOURCE)?;
+
         let scratch = create_scratch(
             &scratch_endpoint,
             &request.scratch_dir
         )?;
+
         let mut sorter_key = Zeroizing::new([0; 32]);
         getrandom::fill(sorter_key.as_mut()).map_err(|_| WorkerProtocolError::RESOURCE)?;
+
         let mut sorter = EncryptedManifestSort::create(
             &scratch.path,
             &sorter_key,
@@ -1060,10 +1108,12 @@ mod linux {
             &guard
         )
         .map_err(|_| WorkerProtocolError::RESOURCE)?;
+
         let expected = ManifestArtifact {
             digest: run.manifest_digest.clone(),
             entry_count: count
         };
+
         let report = verify_snapshot(
             &repository,
             &snapshot,
@@ -1087,13 +1137,16 @@ mod linux {
             &guard
         )
         .map_err(|_| WorkerProtocolError::VERIFICATION)?;
+
         drop(sorter);
+
         let repository_bytes =
             sync_repository(
                 &repo_endpoint,
                 request.repository_max_bytes,
                 &guard
             )?;
+
         owner.check()?;
 
         if state

@@ -74,12 +74,14 @@ fn request_framing_rejects_trailing_truncated_duplicate_and_unknown_fields() {
         )))
         .is_err()
     );
+
     let duplicate = format!(
         "{{\"protocol_version\":1,{}",
         std::str::from_utf8(&encoded)
             .unwrap()
             .trim_start_matches('{')
     );
+
     assert!(read_request(Cursor::new(get_frame(duplicate.as_bytes()))).is_err());
 }
 
@@ -100,6 +102,7 @@ fn reports_are_length_prefixed_and_enforce_the_limit() {
         payload_bytes: 0,
         repository_bytes: 1024
     };
+
     let mut bytes = Vec::new();
     write_report(
         &mut bytes,

@@ -21,11 +21,14 @@ fn capacity_guard_excludes_other_handles_until_drop() {
         &[],
         &guard
     ).unwrap();
+
     let held = acquire_capacity_guard(
         &state,
         &guard
     ).unwrap();
+
     let other_path = path.clone();
+
     let result = std::thread::spawn(move || {
         let other = StateStore::open(&other_path).unwrap();
         matches!(
@@ -35,6 +38,7 @@ fn capacity_guard_excludes_other_handles_until_drop() {
     })
     .join()
     .unwrap();
+
     assert!(result);
     held.check(
         &state,
@@ -69,10 +73,12 @@ fn replaced_coordinator_cannot_validate_or_be_reacquired() {
         &[],
         &guard
     ).unwrap();
+
     let held = acquire_capacity_guard(
         &state,
         &guard
     ).unwrap();
+
     let other_state = StateStore::open(&root.path().join("other-state")).unwrap();
     assert!(held.check(&other_state, &guard).is_err());
     let lock = path.join(".physical-registry.lock");

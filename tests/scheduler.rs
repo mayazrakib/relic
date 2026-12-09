@@ -42,6 +42,7 @@ fn projector() -> CalendarProjection {
 #[test]
 fn sydney_gap_retains_distinct_nominal_identities() {
     let schedule = CronSchedule::parse("0,30 2 * * *").unwrap();
+
     let start = date(
         2026,
         10,
@@ -49,6 +50,7 @@ fn sydney_gap_retains_distinct_nominal_identities() {
         2,
         0
     );
+
     let end = date(
         2026,
         10,
@@ -56,6 +58,7 @@ fn sydney_gap_retains_distinct_nominal_identities() {
         3,
         0
     );
+
     let projection = projector().project(
         &schedule,
         start,
@@ -63,6 +66,7 @@ fn sydney_gap_retains_distinct_nominal_identities() {
         60,
         10
     ).unwrap();
+
     assert_eq!(
         projection.len(),
         2
@@ -94,6 +98,7 @@ fn sydney_fold_and_catch_up() {
     let schedule = CronSchedule::parse("30 2 * * *").unwrap();
     let mut projector = projector();
     projector.fold_policy = FoldPolicy::BOTH;
+
     let results = projector
         .project(
             &schedule,
@@ -115,6 +120,7 @@ fn sydney_fold_and_catch_up() {
             10
         )
         .unwrap();
+
     assert_eq!(
         results.len(),
         2
@@ -131,6 +137,7 @@ fn sydney_fold_and_catch_up() {
         results[1].intended_utc_instant - results[0].intended_utc_instant,
         Duration::hours(1)
     );
+
     let selected = select_catch_up(
         results.clone(),
         results[1].intended_utc_instant,
@@ -139,6 +146,7 @@ fn sydney_fold_and_catch_up() {
         MissedPolicy::RUN_LATEST
     )
     .unwrap();
+
     assert_eq!(
         selected.selected,
         vec![results[1].clone()]
@@ -172,6 +180,7 @@ fn cron_day_union_leap_day_and_bounds() {
 #[test]
 fn limits_and_fold_choices_are_explicit() {
     let cron = CronSchedule::parse("* * * * *").unwrap();
+
     let start = date(
         2026,
         1,
@@ -179,6 +188,7 @@ fn limits_and_fold_choices_are_explicit() {
         0,
         0
     );
+
     let end = date(
         2026,
         1,
@@ -186,6 +196,7 @@ fn limits_and_fold_choices_are_explicit() {
         0,
         2
     );
+
     assert!(matches!(
         projector().project(&cron, start, end, 2, 1),
         Err(ScheduleError::ResultLimitExceeded)
@@ -193,6 +204,7 @@ fn limits_and_fold_choices_are_explicit() {
     let fold = CronSchedule::parse("30 2 * * *").unwrap();
     let mut second = projector();
     second.fold_policy = FoldPolicy::SECOND;
+
     let results = second
         .project(
             &fold,
@@ -214,10 +226,12 @@ fn limits_and_fold_choices_are_explicit() {
             1
         )
         .unwrap();
+
     assert_eq!(
         results[0].fold_ordinal,
         1
     );
+
     let selected = select_catch_up(
         results.clone(),
         results[0].intended_utc_instant + Duration::hours(25),
@@ -226,6 +240,7 @@ fn limits_and_fold_choices_are_explicit() {
         MissedPolicy::RUN_ALL_BOUNDED
     )
     .unwrap();
+
     assert!(selected.selected.is_empty());
     assert_eq!(
         selected.dropped.len(),

@@ -91,11 +91,13 @@ impl EncryptedManifestSort {
         SortError
     > {
         guard.check().map_err(SortError::RESOURCE)?;
+
         let metadata_bytes = limits
             .max_runs
             .checked_add(1)
             .and_then(|count| count.checked_mul(RUN_METADATA_BYTES))
             .ok_or(SortError::LIMIT)?;
+
         let merge_bytes = limits
             .max_fan_in
             .checked_mul(
@@ -106,6 +108,7 @@ impl EncryptedManifestSort {
                     .ok_or(SortError::LIMIT)?
             )
             .ok_or(SortError::LIMIT)?;
+
         let merge_total = merge_bytes
             .checked_add(
                 limits
@@ -117,6 +120,7 @@ impl EncryptedManifestSort {
             .and_then(|bytes| bytes.checked_add(VALIDATION_RESERVE_BYTES))
             .and_then(|bytes| bytes.checked_add(metadata_bytes))
             .ok_or(SortError::LIMIT)?;
+
         let sort_total = limits
             .max_chunk_bytes
             .checked_mul(2)
@@ -141,11 +145,13 @@ impl EncryptedManifestSort {
         }
 
         let canonical = std::fs::canonicalize(directory).map_err(SortError::IO)?;
+
         let handle = OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC)
             .open(canonical)
             .map_err(SortError::IO)?;
+
         let metadata = handle.metadata().map_err(SortError::IO)?;
         // geteuid has no arguments and reads only the current process identity.
         let owner = unsafe { libc::geteuid() };
@@ -224,6 +230,7 @@ impl EncryptedManifestSort {
             entry_count: "1".into()
         })
         .map_err(SortError::MANIFEST)?;
+
         validator.add_entry(entry).map_err(SortError::MANIFEST)?;
         validator.finish().map_err(SortError::MANIFEST)?;
         let frame = Zeroizing::new(serde_jcs::to_vec(entry).map_err(|_| SortError::INVALID)?);
@@ -233,6 +240,7 @@ impl EncryptedManifestSort {
         }
 
         let key = Zeroizing::new(get_sort_key(entry)?);
+
         let row_bytes = frame
             .len()
             .checked_add(key.len())
@@ -276,6 +284,7 @@ impl EncryptedManifestSort {
         }
 
         let cipher_bytes = get_cipher_bytes(plain_bytes)?;
+
         let total = self
             .ciphertext_bytes
             .checked_add(cipher_bytes)
@@ -294,6 +303,7 @@ impl EncryptedManifestSort {
         self.next_run_id = id.checked_add(1).ok_or(SortError::LIMIT)?;
         let mut context = Zeroizing::new(self.nonce.to_vec());
         context.extend_from_slice(&id.to_be_bytes());
+
         let name = CString::new(format!(
             "run_{}_{}",
             self.nonce
@@ -365,12 +375,15 @@ impl EncryptedManifestSort {
                 .ok_or(SortError::LIMIT)
         }
         )?;
+
         let file = self.create_run(
             plain_bytes,
             self.rows.len() as u64,
             0
         )?;
+
         let run = self.runs.last().ok_or(SortError::INVALID)?;
+
         let mut writer = EncryptedSpoolWriter::new(
             file,
             &self.key,
@@ -476,6 +489,7 @@ impl EncryptedManifestSort {
                 &self.guard
             )
             .map_err(SortError::ENCRYPTED)?;
+
             heads.push(read_row(
                 &mut reader,
                 self.limits.max_frame_bytes
@@ -489,15 +503,18 @@ impl EncryptedManifestSort {
 
         loop {
             self.guard.check().map_err(SortError::RESOURCE)?;
+
             let next = heads
                 .iter()
                 .enumerate()
                 .filter_map(|(index, row)| row.as_ref().map(|row| (index, &row.key)))
                 .min_by(|left, right| left.1.cmp(right.1))
                 .map(|value| value.0);
+
             let Some(index) = next else {
                 break;
             };
+
             let row = heads[index].take().ok_or(SortError::INVALID)?;
 
             if let Some(prior) = &previous {
@@ -572,7 +589,9 @@ impl EncryptedManifestSort {
             entries,
             level
         )?;
+
         let output = self.runs.last().ok_or(SortError::INVALID)?;
+
         let mut writer = EncryptedSpoolWriter::new(
             file,
             &self.key,
@@ -584,6 +603,7 @@ impl EncryptedManifestSort {
             &self.guard
         )
         .map_err(SortError::ENCRYPTED)?;
+
         self.merge_rows(
             indices,
             |row| {
@@ -629,6 +649,7 @@ impl EncryptedManifestSort {
             else {
                 return Ok(());
             };
+
             let indices: Vec<usize> = self
                 .runs
                 .iter()
@@ -637,6 +658,7 @@ impl EncryptedManifestSort {
                 .take(self.limits.max_fan_in)
                 .map(|(index, _)| index)
                 .collect();
+
             self.merge_runs(&indices)?;
         }
     }
@@ -733,6 +755,7 @@ impl EncryptedManifestSort {
             capture_id,
             visit
         );
+
         self.is_failed |= result.is_err();
 
         result
@@ -760,18 +783,22 @@ impl EncryptedManifestSort {
 
         self.flush_run()?;
         self.compact_final()?;
+
         let mut validator = ManifestValidator::new(&ManifestHeader {
             schema_version: 1,
             capture_id: capture_id.to_owned(),
             entry_count: self.entry_count.to_string()
         })
         .map_err(SortError::MANIFEST)?;
+
         let indices: Vec<usize> = (0..self.runs.len()).collect();
         self.merge_rows(
             &indices,
             |row| {
+
             let entry: ManifestEntry =
                 serde_json::from_slice(&row.frame).map_err(|_| SortError::INVALID)?;
+
             validator.add_entry(&entry).map_err(SortError::MANIFEST)?;
             visit(&entry)
         }
@@ -858,6 +885,7 @@ fn get_sort_key(entry: &ManifestEntry) -> Result<
                 .ok_or(SortError::LIMIT)
         }
     )?;
+
     let mut result = Zeroizing::new(Vec::new());
     result
         .try_reserve_exact(capacity)

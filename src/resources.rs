@@ -104,7 +104,9 @@ impl ResourceCaps {
             1,
             4
         ) as u64;
+
         let low = class == ResourceClass::LOW;
+
         let global = Demand {
             data_bytes: if low {
                 128 * MIB
@@ -130,6 +132,7 @@ impl ResourceCaps {
                 2
             }
         };
+
         let mut job = global;
         job.jobs = 1;
         let mut endpoint = global;
@@ -299,6 +302,7 @@ impl ResourcePool {
             .accounting
             .lock()
             .map_err(|_| ResourceError::STATE_UNAVAILABLE)?;
+
         Ok((state.global, state.control_bytes))
     }
 
@@ -326,6 +330,7 @@ impl ResourcePool {
             .accounting
             .lock()
             .map_err(|_| ResourceError::STATE_UNAVAILABLE)?;
+
         guard.check()?;
 
         if (!state.jobs.contains_key(job_id) && state.jobs.len() >= MAX_IDENTITIES)
@@ -435,6 +440,7 @@ impl ResourcePool {
             .accounting
             .lock()
             .map_err(|_| ResourceError::STATE_UNAVAILABLE)?;
+
         guard.check()?;
 
         let total = state
@@ -472,7 +478,9 @@ impl Drop for Reservation {
             .accounting
             .lock()
             .unwrap_or_else(|error| error.into_inner());
+
         state.global = state.global.subtract(self.demand);
+
         let job = state
             .jobs
             .get_mut(&self.job_id)
@@ -558,6 +566,7 @@ impl Drop for ControlReservation {
             .accounting
             .lock()
             .unwrap_or_else(|error| error.into_inner());
+
         state.control_bytes -= self.bytes;
     }
 }

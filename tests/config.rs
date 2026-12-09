@@ -26,6 +26,7 @@ fn get_minimal_job() -> Value {
 fn expands_golden_policy_defaults() {
     let fixture: Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
+
     assert_eq!(
         normalize_job(&get_minimal_job()).unwrap(),
         fixture["job"]
@@ -152,10 +153,12 @@ fn parses_bounded_json_frames_with_unique_keys() {
     assert!(parse_json_bytes(br#"{"items":{"id":1,"id":2}}"#).is_err());
     assert!(parse_json_bytes(b"{} {} ").is_err());
     assert!(parse_json_bytes(&vec![b' '; 1_048_577]).is_err());
+
     let nested = format!(
         "{}0{}",
         "[".repeat(33),
         "]".repeat(33)
     );
+
     assert!(parse_json_bytes(nested.as_bytes()).is_err());
 }

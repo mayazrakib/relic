@@ -226,6 +226,7 @@ fn check_entry(
         entry_count: "1".to_owned()
     })
     .map_err(|_| PayloadError::INVALID)?;
+
     validator
         .add_entry(entry)
         .map_err(|_| PayloadError::INVALID)?;
@@ -384,6 +385,7 @@ impl<
     > {
         check_limits(limits)?;
         let context = get_context(binding)?;
+
         let mut writer = EncryptedSpoolWriter::new(
             destination,
             key,
@@ -392,6 +394,7 @@ impl<
             guard
         )
             .map_err(PayloadError::ENCRYPTED)?;
+
         writer.write_all(DOMAIN)?;
 
         Ok(Self {
@@ -451,11 +454,13 @@ impl<
             path: path.to_vec(),
             size_bytes: size_bytes.to_string()
         };
+
         check_file(
             &header,
             &self.capture_id,
             self.limits
         )?;
+
         let total = self
             .summary
             .payload_bytes
@@ -490,6 +495,7 @@ impl<
     > {
         self.check_live()?;
         let file = self.active.as_mut().ok_or(PayloadError::INVALID)?;
+
         let total = file
             .written_bytes
             .checked_add(bytes.len() as u64)
@@ -614,6 +620,7 @@ impl<
             path,
             size_bytes
         );
+
         self.is_failed |= result.is_err();
 
         result.map_err(ScanError::PAYLOAD)
@@ -643,6 +650,7 @@ impl<
             .add_entry(entry)
             .map_err(ScanError::PAYLOAD)
             .and_then(|()| self.metadata.append_entry(entry));
+
         self.is_failed |= result.is_err();
 
         result
@@ -665,6 +673,7 @@ pub fn visit_payload<
 > {
     check_limits(limits)?;
     let context = get_context(binding)?;
+
     let mut reader = EncryptedSpoolReader::new(
         source,
         key,
@@ -673,6 +682,7 @@ pub fn visit_payload<
         guard
     )
         .map_err(PayloadError::ENCRYPTED)?;
+
     let mut domain = [0; DOMAIN.len()];
     reader.read_exact(&mut domain)?;
 
@@ -730,11 +740,13 @@ pub fn visit_payload<
                     limits
                 )?;
                 let header: PayloadFile = read_frame(&mut reader)?;
+
                 let size_bytes = check_file(
                     &header,
                     &binding.capture_id,
                     limits
                 )?;
+
                 let total = summary
                     .payload_bytes
                     .checked_add(size_bytes)

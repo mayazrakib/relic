@@ -141,6 +141,7 @@ fn check_private(
     let m = file
         .metadata()
         .map_err(|_| PhysicalRegistryError::STORAGE)?; // SAFETY: geteuid reads only process identity.
+
     if m.uid() != unsafe { libc::geteuid() }
         || m.mode() & 0o7777 != if is_directory {
             0o700
@@ -214,11 +215,13 @@ fn open_lock(
         &pin,
         false
     )?;
+
     let file = File::open(format!(
         "/proc/thread-self/fd/{}",
         pin.as_raw_fd()
     ))
         .map_err(|_| PhysicalRegistryError::STORAGE)?;
+
     if get_identity_text(get_file_identity(&file)?) != get_identity_text(get_file_identity(&pin)?) {
         return Err(PhysicalRegistryError::STORAGE);
     }
@@ -232,6 +235,7 @@ fn get_file_identity(file: &File) -> Result<
     let m = file
         .metadata()
         .map_err(|_| PhysicalRegistryError::STORAGE)?;
+
     Ok(FileIdentity {
         device: m.dev(),
         inode: m.ino()
@@ -263,9 +267,11 @@ fn get_state_endpoint(state: &StateStore) -> Result<
         .connection
         .path()
         .ok_or(PhysicalRegistryError::STATE)?;
+
     let path = fs::canonicalize(path).map_err(|_| PhysicalRegistryError::STORAGE)?;
     let parent = path.parent().ok_or(PhysicalRegistryError::STATE)?;
     let metadata = fs::metadata(parent).map_err(|_| PhysicalRegistryError::STORAGE)?;
+
     let endpoint = LocalEndpoint::resolve(
         parent,
         FileIdentity {
@@ -274,6 +280,7 @@ fn get_state_endpoint(state: &StateStore) -> Result<
         }
     )
     .map_err(|_| PhysicalRegistryError::STORAGE)?;
+
     check_private(
         endpoint.directory(),
         true
@@ -307,6 +314,7 @@ fn read_page(
     PhysicalRegistryError
 > {
     let mut statement=tx.prepare("SELECT root_id,kind,owner_id,CASE WHEN length(CAST(observation AS BLOB)) <= 262144 THEN observation ELSE NULL END,physical_identity FROM physical_roots WHERE root_id>?1 ORDER BY root_id LIMIT ?2").map_err(|_|PhysicalRegistryError::STATE)?;
+
     let rows = statement
         .query_map(
             params![
@@ -339,14 +347,18 @@ fn read_page(
         }
         )
         .map_err(|_| PhysicalRegistryError::STATE)?;
+
     let mut result = Vec::new();
 
     for row in rows {
         let (root_id, kind, owner_id, text, physical_identity) =
             row.map_err(|_| PhysicalRegistryError::STATE)?;
+
         let text = text.ok_or(PhysicalRegistryError::LIMIT)?;
+
         let observation: PhysicalScopeObservation =
             serde_json::from_str(&text).map_err(|_| PhysicalRegistryError::STATE)?;
+
         validate_physical_scope_observation(&observation)
             .map_err(|_| PhysicalRegistryError::DRIFT)?;
         let kind = PhysicalRootKind::parse(&kind)?;
@@ -387,7 +399,9 @@ fn get_fresh_record(
     let path = URL_SAFE_NO_PAD
         .decode(&record.observation.path_base64url)
         .map_err(|_| PhysicalRegistryError::DRIFT)?;
+
     let path = PathBuf::from(std::ffi::OsString::from_vec(path));
+
     let endpoint = LocalEndpoint::resolve(
         &path,
         FileIdentity {
@@ -396,6 +410,7 @@ fn get_fresh_record(
         }
     )
     .map_err(|_| PhysicalRegistryError::DRIFT)?;
+
     if !record.kind.is_read_only() {
         check_private(
             endpoint.directory(),
@@ -405,6 +420,7 @@ fn get_fresh_record(
 
     let fresh =
         get_physical_scope_observation(&endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?;
+
     let mut prior = record.observation.clone();
     prior.mountinfo_sha256 = fresh.mountinfo_sha256.clone();
 
@@ -582,21 +598,25 @@ fn register_internal(
     let deadline = Instant::now()
         .checked_add(Duration::from_secs(MAX_SECONDS))
         .ok_or(PhysicalRegistryError::RESOURCE)?;
+
     check_guard(
         guard,
         deadline
     )?;
     let endpoint = get_state_endpoint(state)?;
+
     let coordinator = get_lock(
         &endpoint,
         get_stored_coordinator(&state.connection)?.as_deref()
     )?;
+
     let coordinator_id = get_identity_text(get_file_identity(&coordinator)?);
     // WAL read snapshot permits unrelated authoritative writes during slow filesystem I/O.
     let snapshot = state
         .connection
         .transaction_with_behavior(TransactionBehavior::Deferred)
         .map_err(|_| PhysicalRegistryError::STATE)?;
+
     let (generation, ready, saved_coordinator) = read_meta(&snapshot)?;
 
     if saved_coordinator
@@ -616,6 +636,7 @@ fn register_internal(
 
     let state_observation =
         get_physical_scope_observation(&endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?;
+
     let mut candidates = vec![PhysicalRootRecord {
         root_id: get_root_id(PhysicalRootKind::STATE, "node", &state_observation)?,
         kind: PhysicalRootKind::STATE,
@@ -628,8 +649,10 @@ fn register_internal(
             guard,
             deadline
         )?;
+
         let observation = get_physical_scope_observation(claim.endpoint)
             .map_err(|_| PhysicalRegistryError::DRIFT)?;
+
         ensure_same_snapshot(
             &observation,
             &state_observation
@@ -684,6 +707,7 @@ fn register_internal(
                 prior,
                 &state_observation
             )?;
+
             let current = PhysicalRootRecord {
                 observation: fresh,
                 ..prior.clone()
@@ -743,6 +767,7 @@ fn register_internal(
         .connection
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|_| PhysicalRegistryError::STATE)?;
+
     if read_meta(&tx)? != (generation, ready, saved_coordinator.clone()) {
         return Err(PhysicalRegistryError::DRIFT);
     }
@@ -760,6 +785,7 @@ fn register_internal(
 
             let text = serde_json::to_string(&candidate.observation)
                 .map_err(|_| PhysicalRegistryError::STATE)?;
+
             if text.len() > 256 * 1024 {
                 return Err(PhysicalRegistryError::LIMIT);
             }
@@ -785,6 +811,7 @@ fn register_internal(
         let next = generation
             .checked_add(1)
             .ok_or(PhysicalRegistryError::LIMIT)?;
+
         let changed = tx.execute(
             "UPDATE physical_registry_meta SET generation=?1,coordinator_identity=?2 WHERE singleton=1 AND generation=?3",
             params![
@@ -821,6 +848,7 @@ pub fn check_registered_roots(
     let deadline = Instant::now()
         .checked_add(Duration::from_secs(MAX_SECONDS))
         .ok_or(PhysicalRegistryError::RESOURCE)?;
+
     check_guard(
         guard,
         deadline
@@ -840,7 +868,9 @@ pub fn check_registered_roots(
         .2
         .as_deref()
         .ok_or(PhysicalRegistryError::CONFLICT)?;
+
     let endpoint = get_state_endpoint(state)?;
+
     let coordinator = get_lock(
         &endpoint,
         Some(saved)
@@ -854,12 +884,14 @@ pub fn check_registered_roots(
         .connection
         .unchecked_transaction()
         .map_err(|_| PhysicalRegistryError::STATE)?;
+
     if read_meta(&snapshot)? != initial {
         return Err(PhysicalRegistryError::DRIFT);
     }
 
     let anchor =
         get_physical_scope_observation(&endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?;
+
     let mut candidates = vec![PhysicalRootRecord {
         root_id: get_root_id(PhysicalRootKind::STATE, "node", &anchor)?,
         kind: PhysicalRootKind::STATE,
@@ -872,8 +904,10 @@ pub fn check_registered_roots(
             guard,
             deadline
         )?;
+
         let observation = get_physical_scope_observation(claim.endpoint)
             .map_err(|_| PhysicalRegistryError::DRIFT)?;
+
         ensure_same_snapshot(
             &observation,
             &anchor
@@ -1009,16 +1043,20 @@ pub fn check_registered_access(
     let deadline = Instant::now()
         .checked_add(Duration::from_secs(MAX_SECONDS))
         .ok_or(PhysicalRegistryError::RESOURCE)?;
+
     check_guard(
         guard,
         deadline
     )?;
+
     let fresh =
         get_physical_scope_observation(endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?;
+
     let snapshot = state
         .connection
         .unchecked_transaction()
         .map_err(|_| PhysicalRegistryError::STATE)?;
+
     let (_, ready, coordinator) = read_meta(&snapshot)?;
 
     if !ready || coordinator.is_none() {
@@ -1069,6 +1107,7 @@ pub fn check_registered_access(
                 && fresh
                     .origin_components_base64url
                     .starts_with(&saved.origin_components_base64url);
+
             if (!same && !descendant)
                 || saved.device != fresh.device
                 || saved.boot_id != fresh.boot_id
@@ -1156,6 +1195,7 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<
                 |row| row.get(0)
             )
             .map_err(|_| PhysicalRegistryError::STATE)?;
+
         if count > 10_000 {
             return Err(PhysicalRegistryError::LIMIT);
         }
@@ -1208,20 +1248,25 @@ pub fn complete_inventory(
     let deadline = Instant::now()
         .checked_add(Duration::from_secs(MAX_SECONDS))
         .ok_or(PhysicalRegistryError::RESOURCE)?;
+
     check_guard(
         guard,
         deadline
     )?;
     let endpoint = get_state_endpoint(state)?;
+
     let coordinator = get_lock(
         &endpoint,
         get_stored_coordinator(&state.connection)?.as_deref()
     )?;
+
     let coordinator_id = get_identity_text(get_file_identity(&coordinator)?);
+
     let snapshot = state
         .connection
         .transaction_with_behavior(TransactionBehavior::Deferred)
         .map_err(|_| PhysicalRegistryError::STATE)?;
+
     let (generation, ready, saved_coordinator) = read_meta(&snapshot)?;
 
     if saved_coordinator.as_deref() != Some(coordinator_id.as_str()) {
@@ -1230,6 +1275,7 @@ pub fn complete_inventory(
 
     let anchor =
         get_physical_scope_observation(&endpoint).map_err(|_| PhysicalRegistryError::DRIFT)?;
+
     let mut after = String::new();
     let mut count = 0u64;
 
@@ -1288,6 +1334,7 @@ pub fn complete_inventory(
         .connection
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|_| PhysicalRegistryError::STATE)?;
+
     if read_meta(&tx)? != (generation, ready, saved_coordinator) {
         return Err(PhysicalRegistryError::DRIFT);
     }
@@ -1298,6 +1345,7 @@ pub fn complete_inventory(
         let next = generation
             .checked_add(1)
             .ok_or(PhysicalRegistryError::LIMIT)?;
+
         let changed = tx.execute(
             "UPDATE physical_registry_meta SET inventory_complete=1,generation=?1 WHERE singleton=1 AND generation=?2 AND inventory_complete=0",
             params![
@@ -1370,6 +1418,7 @@ pub fn acquire_capacity_guard(
     let deadline = Instant::now()
         .checked_add(Duration::from_secs(MAX_SECONDS))
         .ok_or(PhysicalRegistryError::RESOURCE)?;
+
     check_guard(
         guard,
         deadline
@@ -1382,6 +1431,7 @@ pub fn acquire_capacity_guard(
     }
 
     let endpoint = get_state_endpoint(state)?;
+
     let coordinator = get_lock(
         &endpoint,
         Some(&saved)
@@ -1398,12 +1448,14 @@ pub fn acquire_capacity_guard(
         &endpoint,
         guard
     )?;
+
     let result = CapacityGuard {
         endpoint,
         coordinator,
         coordinator_identity: saved,
         deadline
     };
+
     result.check(
         state,
         guard

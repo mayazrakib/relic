@@ -282,10 +282,12 @@ mod unix {
             }
 
             let fields: Vec<&[u8]> = line.split(|byte| *byte == b' ').collect();
+
             let separator = fields
                 .iter()
                 .position(|field| *field == b"-")
                 .ok_or(EndpointError::AMBIGUOUS_SCOPE)?;
+
             if separator < 6
                 || fields.len() < separator + 4
                 || fields.iter().any(|field| field.is_empty())
@@ -299,26 +301,33 @@ mod unix {
             > {
                 let text =
                     std::str::from_utf8(value).map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
+
                 let n = text
                     .parse::<u64>()
                     .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
+
                 if n.to_string() != text {
                     return Err(EndpointError::AMBIGUOUS_SCOPE);
                 }
 
                 Ok(n)
             };
+
             let id = parse(fields[0])?;
             let _parent = parse(fields[1])?;
             let device = fields[2];
+
             let colon = device
                 .iter()
                 .position(|byte| *byte == b':')
                 .ok_or(EndpointError::AMBIGUOUS_SCOPE)?;
+
             let major = u32::try_from(parse(&device[..colon])?)
                 .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
+
             let minor = u32::try_from(parse(&device[colon + 1..])?)
                 .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
+
             if id == 0 || result.iter().any(|entry: &MountEntry| entry.id == id) {
                 return Err(EndpointError::AMBIGUOUS_SCOPE);
             }
@@ -348,8 +357,10 @@ mod unix {
         EndpointError
     > {
         use std::io::Read;
+
         let file = File::open("/proc/thread-self/mountinfo")
             .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
+
         let mut result = Vec::new();
         file.take(512 * 1024 + 1)
             .read_to_end(&mut result)
@@ -375,6 +386,7 @@ mod unix {
             .iter()
             .find(|mount| mount.id == id)
             .ok_or(EndpointError::AMBIGUOUS_SCOPE)?;
+
         if !matches!(
             selected.fs_type.as_str(),
             "ext4" | "btrfs" | "xfs"
@@ -449,6 +461,7 @@ mod unix {
             endpoint.directory().as_raw_fd()
         ))
         .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
+
         let mut bytes = vec![0u8; MAX_PATH_BYTES + 1];
         // SAFETY: the proc path and writable bounded buffer are valid for readlink.
         let count =
@@ -457,6 +470,7 @@ mod unix {
                 bytes.as_mut_ptr().cast(),
                 bytes.len()
             ) };
+
         if count < 0 {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
@@ -514,6 +528,7 @@ mod unix {
     > {
         let value = std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
             .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
+
         let value = value.trim();
         let parsed = uuid::Uuid::parse_str(value).map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
 
@@ -530,9 +545,11 @@ mod unix {
         EndpointError
     > {
         use std::os::unix::fs::MetadataExt;
+
         let inode = std::fs::metadata("/proc/thread-self/ns/mnt")
             .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?
             .ino();
+
         if inode == 0 {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
@@ -543,10 +560,12 @@ mod unix {
     #[cfg(target_os = "linux")]
     fn hash_mountinfo(bytes: &[u8]) -> String {
         use sha2::{Digest, Sha256};
+
         let encoded: String = Sha256::digest(bytes)
             .iter()
             .map(|byte| format!("{byte:02x}"))
             .collect();
+
         format!("sha256:{encoded}")
     }
 
@@ -567,18 +586,21 @@ mod unix {
         let mount_snapshot = read_mountinfo()?;
         let mounts = parse_mountinfo(&mount_snapshot)?;
         let mount_id = endpoint.mount_id.ok_or(EndpointError::AMBIGUOUS_SCOPE)?;
+
         let origin = get_mount_origin(
             mount_id,
             endpoint.identity().device,
             &namespace,
             &mounts
         )?;
+
         let fs_type = mounts
             .iter()
             .find(|entry| entry.id == mount_id)
             .ok_or(EndpointError::AMBIGUOUS_SCOPE)?
             .fs_type
             .clone();
+
         if endpoint.identities.len() != namespace.len() + 1 {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
@@ -592,6 +614,7 @@ mod unix {
         }
 
         endpoint.revalidate()?;
+
         let observation = PhysicalScopeObservation {
             path_base64url: URL_SAFE_NO_PAD.encode(path),
             device: endpoint.identity().device,
@@ -607,6 +630,7 @@ mod unix {
                 .collect(),
             mountinfo_sha256: hash_mountinfo(&mount_snapshot)
         };
+
         validate_observation(&observation)?;
         Ok(observation)
     }
@@ -628,6 +652,7 @@ mod unix {
         let bytes = URL_SAFE_NO_PAD
             .decode(value)
             .map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
+
         if bytes.len() > max_bytes || URL_SAFE_NO_PAD.encode(&bytes) != value {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
@@ -666,6 +691,7 @@ mod unix {
 
         let boot =
             uuid::Uuid::parse_str(&value.boot_id).map_err(|_| EndpointError::AMBIGUOUS_SCOPE)?;
+
         if boot.to_string() != value.boot_id {
             return Err(EndpointError::AMBIGUOUS_SCOPE);
         }
@@ -759,6 +785,7 @@ mod unix {
             device: left.device,
             inode: left.inode
         };
+
         let right_id = FileIdentity {
             device: right.device,
             inode: right.inode
@@ -868,15 +895,19 @@ mod unix {
 
                 let name =
                     CString::new(name.as_bytes()).map_err(|_| EndpointError::INVALID_PATH)?;
+
                 let parent = directories.last().unwrap().as_raw_fd();
+
                 let before = get_entry_identity(
                     parent,
                     &name
                 )?;
+
                 let child = open_directory(
                     parent,
                     &name
                 )?;
+
                 let actual = get_identity(child.as_raw_fd())?;
 
                 if before != actual {
@@ -921,12 +952,14 @@ mod unix {
             }
 
             let mount_id = get_mount_id(directories.last().unwrap().as_raw_fd());
+
             let endpoint = Self {
                 directories,
                 names,
                 identities,
                 mount_id
             };
+
             endpoint.revalidate()?;
             Ok(endpoint)
         }
@@ -989,12 +1022,15 @@ mod unix {
             // SAFETY: successful fstatvfs initialized stat.
             let stat = unsafe { stat.assume_init() };
             let block = stat.f_frsize as u64;
+
             let capacity_bytes = (stat.f_blocks as u64)
                 .checked_mul(block)
                 .ok_or(EndpointError::LIMIT_EXCEEDED)?;
+
             let available_bytes = (stat.f_bavail as u64)
                 .checked_mul(block)
                 .ok_or(EndpointError::LIMIT_EXCEEDED)?;
+
             if block == 0 || available_bytes > capacity_bytes {
                 return Err(EndpointError::LIMIT_EXCEEDED);
             }
@@ -1043,6 +1079,7 @@ mod unix {
         let (mount_snapshot, origins, kernel_paths) = {
             let snapshot = read_mountinfo()?;
             let mounts = parse_mountinfo(&snapshot)?;
+
             let paths: Vec<Vec<u8>> = endpoints
                 .iter()
                 .map(|endpoint| get_kernel_path(endpoint))
@@ -1050,6 +1087,7 @@ mod unix {
                     _,
                     _
                 >>()?;
+
             let origins: Vec<Vec<Vec<u8>>> = endpoints
                 .iter()
                 .map(|endpoint| get_origin(
@@ -1060,6 +1098,7 @@ mod unix {
                     _,
                     _
                 >>()?;
+
             for (endpoint, path) in endpoints.iter().zip(&paths) {
                 if get_kernel_path(endpoint)? != *path {
                     return Err(EndpointError::IDENTITY_CHANGED);
@@ -1117,6 +1156,7 @@ mod unix {
                 }
             })
             .collect();
+
         for endpoint in endpoints {
             endpoint.revalidate()?;
         }
@@ -1135,6 +1175,7 @@ mod unix {
             let path = temp.path().join("actual_name");
             std::fs::create_dir(&path).unwrap();
             let metadata = std::fs::metadata(&path).unwrap();
+
             let mut endpoint = super::LocalEndpoint::resolve(
                 &path,
                 super::FileIdentity {
@@ -1143,7 +1184,9 @@ mod unix {
                 }
             )
             .unwrap();
+
             let mounts = super::parse_mountinfo(&super::read_mountinfo().unwrap()).unwrap();
+
             let before = match super::get_origin(
                 &endpoint,
                 &mounts
@@ -1178,22 +1221,26 @@ mod unix {
         fn mount_origins_expose_hidden_bind_ancestor_and_missing_ids() {
             let table = b"1 1 8:48 / / rw - ext4 /dev/root rw\n2 1 8:48 /source/deep /alias rw - ext4 /dev/root rw\n";
             let mounts = parse_mountinfo(table).unwrap();
+
             let device = libc::makedev(
                 8,
                 48
             );
+
             let source = get_mount_origin(
                 1,
                 device,
                 &[b"source".to_vec()],
                 &mounts
             ).unwrap();
+
             let alias = get_mount_origin(
                 2,
                 device,
                 &[b"alias".to_vec()],
                 &mounts
             ).unwrap();
+
             assert!(alias.starts_with(&source));
             assert!(get_mount_origin(3, device, &[b"alias".to_vec()], &mounts).is_err());
             assert!(

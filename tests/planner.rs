@@ -42,6 +42,7 @@ fn endpoint(
 fn fixture() -> (Value, PreflightEvidence) {
     let policy: Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
+
     let evidence = PreflightEvidence {
         node_id: NodeId("node_1".into()),
         job_id: JobId("job_1".into()),
@@ -79,18 +80,22 @@ fn fixture() -> (Value, PreflightEvidence) {
         spool_available_bytes: 1_073_741_824,
         spool_capacity_bytes: 1_073_741_824
     };
+
     (policy["job"].clone(), evidence)
 }
 
 #[test]
 fn reproduces_exact_policy_vector() {
     let (job, evidence) = fixture();
+
     let plan = plan_job(
         &job,
         &evidence
     ).unwrap();
+
     let policy: Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
+
     assert_eq!(
         plan.destination_policies[0].binding,
         policy

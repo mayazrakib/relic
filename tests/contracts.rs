@@ -41,12 +41,14 @@ fn validate(
 ) -> bool {
     let registry = create_registry();
     let reference_schema = json!({"$ref": reference});
+
     let validator = jsonschema::options()
         .with_draft(Draft::Draft202012)
         .should_validate_formats(true)
         .with_registry(&registry)
         .build(&reference_schema)
         .expect("compile schema");
+
     validator.is_valid(instance)
 }
 
@@ -91,12 +93,14 @@ fn has_matching_binding(record: &Value) -> bool {
         "policy_digest",
         "source_view_id"
     ];
+
     let mut binding = serde_json::Map::new();
 
     for field in fields {
         let Some(value) = record.get(field) else {
             return false;
         };
+
         binding.insert(
             field.to_owned(),
             value.clone()
@@ -115,6 +119,7 @@ fn has_valid_offset(record: &Value) -> bool {
     let Some(offset) = record["offset_bytes"].as_str() else {
         return false;
     };
+
     !offset.is_empty()
         && (offset == "0" || !offset.starts_with('0'))
         && offset.bytes().all(|byte| byte.is_ascii_digit())
@@ -137,6 +142,7 @@ fn schemas_are_valid_draft_2020_12_resources() {
 #[test]
 fn extracted_contracts_match_the_authoritative_specification() {
     let specification = include_str!("../SPEC.md");
+
     let schema_section = specification
         .split("### 16.7. Executable Schemas")
         .nth(1)
@@ -144,19 +150,23 @@ fn extracted_contracts_match_the_authoritative_specification() {
         .split("## 17.")
         .next()
         .unwrap();
+
     let schemas: Vec<Value> = schema_section
         .split("```json\n")
         .skip(1)
         .map(|block| parse_json(block.split("\n```").next().unwrap()))
         .collect();
+
     let artifacts: Vec<Value> = [JOB, REQUEST, RESPONSE, RECORDS]
         .into_iter()
         .map(parse_json)
         .collect();
+
     assert_eq!(
         schemas,
         artifacts
     );
+
     let vector_section = specification
         .split("### 20.9. Executable Contract Vectors")
         .nth(1)
@@ -164,11 +174,13 @@ fn extracted_contracts_match_the_authoritative_specification() {
         .split("## 21.")
         .next()
         .unwrap();
+
     let vectors: Vec<Value> = vector_section
         .split("```json\n")
         .skip(1)
         .map(|block| parse_json(block.split("\n```").next().unwrap()))
         .collect();
+
     let expected = [
         include_str!("../fixtures/contracts/occurrence.json"),
         include_str!("../fixtures/contracts/policy.json"),
@@ -183,6 +195,7 @@ fn extracted_contracts_match_the_authoritative_specification() {
     .into_iter()
     .map(parse_json)
     .collect::<Vec<_>>();
+
     assert_eq!(
         vectors,
         expected
@@ -192,6 +205,7 @@ fn extracted_contracts_match_the_authoritative_specification() {
 #[test]
 fn authoring_example_and_rejections() {
     let specification = include_str!("../SPEC.md");
+
     let example = specification
         .split("### 22.2. Complete Authoring Example")
         .nth(1)
@@ -202,11 +216,13 @@ fn authoring_example_and_rejections() {
         .split("\n```")
         .next()
         .unwrap();
+
     let job: toml::Value = toml::from_str(example).expect("parse TOML job");
     let job = serde_json::to_value(job).expect("convert TOML data model");
     let reference = "urn:relic:schema:job:1";
     assert!(validate(reference, &job));
     assert!(relic::contracts::validate_job(&job).is_ok());
+
     let mut request = json!({
         "jsonrpc": "2.0",
         "id": "request_1",
@@ -216,6 +232,7 @@ fn authoring_example_and_rejections() {
             "job": job.clone()
         }
     });
+
     assert!(relic::contracts::validate_request(&request).is_ok());
     request["params"]["job"]["schema_version"] = json!(2);
     assert!(relic::contracts::validate_request(&request).is_err());
@@ -342,11 +359,13 @@ fn receipt_checkpoint_and_manifest_bindings() {
     }
 
     let mut changed_plan = [parse_json(PLAN_HEADER), parse_json(PLAN_ENTRY)];
+
     let original_plan = calculate_digest(
         "relic/plan/v1",
         &changed_plan,
         true
     );
+
     changed_plan[1]["action"] = json!("restore");
     assert_ne!(
         calculate_digest("relic/plan/v1", &changed_plan, true),

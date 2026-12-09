@@ -39,16 +39,19 @@ fn validates_single_native_components() {
 fn traverses_and_creates_only_bounded_directories() {
     let temporary = tempfile::tempdir().unwrap();
     let root = File::open(temporary.path()).unwrap();
+
     let components = [
         RestoreName::new(b"first").unwrap(),
         RestoreName::new(b"second").unwrap()
     ];
+
     let nested = open_restore_directory(
         &root,
         &components,
         true,
         || false
     ).unwrap();
+
     let name = RestoreName::new(b"file").unwrap();
     restore_file(
         &nested,
@@ -93,10 +96,12 @@ fn rejects_symlink_directory_component() {
         temporary.path().join("link")
     ).unwrap();
     let root = File::open(temporary.path()).unwrap();
+
     let components = [
         RestoreName::new(b"link").unwrap(),
         RestoreName::new(b"child").unwrap()
     ];
+
     assert!(open_restore_directory(&root, &components, true, || false).is_err());
     assert!(!outside.path().join("child").exists());
 }
@@ -126,6 +131,7 @@ fn verifies_content_and_publishes_without_replacing() {
         fs::metadata(&target).unwrap().permissions().mode() & 0o777,
         0o600
     );
+
     let result = restore_file(
         &directory,
         &name,
@@ -135,6 +141,7 @@ fn verifies_content_and_publishes_without_replacing() {
         7,
         || false
     );
+
     assert!(
         matches!(result, Err(RestoreError::IO(error)) if error.kind() == std::io::ErrorKind::AlreadyExists)
     );
@@ -164,6 +171,7 @@ fn rejects_links_and_parent_traversal() {
     ).unwrap();
     let directory = File::open(temporary.path()).unwrap();
     let final_name = RestoreName::new(b"final").unwrap();
+
     let result = restore_file(
         &directory,
         &final_name,
@@ -173,6 +181,7 @@ fn rejects_links_and_parent_traversal() {
         3,
         || false
     );
+
     assert!(
         matches!(result, Err(RestoreError::IO(error)) if error.kind() == std::io::ErrorKind::AlreadyExists)
     );
@@ -259,12 +268,14 @@ fn staging_path_replacement_cannot_redirect_published_content() {
     let outside = tempfile::tempdir().unwrap();
     let directory = File::open(temporary.path()).unwrap();
     let name = RestoreName::new(b"item").unwrap();
+
     let mut source = ReplacingReader {
         parent: temporary.path(),
         outside: outside.path(),
         is_replaced: false,
         bytes: Cursor::new(b"verified".as_slice())
     };
+
     let result = restore_file(
         &directory,
         &name,
@@ -274,16 +285,19 @@ fn staging_path_replacement_cannot_redirect_published_content() {
         8,
         || false
     );
+
     assert!(matches!(result, Err(RestoreError::OUTCOME_UNKNOWN(_))));
     assert_eq!(
         fs::read(temporary.path().join("item")).unwrap(),
         b"verified"
     );
+
     let replacement = fs::read_dir(temporary.path())
         .unwrap()
         .map(|entry| entry.unwrap().path())
         .find(|path| path.is_dir())
         .unwrap();
+
     assert_eq!(
         fs::read(replacement.join("content")).unwrap(),
         b"attacker"
@@ -295,6 +309,7 @@ fn cleans_up_failed_or_cancelled_staging() {
     let temporary = tempfile::tempdir().unwrap();
     let directory = File::open(temporary.path()).unwrap();
     let name = RestoreName::new(b"item").unwrap();
+
     let result = restore_file(
         &directory,
         &name,
@@ -304,7 +319,9 @@ fn cleans_up_failed_or_cancelled_staging() {
         3,
         || false
     );
+
     assert!(matches!(result, Err(RestoreError::DIGEST_MISMATCH)));
+
     let result = restore_file(
         &directory,
         &name,
@@ -314,7 +331,9 @@ fn cleans_up_failed_or_cancelled_staging() {
         4,
         || false
     );
+
     assert!(matches!(result, Err(RestoreError::SIZE_MISMATCH)));
+
     let result = restore_file(
         &directory,
         &name,
@@ -324,8 +343,10 @@ fn cleans_up_failed_or_cancelled_staging() {
         2,
         || false
     );
+
     assert!(matches!(result, Err(RestoreError::BUDGET_EXCEEDED)));
     let calls = Cell::new(0);
+
     let result = restore_file(
         &directory,
         &name,
@@ -338,6 +359,7 @@ fn cleans_up_failed_or_cancelled_staging() {
             calls.get() >= 3
         }
     );
+
     assert!(matches!(result, Err(RestoreError::CANCELLED)));
     assert!(!temporary.path().join("item").exists());
     assert_clean(temporary.path());

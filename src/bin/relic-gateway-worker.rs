@@ -1,6 +1,7 @@
 #[cfg(all(feature = "embedded-archive", target_os = "linux"))]
 fn main() {
     use relic::gateway_worker::{GatewayWorkerError, execute_gateway, read_request, write_report};
+
     let result = (|| {
         relic::worker_runtime::prepare_worker_process()
             .map_err(|_| GatewayWorkerError::ENVELOPE)?;
@@ -23,6 +24,7 @@ fn main() {
             GatewayWorkerError::VERIFICATION => 8,
             GatewayWorkerError::UNSUPPORTED => 9
         };
+
         eprintln!("Gateway worker failed.");
         std::process::exit(code);
     }

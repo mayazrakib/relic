@@ -35,6 +35,7 @@ fn get_stage(id: &str) -> ArchiveStageBinding {
 
 fn create_sealed_capture(store: &mut StateStore) {
     store.bind_capture(&get_capture()).unwrap();
+
     let manifest = ManifestArtifactBinding {
         artifact_id: "manifest".into(),
         capture_id: "capture".into(),
@@ -43,6 +44,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         relative_name: "artifact_manifest.sealed".into(),
         key_ref: "key".into()
     };
+
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
         .seal_manifest_artifact(
@@ -61,6 +63,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         relative_name: "payload_payload.sealed".into(),
         key_ref: "key".into()
     };
+
     store.prepare_payload_artifact(&payload).unwrap();
     store
         .seal_payload_artifact(
@@ -209,6 +212,7 @@ fn refuses_old_schema_without_migration() {
         StateStore::open_readonly(&path),
         Err(StateError::UnsupportedVersion)
     ));
+
     let version: u32 = connection
         .pragma_query_value(
             None,
@@ -216,6 +220,7 @@ fn refuses_old_schema_without_migration() {
             |row| row.get(0)
         )
         .unwrap();
+
     assert_eq!(
         version,
         5

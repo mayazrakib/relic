@@ -145,25 +145,31 @@ impl Fixture {
 
         drop(file);
         let endpoint = get_endpoint(&source);
+
         let artifacts =
             ArtifactStore::new(
                 get_endpoint(&artifacts_path),
                 "capture_storage"
             ).unwrap();
+
         let disk = ArchiveDiskStore::new(
             get_endpoint(&disk_path),
             "archive_storage"
         ).unwrap();
+
         let key = Zeroizing::new([7; 32]);
         let guard = StageGuard::default();
+
         let pool = ResourcePool::new(
             ResourceClass::LOW,
             2
         );
+
         let job = pool.admit_job(
             "job_1",
             &guard
         ).unwrap();
+
         let reservation = job
             .reserve_stage(
                 None,
@@ -178,6 +184,7 @@ impl Fixture {
                 &guard
             )
             .unwrap();
+
         let capture = CaptureBinding {
             authority_id: "local_1".into(),
             job_id: "job_1".into(),
@@ -190,8 +197,10 @@ impl Fixture {
                 "a".repeat(64)
             )
         };
+
         let mut state = StateStore::open(&root.join("state")).unwrap();
         state.bind_capture(&capture).unwrap();
+
         let manifest_binding = ManifestArtifactBinding {
             artifact_id: "manifest_1".into(),
             capture_id: capture.capture_id.clone(),
@@ -200,6 +209,7 @@ impl Fixture {
             relative_name: "artifact_manifest_1.sealed".into(),
             key_ref: "capture_key".into()
         };
+
         let payload_binding = PayloadArtifactBinding {
             artifact_id: "payload_1".into(),
             capture_id: capture.capture_id.clone(),
@@ -208,6 +218,7 @@ impl Fixture {
             relative_name: "payload_payload_1.sealed".into(),
             key_ref: "capture_key".into()
         };
+
         let mut manifest = artifacts
             .begin(
                 &mut state,
@@ -216,6 +227,7 @@ impl Fixture {
                 &guard
             )
             .unwrap();
+
         let payload = artifacts
             .begin_payload(
                 &mut state,
@@ -224,12 +236,14 @@ impl Fixture {
                 &guard
             )
             .unwrap();
+
         let sorter = EncryptedManifestSort::create(
             &runs,
             &key,
             get_sort_limits(),
             &guard
         ).unwrap();
+
         let capture_writer = PayloadCapture::new(
             sorter,
             payload,
@@ -239,6 +253,7 @@ impl Fixture {
             &guard
         )
         .unwrap();
+
         let (capture_writer, count) = scan_source_pinned(
             &endpoint,
             "documents",
@@ -253,8 +268,10 @@ impl Fixture {
             &guard
         )
         .unwrap();
+
         let captured = capture_writer.finish().unwrap();
         let mut sorter = captured.metadata;
+
         let expected = seal_sorted_manifest(
             &mut sorter,
             count,
@@ -265,6 +282,7 @@ impl Fixture {
             &guard
         )
         .unwrap();
+
         artifacts
             .commit(
                 manifest,
@@ -275,6 +293,7 @@ impl Fixture {
             )
             .unwrap();
         drop(sorter);
+
         let mut sorter =
             EncryptedManifestSort::create(
                 &runs,
@@ -282,6 +301,7 @@ impl Fixture {
                 get_sort_limits(),
                 &guard
             ).unwrap();
+
         artifacts
             .commit_payload(
                 captured.destination,
@@ -357,7 +377,9 @@ impl Fixture {
                 "verify_{}",
                 uuid::Uuid::now_v7().simple()
             ));
+
         create_private_directory(&runs);
+
         let mut sorter =
             EncryptedManifestSort::create(
                 &runs,
@@ -365,6 +387,7 @@ impl Fixture {
                 get_sort_limits(),
                 guard
             ).unwrap();
+
         let binding = self.get_binding(stage_id);
         self.disk.create_source(
             &mut self.state,
@@ -398,6 +421,7 @@ impl Fixture {
             )
             .unwrap()
             .remove(0);
+
         self.root
             .join("disk")
             .join(format!(
@@ -493,6 +517,7 @@ fn corrupt_final_byte(path: &Path) {
         .write(true)
         .open(path)
         .unwrap();
+
     file.seek(SeekFrom::End(-1)).unwrap();
     let mut byte = [0];
     file.read_exact(&mut byte).unwrap();
@@ -509,6 +534,7 @@ fn read_data_file(source: &DiskArchiveSource) -> Vec<u8> {
         .unwrap()
         .open
         .unwrap();
+
     let mut reader = open.open().unwrap();
     let mut bytes = Vec::new();
     reader.read_to_end(&mut bytes).unwrap();
@@ -519,10 +545,12 @@ fn read_data_file(source: &DiskArchiveSource) -> Vec<u8> {
 fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
     let mut fixture = Fixture::create(9 * 1024 * 1024 + 17);
     let guard = StageGuard::default();
+
     let source = fixture.create_source(
         "stage_1",
         &guard
     ).unwrap();
+
     assert_eq!(
         source.size().unwrap(),
         Some(fixture.data_bytes + 14)
@@ -541,6 +569,7 @@ fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
 
     let mut total_bytes = 0;
     let mut buffer = [0; CHUNK_BYTES];
+
     let open = source
         .entries()
         .map(Result::unwrap)
@@ -548,6 +577,7 @@ fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
         .unwrap()
         .open
         .unwrap();
+
     let mut reader = open.open().unwrap();
 
     loop {
@@ -576,10 +606,12 @@ fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
         0
     );
     fs::remove_file(fixture.root.join("artifacts/payload_payload_1.sealed")).unwrap();
+
     let reopened = fixture.reopen_source(
         "stage_1",
         &guard
     ).unwrap();
+
     assert_eq!(
         reopened.size().unwrap(),
         Some(fixture.data_bytes + 14)
@@ -596,10 +628,12 @@ fn stages_files_larger_than_ram_profile_and_reopens_without_original_payload() {
 fn bounds_simultaneous_readers_and_retains_job_lease_until_the_last_reader() {
     let mut fixture = Fixture::create(131_089);
     let guard = StageGuard::default();
+
     let source = fixture.create_source(
         "stage_1",
         &guard
     ).unwrap();
+
     let mut readers = Vec::new();
 
     for _ in 0..4 {
@@ -610,6 +644,7 @@ fn bounds_simultaneous_readers_and_retains_job_lease_until_the_last_reader() {
             .unwrap()
             .open
             .unwrap();
+
         readers.push(open.open().unwrap());
     }
 
@@ -620,6 +655,7 @@ fn bounds_simultaneous_readers_and_retains_job_lease_until_the_last_reader() {
         .unwrap()
         .open
         .unwrap();
+
     assert!(open.open().is_err());
 
     for (index, reader) in readers.iter_mut().enumerate() {
@@ -664,10 +700,12 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
     ] {
         let mut fixture = Fixture::create(131_089);
         let guard = StageGuard::default();
+
         let source = fixture.create_source(
             "stage_1",
             &guard
         ).unwrap();
+
         drop(source);
 
         match fault {
@@ -724,6 +762,7 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                     "stage_1",
                     &guard
                 ).unwrap();
+
                 fs::rename(
                     fixture.root.join("disk"),
                     fixture.root.join("moved_disk")
@@ -735,6 +774,7 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                     "stage_1",
                     &guard
                 ).unwrap();
+
                 let lock = fixture.root.join("disk/.archive_stage_1.lock");
                 fs::rename(
                     &lock,
@@ -765,6 +805,7 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                             "archive_stage_1_{}.spool",
                             row.file_id
                         ));
+
                     corrupt_final_byte(&path);
                 }
 
@@ -789,6 +830,7 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                     "stage_1",
                     &guard
                 ).unwrap();
+
                 let mut reader = source
                     .entries()
                     .map(Result::unwrap)
@@ -796,6 +838,7 @@ fn rejects_wrong_keys_replaced_files_catalog_corruption_and_cancellation() {
                     .unwrap()
                     .open()
                     .unwrap();
+
                 guard.cancellation.cancel();
                 assert!(reader.read(&mut [0; 1]).is_err());
                 assert!(source.entries().next().unwrap().is_err());
@@ -810,10 +853,12 @@ fn reconciles_complete_process_effects_and_preserves_corrupt_partial_stages() {
     for is_corrupt in [false, true] {
         let mut fixture = Fixture::create(131_089);
         let guard = StageGuard::default();
+
         let source = fixture.create_source(
             "stage_1",
             &guard
         ).unwrap();
+
         drop(source);
         fixture.simulate_catalog_commit_crash("stage_1");
         assert!(fixture.reopen_source("stage_1", &guard).is_err());
@@ -843,6 +888,7 @@ fn reconciles_complete_process_effects_and_preserves_corrupt_partial_stages() {
                 "stage_1",
                 &guard
             ).unwrap();
+
             assert_eq!(
                 read_data_file(&source),
                 vec![0x5a; fixture.data_bytes as usize]
@@ -876,6 +922,7 @@ fn prevents_catalog_admission_after_source_corruption_and_quota_failure() {
             let binding = fixture.get_binding("stage_1");
             let runs = fixture.root.join("limited_verifier");
             create_private_directory(&runs);
+
             let mut sorter =
                 EncryptedManifestSort::create(
                     &runs,
@@ -884,6 +931,7 @@ fn prevents_catalog_admission_after_source_corruption_and_quota_failure() {
                     &guard
                 )
                     .unwrap();
+
             assert!(
                 fixture
                     .disk
@@ -933,18 +981,23 @@ fn prevents_catalog_admission_after_source_corruption_and_quota_failure() {
 fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
     let mut fixture = Fixture::create(131_089);
     let guard = StageGuard::default();
+
     let source = fixture.create_source(
         "stage_1",
         &guard
     ).unwrap();
+
     fs::remove_file(fixture.root.join("artifacts/payload_payload_1.sealed")).unwrap();
     let repository_path = fixture.root.join("repository");
+
     let backends = BackendOptions::default()
         .repository(repository_path.to_str().unwrap())
         .to_backends()
         .unwrap();
+
     let options = RepositoryOptions::default().no_cache(true);
     let credentials = Credentials::password("test-only-password");
+
     let repository = Repository::new(
         &options,
         &backends
@@ -958,8 +1011,10 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
         .unwrap()
         .to_indexed_ids()
         .unwrap();
+
     let mut backup = BackupOptions::default();
     backup.parent_opts = ParentOptions::default().force(true);
+
     let snapshot = repository
         .archive(
             &backup,
@@ -968,8 +1023,10 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
             &[PathBuf::from("sources")]
         )
         .unwrap();
+
     drop(repository);
     drop(source);
+
     let repository = Repository::new(
         &options,
         &backends
@@ -979,8 +1036,10 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
         .unwrap()
         .to_indexed()
         .unwrap();
+
     let runs = fixture.root.join("native_verifier");
     create_private_directory(&runs);
+
     let mut sorter =
         EncryptedManifestSort::create(
             &runs,
@@ -988,7 +1047,9 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
             get_sort_limits(),
             &guard
         ).unwrap();
+
     let sources = BTreeMap::from([("documents".to_owned(), "unix_bytes".to_owned())]);
+
     let report = verify_snapshot(
         &repository,
         &snapshot,
@@ -1008,6 +1069,7 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
         &guard
     )
     .unwrap();
+
     assert_eq!(
         report.file_count,
         3
@@ -1020,17 +1082,20 @@ fn native_archive_consumes_owned_files_and_matches_frozen_manifest() {
     {
         use relic::archive_snapshot::{SnapshotError, SnapshotLimits, get_snapshots_checked};
         let endpoint = get_endpoint(&repository_path);
+
         let limits = SnapshotLimits {
             max_snapshots: 4,
             max_ciphertext_bytes: 1024 * 1024,
             max_metadata_bytes: 8 * 1024 * 1024
         };
+
         let listed = get_snapshots_checked(
             &repository,
             &endpoint,
             limits,
             &guard
         ).unwrap();
+
         assert_eq!(
             listed.len(),
             1
@@ -1104,12 +1169,14 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
     fs::remove_file(fixture.root.join("artifacts/payload_payload_1.sealed")).unwrap();
     let native_root = fixture.root.join("native_runs");
     create_private_directory(&native_root);
+
     let store =
         NativeRunStore::new(
             get_endpoint(&native_root),
             &native_root,
             "native_storage"
         ).unwrap();
+
     let binding = NativeRunBinding {
         run_id: "run_1".into(),
         stage_id: "stage_1".into(),
@@ -1118,6 +1185,7 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
         relative_name: "native_run_1".into(),
         repository_key_ref: "native_key".into()
     };
+
     assert_eq!(
         store
             .prepare(&mut fixture.state, &binding, &guard)
@@ -1125,6 +1193,7 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
             .effect_state,
         "ready"
     );
+
     let limits = WorkerLimits {
         memory_max_bytes: 192 * 1024 * 1024,
         memory_high_bytes: 144 * 1024 * 1024,
@@ -1133,16 +1202,20 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
         max_runtime: Duration::from_secs(120),
         max_output_bytes: 16 * 1024 + 4
     };
+
     let pool = ResourcePool::new(
         ResourceClass::BALANCED,
         2
     );
+
     let job = pool.admit_job(
         "job_1",
         &guard
     ).unwrap();
+
     let state_dir = fixture.root.join("state");
     let archive_dir = fixture.root.join("disk");
+
     let execution = NativeRunExecution {
         executable: Path::new(env!("CARGO_BIN_EXE_relic-worker")),
         state_dir: &state_dir,
@@ -1156,10 +1229,12 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
         job: &job,
         guard: &guard
     };
+
     let wrong_key_execution = NativeRunExecution {
         repository_key_ref: "changed_key",
         ..execution
     };
+
     assert!(matches!(
         store.execute(&mut fixture.state, "run_1", &wrong_key_execution),
         Err(relic::native_run_store::NativeRunError::WRONG_KEY_REFERENCE)
@@ -1173,6 +1248,7 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
             .creation_attempts,
         0
     );
+
     let report = store
         .execute(
             &mut fixture.state,
@@ -1180,6 +1256,7 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
             &execution
         )
         .unwrap();
+
     assert_eq!(
         report.effect_state,
         "verified"
@@ -1219,12 +1296,14 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
     drop(database);
     fs::remove_dir_all(&archive_dir).unwrap();
     drop(store);
+
     let store =
         NativeRunStore::new(
             get_endpoint(&native_root),
             &native_root,
             "native_storage"
         ).unwrap();
+
     let reconciled = store
         .reconcile(
             &mut fixture.state,
@@ -1232,6 +1311,7 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
             &execution
         )
         .unwrap();
+
     assert_eq!(
         reconciled.effect_state,
         "verified"
@@ -1259,12 +1339,14 @@ fn contained_worker_verifies_native_snapshot_and_independent_recovery() {
         &password_file,
         fs::Permissions::from_mode(0o600)
     ).unwrap();
+
     let archive = Archive {
         executable: executable.into(),
         repository,
         password_file,
         timeout: Duration::from_secs(60)
     };
+
     archive.check().unwrap();
     let restored = fixture.root.join("independent_restore");
     archive.restore(
@@ -1333,6 +1415,7 @@ fn persists_combined_capture_and_source_quota_after_leases_end() {
         initial,
         128 * 1024 * 1024
     );
+
     let limits = ArchiveDiskLimits {
         max_ciphertext_bytes: 256 * 1024 * 1024,
         ..get_disk_limits()
@@ -1410,6 +1493,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
     ) -> GatewayAdmissionBinding {
         let mut policy: serde_json::Value =
             serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
+
         policy["job"]["job_id"] = json!(capture.job_id);
         policy["job"]["verification"]["publication"] = json!("data_verified");
         policy["destination"]["destination_id"] = json!(destination);
@@ -1417,16 +1501,19 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         policy["job"]["destinations"][0]["destination_id"] = json!(destination);
         policy["job"]["destinations"][0]["repository_id"] = json!(repository_id);
         policy["verification"] = json!("data_verified");
+
         let digest = relic::identity::hash_domain(
             "relic/effective-policy/v1",
             &policy
         ).unwrap();
+
         let key = json!({
             "authority_id": capture.authority_id,
             "job_id": capture.job_id,
             "occurrence_id": capture.occurrence_id,
             "destination_id": destination
         });
+
         let publication = state.bind_publication(&json!({
             "commit_key": key,
             "capture_id": capture.capture_id,
@@ -1436,6 +1523,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
             "policy_digest": digest,
             "source_view_id": capture.source_view_id
         })).unwrap();
+
         GatewayAdmissionBinding {
             resource_id: "gateway_resource".into(),
             admission_id: admission_id.into(),
@@ -1458,12 +1546,14 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
     ).unwrap());
     let native_root = fixture.root.join("native_runs");
     create_private_directory(&native_root);
+
     let native_store =
         NativeRunStore::new(
             get_endpoint(&native_root),
             &native_root,
             "native_storage"
         ).unwrap();
+
     let native_binding = NativeRunBinding {
         run_id: "run_1".into(),
         stage_id: "stage_1".into(),
@@ -1472,6 +1562,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         relative_name: "native_run_1".into(),
         repository_key_ref: "native_key".into()
     };
+
     native_store
         .prepare(
             &mut fixture.state,
@@ -1487,16 +1578,20 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         max_runtime: Duration::from_secs(120),
         max_output_bytes: 16 * 1024 + 4
     };
+
     let pool = ResourcePool::new(
         ResourceClass::BALANCED,
         2
     );
+
     let job = pool.admit_job(
         "job_1",
         &guard
     ).unwrap();
+
     let state_dir = fixture.root.join("state");
     let archive_dir = fixture.root.join("disk");
+
     let native_context = NativeRunExecution {
         executable: Path::new(env!("CARGO_BIN_EXE_relic-worker")),
         state_dir: &state_dir,
@@ -1510,6 +1605,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         job: &job,
         guard: &guard
     };
+
     let native = native_store
         .execute(
             &mut fixture.state,
@@ -1517,6 +1613,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
             &native_context
         )
         .unwrap();
+
     assert_eq!(
         native.effect_state,
         "verified"
@@ -1526,12 +1623,14 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
 
     let target = fixture.root.join("gateway_target");
     create_private_directory(&target);
+
     let gateway =
         LocalGatewayStore::new(
             get_endpoint(&target),
             &target,
             "gateway_storage"
         ).unwrap();
+
     let gateway_binding = GatewayResourceBinding {
         resource_id: "gateway_resource".into(),
         authority_id: fixture.capture.authority_id.clone(),
@@ -1539,6 +1638,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         storage_identity: gateway.storage_identity().into(),
         repository_key_ref: "gateway_key".into()
     };
+
     gateway
         .prepare(
             &mut fixture.state,
@@ -1556,6 +1656,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         job: &job,
         guard: &guard
     };
+
     let resource = gateway
         .initialize(
             &mut fixture.state,
@@ -1563,13 +1664,16 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
             &gateway_context
         )
         .unwrap();
+
     let repository_id = resource.repository_id.unwrap();
     let source_path = native_root.join("native_run_1/repository");
+
     let source = GatewayPublicationSource {
         repository_dir: &source_path,
         repository_key_ref: "native_key",
         repository_password: "native-test-password"
     };
+
     let first = create_admission(
         &mut fixture.state,
         &fixture.capture,
@@ -1579,6 +1683,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         "destination_1",
         "admission_1"
     );
+
     let receipt = gateway
         .publish(
             &mut fixture.state,
@@ -1587,6 +1692,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
             &gateway_context
         )
         .unwrap();
+
     assert_eq!(
         receipt["commit_key"],
         first.commit_key
@@ -1626,6 +1732,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         "destination_2",
         "admission_2"
     );
+
     fixture
         .state
         .admit_gateway_publication(
@@ -1648,6 +1755,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         fence_generation: 1,
         max_bytes: gateway_context.repository_max_bytes
     };
+
     fixture
         .state
         .start_gateway_execution_with_growth(
@@ -1670,10 +1778,12 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
             .reconcile_publication(&mut fixture.state, "admission_2", &gateway_context)
             .is_err()
     );
+
     let execution = fixture
         .state
         .list_gateway_executions("admission_2")
         .unwrap();
+
     assert_eq!(
         execution[0].effect_state,
         "unknown"
@@ -1689,10 +1799,12 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
             .unwrap()
             .is_none()
     );
+
     let execution = fixture
         .state
         .list_gateway_executions("admission_2")
         .unwrap();
+
     assert_eq!(
         execution[0].effect_state,
         "proven_unpublished"
@@ -1701,6 +1813,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         execution[0].verify_attempts,
         2
     );
+
     let second_receipt = gateway
         .publish(
             &mut fixture.state,
@@ -1709,6 +1822,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
             &gateway_context
         )
         .unwrap();
+
     assert_eq!(
         second_receipt["commit_key"],
         second.commit_key
@@ -1742,12 +1856,14 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
     fs::remove_dir_all(&native_root).unwrap();
     fs::remove_dir_all(&archive_dir).unwrap();
     drop(gateway);
+
     let gateway =
         LocalGatewayStore::new(
             get_endpoint(&target),
             &target,
             "gateway_storage"
         ).unwrap();
+
     let recovered = gateway
         .reconcile_publication(
             &mut fixture.state,
@@ -1756,6 +1872,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         )
         .unwrap()
         .unwrap();
+
     assert_eq!(
         recovered["native_result_id"],
         first_snapshot
@@ -1787,6 +1904,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         target_password: "",
         ..gateway_context
     };
+
     assert_eq!(
         gateway
             .publish(&mut fixture.state, &first, &source, &replay_context)
@@ -1829,6 +1947,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         &password_file,
         fs::Permissions::from_mode(0o600)
     ).unwrap();
+
     let archive = Archive {
         executable: std::env::var_os("RELIC_TEST_RESTIC")
             .expect("verified restic is required")
@@ -1837,6 +1956,7 @@ fn gateway_publication_recovers_and_retries_only_after_strict_negative_proof() {
         password_file,
         timeout: Duration::from_secs(60)
     };
+
     archive.check().unwrap();
     let restored = fixture.root.join("gateway_restore");
     archive.restore(

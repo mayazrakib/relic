@@ -115,6 +115,7 @@ fn writes_length_framed_bounded_report() {
         file_count: 1,
         payload_bytes: 4
     };
+
     let mut bytes = Vec::new();
     write_report(
         &mut bytes,
@@ -134,9 +135,11 @@ fn writes_length_framed_bounded_report() {
         decoded.operation_token,
         "create:1"
     );
+
     let oversized = ArchiveWorkerReport {
         stage_id: "x".repeat(17_000),
         ..report
     };
+
     assert!(write_report(Vec::new(), &oversized).is_err());
 }

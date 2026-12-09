@@ -187,6 +187,7 @@ fn get_census(
             .file_name()
             .into_string()
             .map_err(|_| SnapshotError::STORAGE)?;
+
         if name.len() != 64
             || !name
                 .bytes()
@@ -331,6 +332,7 @@ pub fn get_snapshots_checked<S: Open>(
         limits,
         guard
     )?;
+
     let mut snapshots = Vec::with_capacity(before.files.len());
     // Counting serialized metadata bounds retained logical content, not transient
     // SDK decoding allocations or the in-memory representation's allocator overhead.
@@ -343,12 +345,14 @@ pub fn get_snapshots_checked<S: Open>(
 
     for id in before.files.keys() {
         guard.check().map_err(|_| SnapshotError::RESOURCE)?;
+
         let snapshot = repository
             .get_snapshot_from_str(
                 id,
                 |_| true
             )
             .map_err(|_| SnapshotError::ENGINE)?;
+
         if snapshot.id.to_hex().as_str() != id {
             return Err(SnapshotError::ENGINE);
         }
@@ -593,12 +597,14 @@ mod tests {
         let guard = StageGuard::default();
         let snapshot = rustic_core::repofile::SnapshotFile::default();
         let size = serde_json::to_vec(&snapshot).unwrap().len() as u64;
+
         let mut counter = MetadataCounter {
             used: 0,
             limit: size,
             guard: &guard,
             failure: None
         };
+
         count_metadata(
             &snapshot,
             &mut counter
@@ -611,12 +617,14 @@ mod tests {
             count_metadata(&snapshot, &mut counter),
             Err(SnapshotError::LIMIT)
         );
+
         let mut canceled = MetadataCounter {
             used: 0,
             limit: size,
             guard: &guard,
             failure: None
         };
+
         guard.cancellation.cancel();
         assert_eq!(
             count_metadata(&snapshot, &mut canceled),

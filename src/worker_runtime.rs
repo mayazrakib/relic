@@ -147,9 +147,11 @@ mod linux {
     > {
         let mut file = File::open(path).map_err(|_| WorkerError::UNSUPPORTED)?;
         let mut bytes = [0; 64];
+
         let count = file
             .read(&mut bytes)
             .map_err(|_| WorkerError::UNSUPPORTED)?;
+
         if count == bytes.len() {
             return Err(WorkerError::UNSUPPORTED);
         }
@@ -166,10 +168,12 @@ mod linux {
         WorkerError
     > {
         let text = fs::read_to_string("/proc/self/cgroup").map_err(|_| WorkerError::UNSUPPORTED)?;
+
         let membership = text
             .lines()
             .find_map(|line| line.strip_prefix("0::"))
             .ok_or(WorkerError::UNSUPPORTED)?;
+
         let path = Path::new(membership);
 
         if !path.is_absolute()
@@ -187,6 +191,7 @@ mod linux {
             path.strip_prefix("/")
                 .map_err(|_| WorkerError::UNSUPPORTED)?
         );
+
         let directory = File::open(&path).map_err(|_| WorkerError::UNSUPPORTED)?;
         let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
         // SAFETY: directory is live and info points to writable statfs storage.
@@ -233,11 +238,13 @@ mod linux {
         let mut digest = Sha256::new();
         digest.update(b"relic/worker-host/v1\0");
         digest.update(id);
+
         let encoded: String = digest
             .finalize()
             .iter()
             .map(|byte| format!("{byte:02x}"))
             .collect();
+
         Ok(format!("sha256:{encoded}"))
     }
 
@@ -247,6 +254,7 @@ mod linux {
     > {
         let value = fs::read_to_string("/proc/sys/kernel/random/boot_id")
             .map_err(|_| WorkerError::UNSUPPORTED)?;
+
         let text = value.trim();
         let parsed = uuid::Uuid::parse_str(text).map_err(|_| WorkerError::UNSUPPORTED)?;
 
@@ -264,6 +272,7 @@ mod linux {
         let value = fs::metadata("/proc/self/ns/cgroup")
             .map_err(|_| WorkerError::UNSUPPORTED)?
             .ino();
+
         if value == 0 {
             return Err(WorkerError::UNSUPPORTED);
         }
@@ -278,6 +287,7 @@ mod linux {
         let relative = path
             .strip_prefix("/sys/fs/cgroup")
             .map_err(|_| WorkerError::UNSUPPORTED)?;
+
         let path = Path::new("/").join(relative);
 
         if path
@@ -337,9 +347,11 @@ mod linux {
             .file_name()
             .and_then(|name| name.to_str())
             .ok_or(WorkerError::UNSUPPORTED)?;
+
         let suffix = name
             .strip_prefix("worker_")
             .ok_or(WorkerError::UNSUPPORTED)?;
+
         if suffix.len() != 32
             || !suffix
                 .bytes()
@@ -383,6 +395,7 @@ mod linux {
     > {
         use std::os::fd::FromRawFd;
         use std::os::unix::ffi::OsStrExt;
+
         let text = std::ffi::CString::new(path.as_os_str().as_bytes())
             .map_err(|_| WorkerError::UNSUPPORTED)?;
         // SAFETY: path is NUL-terminated and flags prevent final symlink traversal.
@@ -541,6 +554,7 @@ mod linux {
 
         let recorded_boot =
             uuid::Uuid::parse_str(&identity.boot_id).map_err(|_| WorkerError::UNSUPPORTED)?;
+
         if recorded_boot.to_string() != identity.boot_id {
             return Err(WorkerError::UNSUPPORTED);
         }
@@ -575,10 +589,12 @@ mod linux {
         }
 
         let parent = open_directory_nofollow(parent_path)?;
+
         let name = Path::new(&identity.group_path)
             .file_name()
             .and_then(|value| value.to_str())
             .ok_or(WorkerError::UNSUPPORTED)?;
+
         let name = std::ffi::CString::new(name).map_err(|_| WorkerError::UNSUPPORTED)?;
         // SAFETY: parent and NUL-terminated single component are valid.
         let fd = unsafe {
@@ -680,6 +696,7 @@ mod linux {
         loop {
             guard.check().map_err(|_| WorkerError::CANCELED)?;
             let mut bytes = [0u8; 512];
+
             let count = match events.read_at(
                 &mut bytes,
                 0
@@ -702,6 +719,7 @@ mod linux {
 
             let text =
                 std::str::from_utf8(&bytes[..count]).map_err(|_| WorkerError::UNSUPPORTED)?;
+
             match parse_event_counter(
                 text,
                 "populated"
@@ -796,6 +814,7 @@ mod linux {
 
         let controllers = fs::read_to_string(path.join("cgroup.subtree_control"))
             .map_err(|_| WorkerError::UNSUPPORTED)?;
+
         if !["cpu", "memory", "pids"]
             .iter()
             .all(|name| controllers.split_whitespace().any(|item| item == *name))
@@ -905,11 +924,14 @@ mod linux {
 
             let parent = membership.parent().ok_or(WorkerError::UNSUPPORTED)?;
             check_parent(parent)?;
+
             let path = parent.join(format!(
                 "worker_{}",
                 uuid::Uuid::now_v7().simple()
             ));
+
             fs::create_dir(&path).map_err(|_| WorkerError::UNSUPPORTED)?;
+
             let directory = match open_directory_nofollow(&path) {
                 Ok(directory) => directory,
                 Err(error) => {
@@ -934,6 +956,7 @@ mod linux {
             }
             // SAFETY: fd is newly owned and close-on-exec.
             let events = unsafe { std::os::fd::FromRawFd::from_raw_fd(fd) };
+
             let group = Self {
                 path,
                 directory,
@@ -970,6 +993,7 @@ mod linux {
             WorkerError
         > {
             let mut bytes = [0u8; 256];
+
             let count = match self.events.read_at(
                 &mut bytes,
                 0
@@ -985,6 +1009,7 @@ mod linux {
 
             let text =
                 std::str::from_utf8(&bytes[..count]).map_err(|_| WorkerError::UNSUPPORTED)?;
+
             match parse_event_counter(
                 text,
                 "populated"
@@ -1026,6 +1051,7 @@ mod linux {
         > {
             let text = fs::read_to_string(self.path.join("memory.events"))
                 .map_err(|_| WorkerError::UNSUPPORTED)?;
+
             parse_event_counter(
                 &text,
                 "oom_kill"
@@ -1038,6 +1064,7 @@ mod linux {
         ) -> WorkerError {
             let peak = self.get_peak_bytes();
             let events = self.get_memory_events();
+
             let reason = if peak.is_err() || events.is_err() {
                 WorkerStopReason::EVIDENCE_FAILURE
             } else if events.as_ref().is_ok_and(|count| *count > 0) {
@@ -1045,6 +1072,7 @@ mod linux {
             } else {
                 reason
             };
+
             WorkerError::OUTCOME_UNKNOWN(WorkerStop {
                 reason,
                 exit_code: None,
@@ -1121,10 +1149,12 @@ mod linux {
             write_paths
         )
             .map_err(|_| WorkerError::UNSUPPORTED)?;
+
         let procs = OpenOptions::new()
             .write(true)
             .open(group.path.join("cgroup.procs"))
             .map_err(|_| WorkerError::UNSUPPORTED)?;
+
         let procs_fd = procs.as_raw_fd();
         // SAFETY: getpid has no arguments or memory safety preconditions.
         let parent_pid = unsafe { libc::getpid() };
@@ -1222,6 +1252,7 @@ mod linux {
                     version: 0x20080522,
                     pid: 0
                 };
+
                 let data = [
                     CapabilityData {
                         effective: 0,
@@ -1511,6 +1542,7 @@ mod linux {
                 WorkerError::CANCELED
             }
         })?;
+
         let mut child = spawn_worker(
             executable,
             &group,
@@ -1518,7 +1550,9 @@ mod linux {
             read_paths,
             write_paths
         )?;
+
         let started = Instant::now();
+
         let Some(stdin) = child.stdin.take() else {
             return Err(stop_worker(
                 child,
@@ -1526,6 +1560,7 @@ mod linux {
                 WorkerStopReason::PIPE_FAILURE
             ));
         };
+
         let Some(mut stdout) = child.stdout.take() else {
             return Err(stop_worker(
                 child,
@@ -1533,6 +1568,7 @@ mod linux {
                 WorkerStopReason::PIPE_FAILURE
             ));
         };
+
         let Some(mut stderr) = child.stderr.take() else {
             return Err(stop_worker(
                 child,
@@ -1706,6 +1742,7 @@ mod linux {
                 "worker_{}",
                 "a".repeat(32)
             );
+
             assert!(validate_worker_path(&format!("/scope/{name}"), "/scope").is_ok());
 
             for group in [

@@ -30,11 +30,13 @@ fn limits() -> SpoolLimits {
 #[test]
 fn orders_entries_and_matches_golden_digest() {
     let directory = private_directory();
+
     let mut spool =
         ManifestSpool::create(
             &directory.path().join("manifest.sqlite"),
             limits()
         ).unwrap();
+
     spool.add_entry(&entry()).unwrap();
     assert_eq!(
         spool.finish("capture_1").unwrap(),
@@ -49,6 +51,7 @@ fn orders_entries_and_matches_golden_digest() {
 #[test]
 fn sorts_decoded_bytes_and_enforces_limits() {
     let directory = private_directory();
+
     let mut spool = ManifestSpool::create(
         &directory.path().join("manifest.sqlite"),
         SpoolLimits {
@@ -57,6 +60,7 @@ fn sorts_decoded_bytes_and_enforces_limits() {
         }
     )
     .unwrap();
+
     let mut first = entry();
     first.path = vec!["_w".into()];
     let mut second = entry();
@@ -97,21 +101,25 @@ fn rejects_invalid_bounds_and_existing_files() {
         ),
         Err(SpoolError::INVALID_LIMITS)
     ));
+
     let _spool = ManifestSpool::create(
         &path,
         limits()
     ).unwrap();
+
     assert!(ManifestSpool::create(&path, limits()).is_err());
 }
 
 #[test]
 fn orders_same_source_by_decoded_components_and_prefix() {
     let directory = private_directory();
+
     let mut spool =
         ManifestSpool::create(
             &directory.path().join("manifest.sqlite"),
             limits()
         ).unwrap();
+
     for path in [vec!["_w"], vec!["YWE"], vec![
         "YQ",
         "Yg"
@@ -138,6 +146,7 @@ fn orders_same_source_by_decoded_components_and_prefix() {
 #[test]
 fn disk_exhaustion_poisoning_prevents_finalization() {
     let directory = private_directory();
+
     let mut spool = ManifestSpool::create(
         &directory.path().join("manifest.sqlite"),
         SpoolLimits {
@@ -146,6 +155,7 @@ fn disk_exhaustion_poisoning_prevents_finalization() {
         }
     )
     .unwrap();
+
     let mut item = entry();
     item.metadata = serde_json::from_value(serde_json::json!([{
         "namespace": "test",
@@ -189,10 +199,12 @@ fn accepts_private_parent_alias_and_rejects_shared_parent() {
         &private,
         &alias
     ).unwrap();
+
     let spool = ManifestSpool::create(
         &alias.join("manifest.sqlite"),
         limits()
     ).unwrap();
+
     assert_eq!(
         spool.get_entry_count(),
         0
@@ -212,14 +224,17 @@ fn guarded_iteration_honors_cancellation_and_deadline() {
     use relic::resources::{ResourceError, StageGuard};
     use std::time::{Duration, Instant};
     let directory = private_directory();
+
     let mut spool =
         ManifestSpool::create(
             &directory.path().join("manifest.sqlite"),
             limits()
         ).unwrap();
+
     spool.add_entry(&entry()).unwrap();
     let guard = StageGuard::default();
     let token = guard.cancellation.clone();
+
     let result = spool.visit_sorted_with_guard(
         &guard,
         |_| {
@@ -227,6 +242,7 @@ fn guarded_iteration_honors_cancellation_and_deadline() {
         Ok(())
     }
     );
+
     assert!(matches!(
         result,
         Err(SpoolError::RESOURCE(ResourceError::CANCELED))
@@ -235,10 +251,12 @@ fn guarded_iteration_honors_cancellation_and_deadline() {
         spool.finish_with_guard("capture_1", &guard),
         Err(SpoolError::RESOURCE(ResourceError::CANCELED))
     ));
+
     let deadline = StageGuard {
         deadline: Some(Instant::now() - Duration::from_secs(1)),
         ..StageGuard::default()
     };
+
     assert!(matches!(
         spool.finish_with_guard("capture_1", &deadline),
         Err(SpoolError::RESOURCE(ResourceError::DEADLINE_EXCEEDED))

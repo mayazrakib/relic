@@ -234,12 +234,14 @@ pub(crate) fn validate_entry(
     }
 
     let path = get_path(entry)?;
+
     let mut validator = ManifestValidator::new(&ManifestHeader {
         schema_version: 1,
         capture_id: binding.capture_id.clone(),
         entry_count: "1".to_owned()
     })
     .map_err(|_| ArchiveSourceError::INVALID)?;
+
     validator
         .add_entry(entry)
         .map_err(|_| ArchiveSourceError::INVALID)?;
@@ -273,6 +275,7 @@ pub(crate) fn get_file_details(
         .size_bytes
         .as_deref()
         .ok_or(ArchiveSourceError::INVALID)?;
+
     let size = text
         .parse::<u64>()
         .map_err(|_| ArchiveSourceError::INVALID)?;
@@ -285,6 +288,7 @@ pub(crate) fn get_file_details(
         .content_digest
         .as_deref()
         .ok_or(ArchiveSourceError::INVALID)?;
+
     let hex = text
         .strip_prefix("sha256:")
         .ok_or(ArchiveSourceError::INVALID)?;
@@ -376,12 +380,14 @@ pub fn encrypt_archive_file<R: Read>(
         entry,
         binding
     )?;
+
     let mut input = CountingReader {
         source,
         read_bytes: 0,
         max_bytes: expected_bytes,
         digest: Sha256::new()
     };
+
     let reserved_bytes = expected_bytes
         .checked_add(SPOOL_FIXED_BYTES)
         .and_then(|bytes| {
@@ -409,10 +415,12 @@ pub fn encrypt_archive_file<R: Read>(
         guard
     )
         .map_err(|_| ArchiveSourceError::CONTENT)?;
+
     let mut buffer = Zeroizing::new([0; BUFFER_BYTES]);
 
     loop {
         guard.check().map_err(|_| ArchiveSourceError::RESOURCE)?;
+
         let count = input
             .read(&mut buffer[..])
             .map_err(|_| ArchiveSourceError::IO)?;
@@ -460,6 +468,7 @@ impl FrozenArchiveSource {
             PathBuf,
             CatalogItem
         >::new();
+
         let mut explicit = BTreeSet::new();
         let mut ciphertext_bytes = 0_u64;
         let mut metadata_bytes = 0_usize;
@@ -474,10 +483,12 @@ impl FrozenArchiveSource {
 
         for frozen in entries {
             guard.check().map_err(|_| ArchiveSourceError::RESOURCE)?;
+
             let (path, entry_bytes) = validate_entry(
                 &frozen.entry,
                 binding
             )?;
+
             metadata_bytes = metadata_bytes
                 .checked_add(entry_bytes)
                 .ok_or(ArchiveSourceError::LIMIT)?;
@@ -553,6 +564,7 @@ impl FrozenArchiveSource {
                     expected_digest
                 })
             };
+
             catalog.insert(
                 path.clone(),
                 CatalogItem {
@@ -631,6 +643,7 @@ impl ReadSourceOpen for FrozenArchiveOpen {
             &self.guard
         )
         .map_err(|_| get_rustic_error())?;
+
         Ok(VerifiedArchiveReader::new(
             reader,
             self.expected_bytes,
@@ -725,16 +738,19 @@ impl Iterator for FrozenArchiveIter {
         }
 
         let name = item.path.file_name()?.to_str()?;
+
         let node = serde_json::from_value(json!({
             "name": name,
             "type": if item.is_directory { "dir" } else { "file" },
             "size": item.data.as_ref().map_or(0, |data| data.expected_bytes),
             "mode": if item.is_directory { DIRECTORY_MODE } else { FILE_MODE }
         }));
+
         let node = match node {
             Ok(node) => node,
             Err(_) => return Some(Err(get_rustic_error()))
         };
+
         let open = item.data.as_ref().map(|data| FrozenArchiveOpen {
             ciphertext: data.ciphertext.clone(),
             context: data.context,
@@ -747,6 +763,7 @@ impl Iterator for FrozenArchiveIter {
                 ciphertext_bytes: self.max_ciphertext_bytes
             }
         });
+
         Some(Ok(ReadSourceEntry {
             path: item.path.clone(),
             node,

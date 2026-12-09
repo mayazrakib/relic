@@ -32,10 +32,12 @@ fn capture_binding_and_manifest_are_immutable_across_reopen() {
         store.bind_capture(&changed),
         Err(StateError::IdempotencyConflict)
     ));
+
     let digest = format!(
         "sha256:{}",
         "b".repeat(64)
     );
+
     store
         .freeze_capture_manifest(
             &binding.capture_id,
@@ -69,8 +71,10 @@ fn capture_binding_and_manifest_are_immutable_across_reopen() {
 fn publication_requires_matching_frozen_capture() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
+
     let publication: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/publication.json")).unwrap();
+
     assert!(matches!(
         store.bind_publication(&publication),
         Err(StateError::EffectConflict)
@@ -86,10 +90,12 @@ fn publication_requires_matching_frozen_capture() {
         store.bind_publication(&publication),
         Err(StateError::IdempotencyConflict)
     ));
+
     let wrong = format!(
         "sha256:{}",
         "b".repeat(64)
     );
+
     store
         .freeze_capture_manifest(
             &binding.capture_id,

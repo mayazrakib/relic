@@ -16,6 +16,7 @@ struct Arguments {
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
     let arguments = Arguments::parse();
+
     let result = relic::service::serve(
         &arguments.state_dir,
         async {

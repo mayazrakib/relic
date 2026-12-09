@@ -169,6 +169,7 @@ impl WriteBackend for ArchiveBudgetBackend {
             .mutation_lock
             .lock()
             .map_err(|_| self.fail_mutations())?;
+
         self.check_mutation()?;
         self.inner.create().map_err(|_| self.fail_mutations())
     }
@@ -184,7 +185,9 @@ impl WriteBackend for ArchiveBudgetBackend {
             .mutation_lock
             .lock()
             .map_err(|_| self.fail_mutations())?;
+
         self.check_mutation()?;
+
         let length = content
             .slice()
             .iter()
@@ -197,6 +200,7 @@ impl WriteBackend for ArchiveBudgetBackend {
             }
             )
             .ok_or_else(|| self.fail_mutations())?;
+
         self.write_count
             .fetch_update(
                 Ordering::AcqRel,

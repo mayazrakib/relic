@@ -45,6 +45,7 @@ fn quiescing_recorded_scope_before_fork_prevents_delayed_launch() {
         fs::Permissions::from_mode(0o700)
     ).unwrap();
     let marker = directory.path().join("marker");
+
     let script = create_script(
         directory.path(),
         &format!(
@@ -52,9 +53,11 @@ fn quiescing_recorded_scope_before_fork_prevents_delayed_launch() {
             marker.to_str().unwrap()
         )
     );
+
     let root = directory.path().to_path_buf();
     let (identity_tx, identity_rx) = mpsc::channel();
     let (resume_tx, resume_rx) = mpsc::channel();
+
     let thread = std::thread::spawn(move || {
         execute_worker_recorded(
             &script,
@@ -70,6 +73,7 @@ fn quiescing_recorded_scope_before_fork_prevents_delayed_launch() {
             }
         )
     });
+
     let identity = identity_rx.recv_timeout(Duration::from_secs(5)).unwrap();
     let path = get_scope_path(&identity.group_path);
     assert!(path.exists());
@@ -92,6 +96,7 @@ fn live_worker_is_killed_only_for_matching_recorded_scope() {
         fs::Permissions::from_mode(0o700)
     ).unwrap();
     let marker = directory.path().join("marker");
+
     let script = create_script(
         directory.path(),
         &format!(
@@ -99,8 +104,10 @@ fn live_worker_is_killed_only_for_matching_recorded_scope() {
             marker.to_str().unwrap()
         )
     );
+
     let root = directory.path().to_path_buf();
     let (identity_tx, identity_rx) = mpsc::channel();
+
     let thread = std::thread::spawn(move || {
         execute_worker_recorded(
             &script,
@@ -115,6 +122,7 @@ fn live_worker_is_killed_only_for_matching_recorded_scope() {
             }
         )
     });
+
     let identity = identity_rx.recv_timeout(Duration::from_secs(5)).unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
 

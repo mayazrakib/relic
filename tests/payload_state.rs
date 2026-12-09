@@ -59,6 +59,7 @@ fn seal_manifest(
         relative_name: "artifact_same.sealed".into(),
         key_ref: "key_ref".into()
     };
+
     store.prepare_manifest_artifact(&binding).unwrap();
     store
         .seal_manifest_artifact(
@@ -88,6 +89,7 @@ fn seals_only_with_linked_manifest_and_persists_immutable_record() {
         "same",
         "capture"
     );
+
     store.prepare_payload_artifact(&binding).unwrap();
     assert!(matches!(
         store.seal_payload_artifact("same", &seal()),
@@ -103,10 +105,12 @@ fn seals_only_with_linked_manifest_and_persists_immutable_record() {
         store.seal_payload_artifact("same", &wrong),
         Err(StateError::IdempotencyConflict)
     ));
+
     let result = store.seal_payload_artifact(
         "same",
         &seal()
     ).unwrap();
+
     assert_eq!(
         store.seal_payload_artifact("same", &seal()).unwrap(),
         result
@@ -155,6 +159,7 @@ fn validates_inputs_and_abandonment() {
         "",
         1
     ).unwrap();
+
     assert_eq!(
         page.len(),
         1
@@ -186,10 +191,12 @@ fn validates_inputs_and_abandonment() {
         store.seal_payload_artifact("one", &invalid),
         Err(StateError::InvalidInput)
     ));
+
     let mut bad = payload(
         "bad:id",
         "one"
     );
+
     bad.relative_name = "payload_bad:id.sealed".into();
     assert!(matches!(
         store.prepare_payload_artifact(&bad),

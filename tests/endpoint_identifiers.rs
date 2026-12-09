@@ -63,16 +63,20 @@ fn bindings_use_colon_endpoints_and_keep_generated_ids_strict() {
         directory.path(),
         fs::Permissions::from_mode(0o700)
     ).unwrap();
+
     let artifacts = ArtifactStore::new(
         endpoint(directory.path()),
         "files:primary"
     ).unwrap();
+
     let restores = RestoreStore::new(
         endpoint(directory.path()),
         "files:primary"
     ).unwrap();
+
     let state_root = tempfile::tempdir().unwrap();
     let mut state = StateStore::open(&state_root.path().join("state")).unwrap();
+
     let mut artifact = ManifestArtifactBinding {
         artifact_id: "one".into(),
         capture_id: "missing".into(),
@@ -81,10 +85,12 @@ fn bindings_use_colon_endpoints_and_keep_generated_ids_strict() {
         relative_name: "artifact_one.sealed".into(),
         key_ref: "key".into()
     };
+
     let spool_limits = SpoolLimits {
         plaintext_bytes: 1024,
         ciphertext_bytes: 2048
     };
+
     assert!(matches!(
         artifacts.begin(&mut state, &artifact, spool_limits, &StageGuard::default()),
         Err(ArtifactStoreError::INVALID)
@@ -105,6 +111,7 @@ fn bindings_use_colon_endpoints_and_keep_generated_ids_strict() {
         artifacts.begin(&mut state, &artifact, spool_limits, &StageGuard::default()),
         Err(ArtifactStoreError::INVALID)
     ));
+
     let mut restore = RestoreBinding {
         restore_id: "one".into(),
         capture_id: "missing".into(),
@@ -113,12 +120,14 @@ fn bindings_use_colon_endpoints_and_keep_generated_ids_strict() {
         target_identity: restores.get_storage_identity().into(),
         relative_name: "recovered".into()
     };
+
     let restore_limits = RestoreLimits {
         max_entries: 10,
         max_payload_bytes: 1024,
         max_depth: 4,
         max_open_files: 12
     };
+
     assert!(matches!(
         restores.begin(&mut state, &restore, restore_limits, &StageGuard::default()),
         Err(RestoreStoreError::STATE(StateError::EffectConflict))

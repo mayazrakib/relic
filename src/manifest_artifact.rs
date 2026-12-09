@@ -115,6 +115,7 @@ impl<W: Write> ManifestArtifactWriter<W> {
         ArtifactError
     > {
         let context = context(binding)?;
+
         let mut writer = EncryptedSpoolWriter::new(
             destination,
             key,
@@ -123,11 +124,13 @@ impl<W: Write> ManifestArtifactWriter<W> {
             guard
         )
             .map_err(ArtifactError::ENCRYPTED)?;
+
         let header = ManifestHeader {
             schema_version: 1,
             capture_id: binding.capture_id.clone(),
             entry_count: entry_count.to_string()
         };
+
         let validator = ManifestValidator::new(&header).map_err(|_| ArtifactError::INVALID)?;
         writer.write_all(DOMAIN).map_err(ArtifactError::IO)?;
         write_frame(
@@ -170,6 +173,7 @@ impl<W: Write> ManifestArtifactWriter<W> {
                 &mut self.writer,
                 entry
             ).map_err(ArtifactError::IO));
+
         if result.is_err() {
             self.is_failed = true;
         }
@@ -193,6 +197,7 @@ impl<W: Write> ManifestArtifactWriter<W> {
             .validator
             .finish()
             .map_err(|_| ArtifactError::INVALID)?;
+
         self.writer.finish().map_err(ArtifactError::ENCRYPTED)?;
         Ok(ManifestArtifact {
             digest,
@@ -220,6 +225,7 @@ pub fn seal_manifest<W: Write>(
         limits,
         guard
     )?;
+
     spool
         .visit_sorted_with_guard(
             guard,
@@ -256,6 +262,7 @@ pub fn seal_sorted_manifest<W: Write>(
             limits,
             guard
         )?;
+
     let digest = sorter
         .visit_sorted(
             &binding.capture_id,
@@ -266,6 +273,7 @@ pub fn seal_sorted_manifest<W: Write>(
         }
         )
         .map_err(ArtifactError::SORT)?;
+
     guard.check().map_err(|_| ArtifactError::INVALID)?;
     let artifact = writer.finish()?;
 
@@ -417,6 +425,7 @@ impl<'a> FrameParser<'a> {
             .ok_or(ArtifactError::INVALID)?
             .finish()
             .map_err(|_| ArtifactError::INVALID)?;
+
         Ok(ManifestArtifact {
             digest,
             entry_count: self.count
@@ -480,10 +489,12 @@ pub fn inspect_sealed_manifest<R: Read>(
     ArtifactError
 > {
     let context = context(binding)?;
+
     let mut parser = FrameParser::new(
         binding,
         guard
     );
+
     encrypted_spool::decrypt_spool(
         source,
         &mut parser,

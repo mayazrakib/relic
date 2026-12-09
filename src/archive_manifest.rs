@@ -136,6 +136,7 @@ fn encode_component(
                     .to_str()
                     .filter(|text| text.is_ascii())
                     .ok_or(ArchiveManifestError::UNSUPPORTED)?;
+
                 Zeroizing::new(text.as_bytes().to_vec())
             }
         }
@@ -156,6 +157,7 @@ fn encode_component(
                 let text = component
                     .to_str()
                     .ok_or(ArchiveManifestError::UNSUPPORTED)?;
+
                 Zeroizing::new(
                     text.encode_utf16()
                         .flat_map(u16::to_le_bytes)
@@ -234,10 +236,12 @@ pub fn verify_snapshot<S: IndexedFull>(
         limits
     )?;
     guard.check().map_err(|_| ArchiveManifestError::RESOURCE)?;
+
     let prefix = get_components(
         projection.virtual_prefix,
         MAX_PREFIX_DEPTH
     )?;
+
     let root = repository
         .node_from_snapshot_and_path(
             snapshot,
@@ -250,20 +254,24 @@ pub fn verify_snapshot<S: IndexedFull>(
     }
 
     let options = LsOptions::default();
+
     let listing = repository
         .ls(
             &root,
             &options
         )
         .map_err(|_| ArchiveManifestError::ENGINE)?;
+
     let mut physical_count = 0_u64;
     let mut logical_count = 0_u64;
     let mut file_count = 0_u64;
     let mut total_bytes = 0_u64;
+
     let physical_limit = limits
         .max_entries
         .checked_add(prefix.len() as u64 + 1)
         .ok_or(ArchiveManifestError::LIMIT)?;
+
     let mut synthetic = BTreeSet::new();
     let mut seen_sources = BTreeSet::new();
 
@@ -292,6 +300,7 @@ pub fn verify_snapshot<S: IndexedFull>(
         }
 
         let name = node.name();
+
         let name_components = get_components(
             Path::new(&name),
             1
@@ -321,10 +330,12 @@ pub fn verify_snapshot<S: IndexedFull>(
         let source_id = components[prefix.len()]
             .to_str()
             .ok_or(ArchiveManifestError::MISMATCH)?;
+
         let encoding = projection
             .source_encodings
             .get(source_id)
             .ok_or(ArchiveManifestError::MISMATCH)?;
+
         let native_path = &components[prefix.len() + 1..];
 
         if native_path.is_empty() && (!node.is_dir() || !seen_sources.insert(source_id.to_owned()))
@@ -340,6 +351,7 @@ pub fn verify_snapshot<S: IndexedFull>(
                 component,
                 encoding
             )?;
+
             path_bytes = path_bytes
                 .checked_add(encoded.len())
                 .ok_or(ArchiveManifestError::LIMIT)?;
@@ -387,6 +399,7 @@ pub fn verify_snapshot<S: IndexedFull>(
             let opened = repository
                 .open_file(&node)
                 .map_err(|_| ArchiveManifestError::ENGINE)?;
+
             let mut offset = 0_u64;
             let mut hasher = Sha256::new();
 
@@ -394,6 +407,7 @@ pub fn verify_snapshot<S: IndexedFull>(
                 guard.check().map_err(|_| ArchiveManifestError::RESOURCE)?;
                 let length = (node.meta.size - offset).min(READ_BYTES as u64) as usize;
                 let position = usize::try_from(offset).map_err(|_| ArchiveManifestError::LIMIT)?;
+
                 let bytes = repository
                     .read_file_at(
                         &opened,
@@ -440,6 +454,7 @@ pub fn verify_snapshot<S: IndexedFull>(
         } else {
             return Err(ArchiveManifestError::UNSUPPORTED);
         };
+
         sorter
             .add_entry(&ManifestEntry {
                 source_id: source_id.to_owned(),

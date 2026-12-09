@@ -108,6 +108,7 @@ impl DestinationRun {
         DomainError
     > {
         use DestinationState::*;
+
         let allowed = matches!(
             (self.state, target),
             (PENDING, PREPARING)

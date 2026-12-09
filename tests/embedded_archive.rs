@@ -45,9 +45,11 @@ fn restores_embedded_archive_content_and_mode() {
         source.join("tiny"),
         b"embedded proof\n"
     ).unwrap();
+
     let medium: Vec<u8> = (0..1_048_576)
         .map(|index| ((index * 37 + index / 251) % 256) as u8)
         .collect();
+
     fs::write(
         source.join("medium"),
         &medium
@@ -64,6 +66,7 @@ fn restores_embedded_archive_content_and_mode() {
             fs::Permissions::from_mode(0o640)
         ).unwrap();
     }
+
     let snapshot = run_local_proof(
         &temporary.path().join("repository"),
         &source,
@@ -71,14 +74,17 @@ fn restores_embedded_archive_content_and_mode() {
         &password
     )
     .unwrap();
+
     assert_eq!(
         snapshot.len(),
         64
     );
+
     let tiny = find_file(
         &destination,
         "tiny"
     ).expect("tiny file missing");
+
     assert_eq!(
         fs::read(&tiny).unwrap(),
         b"embedded proof\n"
@@ -102,6 +108,7 @@ fn restores_embedded_archive_content_and_mode() {
 fn independently_recovers_embedded_archive_without_source() {
     let executable = std::env::var_os("RELIC_TEST_RESTIC")
         .expect("RELIC_TEST_RESTIC is required for independent recovery");
+
     let temporary = tempfile::tempdir().unwrap();
     let source = temporary.path().join("source");
     let password = temporary.path().join("password");
@@ -137,25 +144,30 @@ fn independently_recovers_embedded_archive_without_source() {
         &engine_restore,
         &password
     ).unwrap();
+
     fs::remove_dir_all(&source).unwrap();
     fs::remove_dir_all(&engine_restore).unwrap();
+
     let archive = Archive {
         executable: executable.into(),
         repository,
         password_file: password,
         timeout: Duration::from_secs(30)
     };
+
     archive.check().unwrap();
     let independent = temporary.path().join("independent");
     archive.restore(
         &snapshot,
         &independent
     ).unwrap();
+
     let recovered =
         find_file(
             &independent,
             "recoverable"
         ).expect("independent restore missing file");
+
     assert_eq!(
         fs::read(&recovered).unwrap(),
         b"independent embedded recovery\n"

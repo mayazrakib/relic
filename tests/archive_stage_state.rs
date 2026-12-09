@@ -37,6 +37,7 @@ fn create_capture(store: &mut StateStore) {
 
 fn create_sealed_capture(store: &mut StateStore) {
     create_capture(store);
+
     let manifest = ManifestArtifactBinding {
         artifact_id: "manifest".into(),
         capture_id: "capture".into(),
@@ -45,6 +46,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         relative_name: "artifact_manifest.sealed".into(),
         key_ref: "key".into()
     };
+
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
         .seal_manifest_artifact(
@@ -63,6 +65,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         relative_name: "payload_payload.sealed".into(),
         key_ref: "key".into()
     };
+
     store.prepare_payload_artifact(&payload).unwrap();
     store
         .seal_payload_artifact(
@@ -131,6 +134,7 @@ fn checks_file_bounds_replay_seal_and_reopen() {
     let mut store = StateStore::open(&path).unwrap();
     create_sealed_capture(&mut store);
     store.prepare_archive_stage(&get_stage("stage_1")).unwrap();
+
     let first = store
         .prepare_archive_file(
             "stage_1",
@@ -139,6 +143,7 @@ fn checks_file_bounds_replay_seal_and_reopen() {
             40
         )
         .unwrap();
+
     assert_eq!(
         store
             .prepare_archive_file("stage_1", "file_1", &get_digest('e'), 40)
@@ -171,6 +176,7 @@ fn checks_file_bounds_replay_seal_and_reopen() {
         store.seal_archive_stage("stage_1", &get_digest('1'), 100, "catalog"),
         Err(StateError::EffectConflict)
     ));
+
     let sealed = store
         .seal_archive_file(
             "stage_1",
@@ -180,6 +186,7 @@ fn checks_file_bounds_replay_seal_and_reopen() {
             "inode_1"
         )
         .unwrap();
+
     assert_eq!(
         store
             .seal_archive_file("stage_1", "file_1", &get_digest('2'), 100, "inode_1")
@@ -212,6 +219,7 @@ fn checks_file_bounds_replay_seal_and_reopen() {
             "catalog"
         )
         .unwrap();
+
     assert_eq!(
         stage.effect_state,
         "sealed"
@@ -308,6 +316,7 @@ fn migrates_existing_schema_five_to_current() {
     assert!(store.get_archive_stage("stage_1").unwrap().is_none());
     drop(store);
     let connection = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
+
     let version: u32 = connection
         .pragma_query_value(
             None,
@@ -315,6 +324,7 @@ fn migrates_existing_schema_five_to_current() {
             |row| row.get(0)
         )
         .unwrap();
+
     assert_eq!(
         version,
         14

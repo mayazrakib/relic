@@ -129,11 +129,13 @@ fn get_worker_identity(text: &str) -> Result<
         .ok_or(GatewayStoreError::STORAGE)?
         .parse()
         .map_err(|_| GatewayStoreError::STORAGE)?;
+
     let inode = parts
         .next()
         .ok_or(GatewayStoreError::STORAGE)?
         .parse()
         .map_err(|_| GatewayStoreError::STORAGE)?;
+
     if parts.next().is_some() {
         return Err(GatewayStoreError::STORAGE);
     }
@@ -252,11 +254,13 @@ fn open_lock(
         &pinned,
         false
     )?;
+
     let file = File::open(format!(
         "/proc/self/fd/{}",
         pinned.as_raw_fd()
     ))
         .map_err(|_| GatewayStoreError::STORAGE)?;
+
     if get_identity(&file)? != get_identity(&pinned)? {
         return Err(GatewayStoreError::STORAGE);
     }
@@ -324,6 +328,7 @@ fn create_directory(
         parent,
         name
     )?;
+
     file.sync_all().map_err(|_| GatewayStoreError::STORAGE)?;
     parent.sync_all().map_err(|_| GatewayStoreError::STORAGE)?;
     Ok(file)
@@ -394,6 +399,7 @@ impl LocalGatewayStore {
             true
         )?;
         let identity = get_identity(endpoint.directory())?;
+
         let result = Self {
             endpoint,
             root,
@@ -401,6 +407,7 @@ impl LocalGatewayStore {
             identity,
             pending: Mutex::new(BTreeMap::new())
         };
+
         result.revalidate()?;
         Ok(result)
     }
@@ -480,11 +487,13 @@ impl LocalGatewayStore {
         GatewayStoreError
     > {
         self.revalidate()?;
+
         let file = open_lock(
             self.endpoint.directory(),
             c".relic-coordinator.lock",
             create
         )?;
+
         acquire_file_lock(&file)?;
         check_slot(
             self.endpoint.directory(),
@@ -547,11 +556,13 @@ impl LocalGatewayStore {
         GatewayStoreError
     > {
         self.revalidate()?;
+
         let owner = open_lock(
             self.endpoint.directory(),
             c".relic-owner.lock",
             false
         )?;
+
         let scratch = open_directory(
             self.endpoint.directory(),
             c".relic-scratch"
@@ -608,9 +619,11 @@ impl LocalGatewayStore {
         let resource = state
             .prepare_gateway_resource(binding)
             .map_err(|_| GatewayStoreError::STATE)?;
+
         let mut layout = state
             .prepare_gateway_layout(&binding.resource_id)
             .map_err(|_| GatewayStoreError::STATE)?;
+
         self.check_resource(&resource)?;
 
         if layout.owner_identity.is_none() || layout.scratch_identity.is_none() {
@@ -636,6 +649,7 @@ impl LocalGatewayStore {
             c".relic-owner.lock",
             layout.owner_identity.is_none()
         )?;
+
         acquire_file_lock(&owner)?;
         let owner_identity = get_identity(&owner)?;
         check_slot(
@@ -691,6 +705,7 @@ impl LocalGatewayStore {
                 c".relic-scratch"
             )?
         };
+
         let scratch_identity = get_identity(&scratch)?;
         check_slot(
             self.endpoint.directory(),
@@ -736,10 +751,12 @@ impl LocalGatewayStore {
         GatewayStoreError
     > {
         guard.check().map_err(|_| GatewayStoreError::RESOURCE)?;
+
         let mut pending = self
             .pending
             .lock()
             .map_err(|_| GatewayStoreError::RESOURCE)?;
+
         if let Some(entry) = pending.get_mut(id) {
             if !entry.worker.try_reap() {
                 return Ok(false);
@@ -785,6 +802,7 @@ impl LocalGatewayStore {
 
         let state_path =
             fs::canonicalize(context.state_dir).map_err(|_| GatewayStoreError::STORAGE)?;
+
         let database = state.connection.path().ok_or(GatewayStoreError::STATE)?;
         let database = fs::canonicalize(database).map_err(|_| GatewayStoreError::STATE)?;
 
@@ -794,6 +812,7 @@ impl LocalGatewayStore {
 
         let executable =
             fs::canonicalize(context.executable).map_err(|_| GatewayStoreError::STORAGE)?;
+
         if !executable.is_file() {
             return Err(GatewayStoreError::INVALID);
         }
@@ -892,6 +911,7 @@ impl LocalGatewayStore {
             )
             .map_err(|_| GatewayStoreError::STATE)?
             .ok_or(GatewayStoreError::RECONCILIATION_REQUIRED)?;
+
         if saved.binding != *binding || saved.effect_state != "held" {
             return Err(GatewayStoreError::RECONCILIATION_REQUIRED);
         }
@@ -919,6 +939,7 @@ impl LocalGatewayStore {
             .get_gateway_resource(id)
             .map_err(|_| GatewayStoreError::STATE)?
             .ok_or(GatewayStoreError::STATE)?;
+
         self.validate_execution(
             state,
             &resource,
@@ -926,10 +947,12 @@ impl LocalGatewayStore {
             false
         )?;
         let coordinator = self.acquire_coordinator(false)?;
+
         let layout = state
             .get_gateway_layout(id)
             .map_err(|_| GatewayStoreError::STATE)?
             .ok_or(GatewayStoreError::STATE)?;
+
         let (owner, _scratch) = self.open_bound_layout(&layout)?;
         acquire_file_lock(&owner)?;
         self.check_coordinator(&coordinator)?;
@@ -982,6 +1005,7 @@ impl LocalGatewayStore {
             .get_gateway_resource(id)
             .map_err(|_| GatewayStoreError::STATE)?
             .ok_or(GatewayStoreError::STATE)?;
+
         self.validate_execution(
             state,
             &resource,
@@ -989,10 +1013,12 @@ impl LocalGatewayStore {
             true
         )?;
         let coordinator = self.acquire_coordinator(false)?;
+
         let mut layout = state
             .get_gateway_layout(id)
             .map_err(|_| GatewayStoreError::STATE)?
             .ok_or(GatewayStoreError::STATE)?;
+
         let (_owner, _scratch) = self.open_bound_layout(&layout)?;
         self.check_coordinator(&coordinator)?;
 
@@ -1101,6 +1127,7 @@ impl LocalGatewayStore {
             layout,
             is_inspection
         )?;
+
         let mut reservation = Some(
             context
                 .job
@@ -1118,6 +1145,7 @@ impl LocalGatewayStore {
                 )
                 .map_err(|_| GatewayStoreError::RESOURCE)?
         );
+
         let request = GatewayWorkerRequest {
             protocol_version: 1,
             operation: if is_inspection {
@@ -1157,27 +1185,34 @@ impl LocalGatewayStore {
                 900
             )
         };
+
         let body =
             Zeroizing::new(serde_json::to_vec(&request).map_err(|_| GatewayStoreError::INVALID)?);
+
         if body.len() > 65536 {
             return Err(GatewayStoreError::INVALID);
         }
 
         let mut input = Zeroizing::new((body.len() as u32).to_be_bytes().to_vec());
         input.extend_from_slice(&body);
+
         let mut read_paths =
             crate::worker_state::get_readonly_state_paths(
                 state,
                 context.state_dir
             )
                 .map_err(|_| GatewayStoreError::STATE)?;
+
         read_paths.push(self.root.clone());
+
         let write_paths = if is_inspection {
             vec![]
         } else {
             vec![self.root.clone()]
         };
+
         self.check_coordinator(coordinator)?;
+
         let mut pending_lock = Some(
             coordinator
                 .try_clone()
@@ -1191,10 +1226,12 @@ impl LocalGatewayStore {
                     context.guard
                 )
                     .map_err(|_| GatewayStoreError::BUSY)?;
+
             let capacity = self
                 .endpoint
                 .capacity()
                 .map_err(|_| GatewayStoreError::CAPACITY)?;
+
             capacity_guard
                 .check(
                     state,
@@ -1265,6 +1302,7 @@ impl LocalGatewayStore {
 
                 GatewayStoreError::OUTCOME_UNKNOWN
             })?;
+
             let stdout = Zeroizing::new(output.stdout);
 
             if stdout.len() < 4 {
@@ -1283,8 +1321,10 @@ impl LocalGatewayStore {
 
             let value = crate::config::parse_json_bytes(&stdout[4..])
                 .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?;
+
             let report: GatewayWorkerReport =
                 serde_json::from_value(value).map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?;
+
             if report.protocol_version != 1
                 || report.resource_id != resource.binding.resource_id
                 || report.receiver_epoch != resource.receiver_epoch
@@ -1307,10 +1347,12 @@ impl LocalGatewayStore {
             }
 
             self.check_coordinator(coordinator)?;
+
             let current = state
                 .get_gateway_layout(&resource.binding.resource_id)
                 .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?
                 .ok_or(GatewayStoreError::OUTCOME_UNKNOWN)?;
+
             let (owner, _scratch) = self.open_bound_layout(&current)?;
             acquire_file_lock(&owner)?;
             context
@@ -1333,6 +1375,7 @@ impl LocalGatewayStore {
                     context.guard
                 )
                     .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?;
+
             capacity_guard
                 .check(
                     state,

@@ -319,6 +319,7 @@ pub fn plan_job(
         "throughput" => return Err(PlanError::UNSUPPORTED_CAPABILITY),
         _ => return Err(PlanError::INVALID_INPUT)
     };
+
     let class_caps = ResourceCaps::for_class(
         class,
         evidence.available_parallelism
@@ -353,6 +354,7 @@ pub fn plan_job(
         .data_bytes
         .checked_add(budget.cache_bytes)
         .ok_or(PlanError::RESOURCE_EXHAUSTED)?;
+
     if budget.data_bytes == 0
         || budget.open_files == 0
         || budget.cpu_workers == 0
@@ -401,9 +403,11 @@ pub fn plan_job(
     }
 
     let sources = job["sources"].as_array().ok_or(PlanError::INVALID_INPUT)?;
+
     let destinations = job["destinations"]
         .as_array()
         .ok_or(PlanError::INVALID_INPUT)?;
+
     if sources.len() != evidence.sources.len() || destinations.len() != evidence.destinations.len()
     {
         return Err(PlanError::INVALID_INPUT);
@@ -418,11 +422,13 @@ pub fn plan_job(
         let id = source["source_id"]
             .as_str()
             .ok_or(PlanError::INVALID_INPUT)?;
+
         let matches: Vec<_> = evidence
             .sources
             .iter()
             .filter(|item| item.source_id.0 == id)
             .collect();
+
         if matches.len() != 1 || !used_sources.insert(id) {
             return Err(PlanError::INVALID_INPUT);
         }
@@ -438,18 +444,22 @@ pub fn plan_job(
             method,
             &evidence.required_metadata
         )?;
+
         let required = match job["consistency"]["policy"].as_str() {
             Some("require_application_consistent") => "application_consistent",
             Some("require_snapshot") => "snapshot",
             Some("prefer_snapshot") | Some("best_effort") => "best_effort",
             _ => return Err(PlanError::INVALID_INPUT)
         };
+
         let consistency = &selected.endpoint.consistency;
+
         let has_consistency = consistency.contains(required)
             || (required == "best_effort"
                 && (consistency.contains("snapshot")
                     || consistency.contains("application_consistent")))
             || (required == "snapshot" && consistency.contains("application_consistent"));
+
         if !has_consistency {
             return Err(PlanError::UNSUPPORTED_CAPABILITY);
         }
@@ -460,9 +470,11 @@ pub fn plan_job(
                 .as_ref()
                 .filter(|id| is_id(id))
                 .ok_or(PlanError::INVALID_INPUT)?;
+
             let exact = source["snapshot_id"]
                 .as_str()
                 .or_else(|| source["snapshot_selector"]["snapshot_id"].as_str());
+
             if exact.is_some_and(|value| value != snapshot.as_str()) {
                 return Err(PlanError::REVISION_CONFLICT);
             }
@@ -482,6 +494,7 @@ pub fn plan_job(
     let publication = job["verification"]["publication"]
         .as_str()
         .ok_or(PlanError::INVALID_INPUT)?;
+
     let mut policies = Vec::new();
     let mut used_destinations = BTreeSet::new();
 
@@ -489,11 +502,13 @@ pub fn plan_job(
         let id = destination["destination_id"]
             .as_str()
             .ok_or(PlanError::INVALID_INPUT)?;
+
         let matches: Vec<_> = evidence
             .destinations
             .iter()
             .filter(|item| item.destination_id.0 == id)
             .collect();
+
         if matches.len() != 1 || !used_destinations.insert(id) {
             return Err(PlanError::INVALID_INPUT);
         }
@@ -545,6 +560,7 @@ pub fn plan_job(
             let repository = destination["repository_id"]
                 .as_str()
                 .ok_or(PlanError::UNSUPPORTED_CAPABILITY)?;
+
             binding_destination["repository_id"] = json!(repository);
         } else if destination.get("repository_id").is_some() {
             return Err(PlanError::INVALID_INPUT);
@@ -558,11 +574,13 @@ pub fn plan_job(
             "security_policy_revision": evidence.security_policy_revision.to_string(),
             "verification": publication
         });
+
         let digest = hash_domain(
             "relic/effective-policy/v1",
             &binding
         )
             .map_err(|_| PlanError::IDENTITY_ERROR)?;
+
         policies.push(DestinationPolicy {
             destination_id: DestinationId(id.to_owned()),
             binding,

@@ -28,6 +28,7 @@ fn create_directory() -> tempfile::TempDir {
 fn open_store(path: &Path) -> ArtifactStore {
     let path = fs::canonicalize(path).unwrap();
     let metadata = fs::metadata(&path).unwrap();
+
     let endpoint = LocalEndpoint::resolve(
         &path,
         FileIdentity {
@@ -90,8 +91,10 @@ fn write_manifest(
             limits(),
             guard
         ).unwrap();
+
     let entry: ManifestEntry =
         serde_json::from_str(include_str!("../fixtures/contracts/manifest_entry.json")).unwrap();
+
     writer.add_entry(&entry).unwrap();
 
     writer.finish().unwrap()
@@ -107,17 +110,20 @@ fn commits_verified_artifact_and_reconciles_after_reopen() {
     let binding = build_binding(&store);
     let key = Zeroizing::new([29; 32]);
     let guard = StageGuard::default();
+
     let mut stage = store.begin(
         &mut state,
         &binding,
         limits(),
         &guard
     ).unwrap();
+
     let manifest = write_manifest(
         &mut stage,
         &key,
         &guard
     );
+
     let record = store
         .commit(
             stage,
@@ -127,6 +133,7 @@ fn commits_verified_artifact_and_reconciles_after_reopen() {
             &manifest
         )
         .unwrap();
+
     assert_eq!(
         record.effect_state,
         "sealed"
@@ -136,6 +143,7 @@ fn commits_verified_artifact_and_reconciles_after_reopen() {
         "manifest_key"
     );
     let ciphertext = fs::read(directory.path().join("artifact_one.sealed")).unwrap();
+
     let expected_checksum = format!(
         "sha256:{}",
         Sha256::digest(&ciphertext)
@@ -143,6 +151,7 @@ fn commits_verified_artifact_and_reconciles_after_reopen() {
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>()
     );
+
     assert_eq!(
         record.ciphertext_digest.as_deref(),
         Some(expected_checksum.as_str())
@@ -196,17 +205,20 @@ fn recovers_completed_ciphertext_across_native_publication_boundaries() {
         let binding = build_binding(&store);
         let key = Zeroizing::new([30; 32]);
         let guard = StageGuard::default();
+
         let mut stage = store.begin(
             &mut state,
             &binding,
             limits(),
             &guard
         ).unwrap();
+
         let manifest = write_manifest(
             &mut stage,
             &key,
             &guard
         );
+
         drop(stage);
         let pending = directory.path().join(".artifact_one.pending");
         let final_path = directory.path().join("artifact_one.sealed");
@@ -235,6 +247,7 @@ fn recovers_completed_ciphertext_across_native_publication_boundaries() {
         drop(store);
         let store = open_store(directory.path());
         let mut state = StateStore::open(state_root.path()).unwrap();
+
         let record = store
             .reconcile(
                 &mut state,
@@ -245,6 +258,7 @@ fn recovers_completed_ciphertext_across_native_publication_boundaries() {
                 &guard
             )
             .unwrap();
+
         assert_eq!(
             record.effect_state,
             "sealed",
@@ -269,12 +283,14 @@ fn live_ownership_corruption_and_wrong_key_do_not_freeze_capture() {
     let binding = build_binding(&store);
     let key = Zeroizing::new([31; 32]);
     let guard = StageGuard::default();
+
     let mut stage = store.begin(
         &mut state,
         &binding,
         limits(),
         &guard
     ).unwrap();
+
     assert!(matches!(
         store.reconcile(&mut state, "one", "manifest_key", &key, limits(), &guard),
         Err(ArtifactStoreError::BUSY)
@@ -343,12 +359,14 @@ fn never_removes_a_different_pending_inode() {
     let binding = build_binding(&store);
     let key = Zeroizing::new([33; 32]);
     let guard = StageGuard::default();
+
     let mut stage = store.begin(
         &mut state,
         &binding,
         limits(),
         &guard
     ).unwrap();
+
     write_manifest(
         &mut stage,
         &key,
@@ -387,17 +405,20 @@ fn sealed_ciphertext_identity_is_checked_before_republication() {
     let binding = build_binding(&store);
     let key = Zeroizing::new([35; 32]);
     let guard = StageGuard::default();
+
     let mut stage = store.begin(
         &mut state,
         &binding,
         limits(),
         &guard
     ).unwrap();
+
     let manifest = write_manifest(
         &mut stage,
         &key,
         &guard
     );
+
     let original = store
         .commit(
             stage,
@@ -407,14 +428,17 @@ fn sealed_ciphertext_identity_is_checked_before_republication() {
             &manifest
         )
         .unwrap();
+
     let final_path = directory.path().join("artifact_one.sealed");
     fs::remove_file(&final_path).unwrap();
     let pending = directory.path().join(".artifact_one.pending");
+
     let mut replacement = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&pending)
         .unwrap();
+
     fs::set_permissions(
         &pending,
         fs::Permissions::from_mode(0o600)
@@ -449,6 +473,7 @@ fn missing_effect_is_terminal_and_quota_failure_is_not_committed() {
     state.prepare_manifest_artifact(&binding).unwrap();
     let key = Zeroizing::new([34; 32]);
     let guard = StageGuard::default();
+
     let record = store
         .reconcile(
             &mut state,
@@ -459,6 +484,7 @@ fn missing_effect_is_terminal_and_quota_failure_is_not_committed() {
             &guard
         )
         .unwrap();
+
     assert_eq!(
         record.effect_state,
         "abandoned"
@@ -471,6 +497,7 @@ fn missing_effect_is_terminal_and_quota_failure_is_not_committed() {
     let other_binding = build_binding(&other_store);
     let mut other_state = StateStore::open(other_root.path()).unwrap();
     other_state.bind_capture(&capture()).unwrap();
+
     let mut stage = other_store
         .begin(
             &mut other_state,
@@ -482,6 +509,7 @@ fn missing_effect_is_terminal_and_quota_failure_is_not_committed() {
             &guard
         )
         .unwrap();
+
     assert!(stage.write_all(&[0; 61]).is_err());
     drop(stage);
     assert!(

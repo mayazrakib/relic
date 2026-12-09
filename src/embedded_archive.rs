@@ -42,6 +42,7 @@ fn read_credentials(path: &Path) -> Result<
             io::ErrorKind::InvalidInput,
             "password is not UTF-8"
         ))?;
+
     let password = password.trim_end_matches(['\r', '\n']);
 
     if password.is_empty() || password.contains(['\r', '\n']) {
@@ -74,11 +75,14 @@ pub fn run_local_proof(
     }
 
     let credentials = read_credentials(password_file)?;
+
     let backends = BackendOptions::default()
         .repository(get_path_text(repository)?)
         .to_backends()?;
+
     let options = RepositoryOptions::default().no_cache(true);
     let config = ConfigOptions::default().set_version(2);
+
     let repository = Repository::new(
         &options,
         &backends
@@ -87,15 +91,18 @@ pub fn run_local_proof(
         &KeyOptions::default(),
         &config
     )?;
+
     let repository = repository.to_indexed_ids()?;
     let paths: PathList = [source.to_path_buf()].into_iter().collect();
     let paths = paths.sanitize()?;
     let snapshot = SnapshotOptions::default().to_snapshot()?;
+
     let snapshot = repository.backup(
         &BackupOptions::default(),
         &paths,
         snapshot
     )?;
+
     let snapshot_id = snapshot.id.to_hex().as_str().to_owned();
     drop(repository);
 
@@ -103,31 +110,39 @@ pub fn run_local_proof(
         &options,
         &backends
     )?.open(&credentials)?;
+
     repository
         .check(CheckOptions::default().read_data(true))?
         .is_ok()?;
     let repository = repository.to_indexed()?;
+
     let node = repository.node_from_snapshot_path(
         &snapshot_id,
         |_| true
     )?;
+
     let listing_options = LsOptions::default();
+
     let listing = repository.ls(
         &node,
         &listing_options
     )?;
+
     let target = LocalDestination::new(
         get_path_text(destination)?,
         true,
         !node.is_dir()
     )?;
+
     let restore_options = RestoreOptions::default();
+
     let plan = repository.prepare_restore(
         &restore_options,
         listing.clone(),
         &target,
         false
     )?;
+
     repository.restore(
         plan,
         &restore_options,

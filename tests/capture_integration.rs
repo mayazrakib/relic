@@ -97,14 +97,17 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
     ).unwrap();
     let key = Zeroizing::new([7; 32]);
     let guard = StageGuard::default();
+
     let pool = ResourcePool::new(
         ResourceClass::BALANCED,
         8
     );
+
     let job = pool.admit_job(
         "job_1",
         &guard
     ).unwrap();
+
     let stage_reservation = job
         .reserve_stage(
             Some("capture_endpoint"),
@@ -119,7 +122,9 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             &guard
         )
         .unwrap();
+
     let metadata = fs::metadata(&source).unwrap();
+
     let endpoint = LocalEndpoint::resolve(
         &source,
         FileIdentity {
@@ -128,7 +133,9 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         }
     )
     .unwrap();
+
     let metadata = fs::metadata(&artifact_directory).unwrap();
+
     let artifact_endpoint = LocalEndpoint::resolve(
         &artifact_directory,
         FileIdentity {
@@ -137,11 +144,14 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         }
     )
     .unwrap();
+
     let artifacts = ArtifactStore::new(
         artifact_endpoint,
         "local_artifacts"
     ).unwrap();
+
     let binding = get_binding(&endpoint);
+
     let artifact_binding = ManifestArtifactBinding {
         artifact_id: "artifact_1".into(),
         capture_id: binding.capture_id.clone(),
@@ -150,6 +160,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         relative_name: "artifact_artifact_1.sealed".into(),
         key_ref: "key_1".into()
     };
+
     let payload_binding = PayloadArtifactBinding {
         artifact_id: "payload_1".into(),
         capture_id: binding.capture_id.clone(),
@@ -158,8 +169,10 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         relative_name: "payload_payload_1.sealed".into(),
         key_ref: "key_1".into()
     };
+
     let mut store = StateStore::open(&state).unwrap();
     store.bind_capture(&binding).unwrap();
+
     let mut stage = artifacts
         .begin(
             &mut store,
@@ -168,6 +181,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             &guard
         )
         .unwrap();
+
     let payload_stage = artifacts
         .begin_payload(
             &mut store,
@@ -176,6 +190,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             &guard
         )
         .unwrap();
+
     let pending = root.join("artifacts/.artifact_artifact_1.pending");
     let pending_payload = root.join("artifacts/.payload_payload_1.pending");
     assert_eq!(
@@ -194,12 +209,14 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             .effect_state,
         "prepared"
     );
+
     let sorter = EncryptedManifestSort::create(
         &runs,
         &key,
         get_sort_limits(),
         &guard
     ).unwrap();
+
     let capture = PayloadCapture::new(
         sorter,
         payload_stage,
@@ -209,6 +226,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         &guard
     )
     .unwrap();
+
     let (capture, count) = scan_source_pinned(
         &endpoint,
         "private_source_id",
@@ -223,6 +241,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         &guard
     )
     .unwrap();
+
     assert_eq!(
         count,
         2
@@ -242,6 +261,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
     );
     let mut sorter = captured.metadata;
     let payload_stage = captured.destination;
+
     let expected_checksum = format!(
         "sha256:{}",
         Sha256::digest(b"data")
@@ -249,6 +269,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>()
     );
+
     let mut has_seen_file = false;
     sorter
         .visit_sorted(
@@ -272,6 +293,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         )
         .unwrap();
     assert!(has_seen_file);
+
     let artifact = seal_sorted_manifest(
         &mut sorter,
         count,
@@ -282,6 +304,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         &guard
     )
     .unwrap();
+
     for path in fs::read_dir(&runs)
         .unwrap()
         .map(|entry| entry.unwrap().path())
@@ -314,11 +337,13 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             &artifact
         )
         .unwrap();
+
     assert_eq!(
         committed.effect_state,
         "sealed"
     );
     drop(sorter);
+
     let mut verifier =
         EncryptedManifestSort::create(
             &runs,
@@ -326,12 +351,14 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             get_sort_limits(),
             &guard
         ).unwrap();
+
     let mut verification = PayloadVerification {
         key_ref: "key_1",
         key: &key,
         limits: get_payload_limits(),
         sorter: &mut verifier
     };
+
     let committed_payload = artifacts
         .commit_payload(
             payload_stage,
@@ -339,6 +366,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             &mut verification
         )
         .unwrap();
+
     assert_eq!(
         committed_payload.effect_state,
         "sealed"
@@ -372,6 +400,7 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
     drop(artifacts);
     drop(store);
     let metadata = fs::metadata(&artifact_directory).unwrap();
+
     let reopened_endpoint = LocalEndpoint::resolve(
         &artifact_directory,
         FileIdentity {
@@ -380,11 +409,14 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
         }
     )
     .unwrap();
+
     let reopened_artifacts = ArtifactStore::new(
         reopened_endpoint,
         "local_artifacts"
     ).unwrap();
+
     let mut reopened_state = StateStore::open(&state).unwrap();
+
     let reconciled = reopened_artifacts
         .reconcile(
             &mut reopened_state,
@@ -395,10 +427,12 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             &guard
         )
         .unwrap();
+
     assert_eq!(
         reconciled,
         committed
     );
+
     let mut verifier =
         EncryptedManifestSort::create(
             &runs,
@@ -406,12 +440,14 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             get_sort_limits(),
             &guard
         ).unwrap();
+
     let mut verification = PayloadVerification {
         key_ref: "key_1",
         key: &key,
         limits: get_payload_limits(),
         sorter: &mut verifier
     };
+
     let reconciled_payload = reopened_artifacts
         .reconcile_payload(
             &mut reopened_state,
@@ -420,15 +456,18 @@ fn captures_pinned_source_into_verified_encrypted_artifact_and_freezes() {
             &guard
         )
         .unwrap();
+
     assert_eq!(
         reconciled_payload,
         committed_payload
     );
     drop(verifier);
+
     let capture = reopened_state
         .get_capture(&binding.capture_id)
         .unwrap()
         .unwrap();
+
     assert_eq!(
         capture.manifest_artifact_id.as_deref(),
         Some("artifact_1")

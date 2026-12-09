@@ -39,6 +39,7 @@ fn create_capture(store: &mut StateStore) {
 
 fn create_sealed_capture(store: &mut StateStore) {
     create_capture(store);
+
     let manifest = ManifestArtifactBinding {
         artifact_id: "manifest".into(),
         capture_id: "capture".into(),
@@ -47,6 +48,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         relative_name: "artifact_manifest.sealed".into(),
         key_ref: "key".into()
     };
+
     store.prepare_manifest_artifact(&manifest).unwrap();
     store
         .seal_manifest_artifact(
@@ -65,6 +67,7 @@ fn create_sealed_capture(store: &mut StateStore) {
         relative_name: "payload_payload.sealed".into(),
         key_ref: "key".into()
     };
+
     store.prepare_payload_artifact(&payload).unwrap();
     store
         .seal_payload_artifact(
@@ -177,17 +180,21 @@ fn authority_and_execution_history_are_bound() {
         "occurrence_id": "occurrence",
         "destination_id": "destination"
     });
+
     let mut policy: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
+
     policy["job"]["job_id"] = json!("job");
     policy["job"]["verification"]["publication"] = json!("data_verified");
     policy["destination"]["destination_id"] = json!("destination");
     policy["destination"]["repository_id"] = json!("repository_id");
     policy["verification"] = json!("data_verified");
+
     let policy_digest = relic::identity::hash_domain(
         "relic/effective-policy/v1",
         &policy
     ).unwrap();
+
     let publication=store.bind_publication(&json!({
         "commit_key": key,
         "capture_id": "capture",
@@ -197,6 +204,7 @@ fn authority_and_execution_history_are_bound() {
         "policy_digest": policy_digest,
         "source_view_id": "view"
     })).unwrap();
+
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),
         authority_id: "authority".into(),
@@ -204,6 +212,7 @@ fn authority_and_execution_history_are_bound() {
         storage_identity: "unix:1:9".into(),
         repository_key_ref: "key".into()
     };
+
     assert_eq!(
         store
             .prepare_gateway_resource(&resource)
@@ -231,6 +240,7 @@ fn authority_and_execution_history_are_bound() {
         owner: "owner".into(),
         effective_policy: policy.clone()
     };
+
     assert!(store.admit_gateway_publication(&binding, 1, 2).is_err());
     let mut bad_preimage = binding.clone();
     bad_preimage.effective_policy["job"]["name"] = json!("different policy");
@@ -238,11 +248,13 @@ fn authority_and_execution_history_are_bound() {
         store.admit_gateway_publication(&bad_preimage, 1, 1),
         Err(StateError::IdempotencyConflict)
     ));
+
     let admitted = store.admit_gateway_publication(
         &binding,
         1,
         1
     ).unwrap();
+
     assert_eq!(
         store.admit_gateway_publication(&binding, 1, 1).unwrap(),
         admitted
@@ -262,11 +274,13 @@ fn authority_and_execution_history_are_bound() {
         store.admit_gateway_publication(&altered, 1, 1),
         Err(StateError::IdempotencyConflict)
     ));
+
     let first = store.start_gateway_execution(
         "admission",
         1,
         1
     ).unwrap();
+
     store
         .transition_gateway_execution(
             "admission",
@@ -321,6 +335,7 @@ fn authority_and_execution_history_are_bound() {
             2,
             2
         ).unwrap();
+
         assert_eq!(
             (item.receiver_epoch, item.fence_generation),
             (2, 2)
@@ -392,17 +407,21 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         "occurrence_id": "occurrence",
         "destination_id": "destination"
     });
+
     let mut policy: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
+
     policy["job"]["job_id"] = json!("job");
     policy["job"]["verification"]["publication"] = json!("data_verified");
     policy["destination"]["destination_id"] = json!("destination");
     policy["destination"]["repository_id"] = json!("repository_id");
     policy["verification"] = json!("data_verified");
+
     let policy_digest = relic::identity::hash_domain(
         "relic/effective-policy/v1",
         &policy
     ).unwrap();
+
     let publication=store.bind_publication(&json!({
         "commit_key": key,
         "capture_id": "capture",
@@ -412,6 +431,7 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         "policy_digest": policy_digest,
         "source_view_id": "view"
     })).unwrap();
+
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),
         authority_id: "authority".into(),
@@ -419,6 +439,7 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         storage_identity: "unix:1:9".into(),
         repository_key_ref: "key".into()
     };
+
     assert_eq!(
         store
             .prepare_gateway_resource(&resource)
@@ -446,6 +467,7 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         owner: "owner".into(),
         effective_policy: policy.clone()
     };
+
     store.admit_gateway_publication(
         &binding,
         1,
@@ -486,6 +508,7 @@ fn receipt_correlates_all_gateway_and_publication_identities() {
         "verification": "data_verified",
         "committed_at": "2026-01-01T00:00:00Z"
     });
+
     let mut weaker = receipt.clone();
     weaker["verification"] = json!("metadata_verified");
     assert!(
@@ -583,17 +606,21 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
         "occurrence_id": "occurrence",
         "destination_id": "destination"
     });
+
     let mut policy: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
+
     policy["job"]["job_id"] = json!("job");
     policy["job"]["verification"]["publication"] = json!("data_verified");
     policy["destination"]["destination_id"] = json!("destination");
     policy["destination"]["repository_id"] = json!("repository_id");
     policy["verification"] = json!("data_verified");
+
     let policy_digest = relic::identity::hash_domain(
         "relic/effective-policy/v1",
         &policy
     ).unwrap();
+
     let publication=store.bind_publication(&json!({
         "commit_key": key,
         "capture_id": "capture",
@@ -603,6 +630,7 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
         "policy_digest": policy_digest,
         "source_view_id": "view"
     })).unwrap();
+
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),
         authority_id: "authority".into(),
@@ -610,6 +638,7 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
         storage_identity: "unix:1:9".into(),
         repository_key_ref: "key".into()
     };
+
     assert_eq!(
         store
             .prepare_gateway_resource(&resource)
@@ -637,6 +666,7 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
         owner: "owner".into(),
         effective_policy: policy.clone()
     };
+
     let path = directory.path().join("state");
     drop(store);
     let barrier = std::sync::Arc::new(std::sync::Barrier::new(3));
@@ -650,6 +680,7 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
         threads.push(std::thread::spawn(move || {
             let mut connection = StateStore::open(&path).unwrap();
             barrier.wait();
+
             let accepted = connection
                 .admit_gateway_publication(
                     &candidate,
@@ -657,20 +688,24 @@ fn separate_connections_serialize_competing_admissions_and_executions() {
                     1
                 )
                 .is_ok();
+
             let started = accepted && connection.start_gateway_execution(
                 id,
                 1,
                 1
             ).is_ok();
+
             (accepted, started)
         }));
     }
 
     barrier.wait();
+
     let outcomes: Vec<_> = threads
         .into_iter()
         .map(|thread| thread.join().unwrap())
         .collect();
+
     assert_eq!(
         outcomes.iter().filter(|value| value.0).count(),
         1
@@ -727,18 +762,22 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
         "occurrence_id": "occurrence",
         "destination_id": "destination"
     });
+
     let mut policy: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
+
     policy["job"]["job_id"] = json!("job");
     policy["job"]["verification"]["publication"] = json!("metadata_verified");
     policy["job"]["method"] = json!("replicate");
     policy["destination"]["destination_id"] = json!("destination");
     policy["destination"]["repository_id"] = json!("repository_id");
     policy["verification"] = json!("metadata_verified");
+
     let policy_digest = relic::identity::hash_domain(
         "relic/effective-policy/v1",
         &policy
     ).unwrap();
+
     let publication=store.bind_publication(&json!({
         "commit_key": key,
         "capture_id": "capture",
@@ -748,6 +787,7 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
         "policy_digest": policy_digest,
         "source_view_id": "view"
     })).unwrap();
+
     let resource = GatewayResourceBinding {
         resource_id: "resource".into(),
         authority_id: "authority".into(),
@@ -755,6 +795,7 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
         storage_identity: "unix:1:9".into(),
         repository_key_ref: "key".into()
     };
+
     assert_eq!(
         store
             .prepare_gateway_resource(&resource)
@@ -782,6 +823,7 @@ fn replication_cannot_admit_matching_metadata_only_policy() {
         owner: "owner".into(),
         effective_policy: policy.clone()
     };
+
     assert!(matches!(
         store.admit_gateway_publication(&binding, 1, 1),
         Err(StateError::InvalidInput)

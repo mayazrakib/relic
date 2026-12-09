@@ -137,11 +137,13 @@ mod unix {
         }
 
         let daemon_nonce = get_nonce();
+
         let challenge = json!({
             "protocol": 1,
             "client_nonce": hello["client_nonce"],
             "daemon_nonce": daemon_nonce
         });
+
         write_frame(
             stream,
             &challenge
@@ -221,6 +223,7 @@ mod unix {
                     "message": message
                 }
             });
+
         if let Some(correlation) = correlation {
             result["error"]["data"] = json!({
                 "code": code,
@@ -262,12 +265,14 @@ mod unix {
         let id = request["id"].clone();
         let params = &request["params"];
         let correlation = params["correlation_id"].as_str().unwrap();
+
         let failure = |code, message| error(
             id.clone(),
             Some(correlation),
             code,
             message
         );
+
         let method = request["method"].as_str().unwrap();
 
         if method == "get_status" {
@@ -292,6 +297,7 @@ mod unix {
 
         if method == "validate_job" {
             let is_valid = normalize_job(&params["job"]).is_ok();
+
             let errors = if is_valid {
                 json!([])
             } else {
@@ -430,6 +436,7 @@ mod unix {
     ) -> Value {
         let mut cursors = context.cursors.lock().unwrap();
         cursors.retain(|_, cursor| cursor.expires > Instant::now());
+
         let after = if let Some(token) = params["cursor"].as_str() {
             match cursors.get(token) {
                 Some(cursor) if cursor.owner == context.owner => cursor.after.clone(),
@@ -445,6 +452,7 @@ mod unix {
         } else {
             String::new()
         };
+
         let page_size = params["page_size"].as_u64().unwrap_or(100) as u32;
         let mut items = Vec::new();
         let mut last_id = after;
@@ -466,17 +474,21 @@ mod unix {
                     );
                 }
             };
+
             let Some(job) = jobs.pop() else {
                 break;
             };
+
             let item = json!({
                 "kind": "job",
                 "id": job.job_id,
                 "name": job.definition["name"]
             });
+
             let length = serde_json::to_vec(&item)
                 .map(|value| value.len() + 1)
                 .unwrap_or(MAX_FRAME);
+
             if encoded_bytes.saturating_add(length) > MAX_FRAME {
                 if items.is_empty() {
                     return error(
@@ -536,6 +548,7 @@ mod unix {
         } else {
             None
         };
+
         success(
             id.clone(),
             json!({
@@ -556,12 +569,14 @@ mod unix {
             context.owner
         ).await?;
         let request = read_frame(&mut stream).await?;
+
         let response = tokio::task::spawn_blocking(move || dispatch(
             &context,
             request
         ))
             .await
             .map_err(|_| io::Error::other("request worker failed"))?;
+
         write_frame(
             &mut stream,
             &response
@@ -577,10 +592,13 @@ mod unix {
     {
         let mut store =
             StateStore::open(directory).map_err(|_| io::Error::other("state unavailable"))?;
+
         let owner = fs::metadata(directory)?.uid();
+
         let node_id = store
             .get_node_id()
             .map_err(|_| io::Error::other("state unavailable"))?;
+
         drop(store);
         let lock_path = directory.join("daemon.lock");
 
@@ -599,6 +617,7 @@ mod unix {
             .create(true)
             .truncate(false)
             .open(lock_path)?;
+
         lock.try_lock()
             .map_err(|_| io::Error::new(
                 io::ErrorKind::AddrInUse,
@@ -622,12 +641,14 @@ mod unix {
             &socket_path,
             fs::Permissions::from_mode(0o600)
         )?;
+
         let context = Arc::new(Context {
             directory: directory.to_owned(),
             node_id,
             owner,
             cursors: Mutex::new(HashMap::new())
         });
+
         let sessions = Arc::new(Semaphore::new(32));
         let mut workers = tokio::task::JoinSet::new();
         tokio::pin!(shutdown);
@@ -685,6 +706,7 @@ mod unix {
                 io::ErrorKind::TimedOut,
                 "connection timed out"
             ))??;
+
         establish_client(
             &mut stream,
             metadata.uid()

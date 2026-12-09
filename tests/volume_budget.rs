@@ -59,12 +59,14 @@ fn initialization_reservation_is_atomic_retained_and_released_once() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
+
     let binding = create_ready_layout(
         &mut state,
         "one",
         1,
         10
     );
+
     assert!(matches!(
         state.start_gateway_initialization_with_growth(
             "one",
@@ -133,6 +135,7 @@ fn initialization_reservation_is_atomic_retained_and_released_once() {
         state.get_total_held_destination_growth().unwrap(),
         binding.max_bytes
     );
+
     let result = state
         .complete_gateway_initialization_with_growth(
             "one",
@@ -142,6 +145,7 @@ fn initialization_reservation_is_atomic_retained_and_released_once() {
             &binding
         )
         .unwrap();
+
     assert_eq!(
         result.effect_state,
         "initialized"
@@ -175,12 +179,14 @@ fn initialization_reservation_is_atomic_retained_and_released_once() {
 fn raw_completion_does_not_release_growth_hold() {
     let directory = tempfile::tempdir().unwrap();
     let mut state = StateStore::open(&directory.path().join("state")).unwrap();
+
     let binding = create_ready_layout(
         &mut state,
         "one",
         1,
         10
     );
+
     state
         .start_gateway_initialization_with_growth(
             "one",
@@ -223,12 +229,14 @@ fn node_wide_totals_include_distinct_observed_devices() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
+
     let first = create_ready_layout(
         &mut state,
         "one",
         1,
         10
     );
+
     let second = create_ready_layout(
         &mut state,
         "two",
@@ -295,18 +303,21 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
+
     let first = create_ready_layout(
         &mut state,
         "race_one",
         1,
         10
     );
+
     let second = create_ready_layout(
         &mut state,
         "race_two",
         2,
         20
     );
+
     let budget = first.max_bytes;
     assert_eq!(
         budget,
@@ -328,6 +339,7 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
             let mut state = StateStore::open(&path).unwrap();
             ready.send(()).unwrap();
             start_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+
             let outcome = state.start_gateway_initialization_with_growth(
                 &binding.resource_id,
                 1,
@@ -336,11 +348,13 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
                 CAPACITY,
                 RESERVE + budget
             );
+
             let status = match outcome {
                 Ok(_) => "started",
                 Err(StateError::QuotaExceeded) => "quota",
                 Err(_) => "unexpected"
             };
+
             result.send((binding.resource_id, status)).unwrap();
         }));
     }
@@ -384,6 +398,7 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
 
     for (id, status) in outcomes {
         let layout = state.get_gateway_layout(&id).unwrap().unwrap();
+
         let hold = state
             .get_destination_growth(
                 "initialization",
@@ -391,6 +406,7 @@ fn concurrent_initializations_cannot_share_one_growth_allowance() {
                 0
             )
             .unwrap();
+
         if status == "started" {
             assert_eq!(
                 layout.effect_state,
@@ -415,12 +431,14 @@ fn rejects_excessive_limits_and_overflowing_capacity_calculation() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
+
     let mut binding = create_ready_layout(
         &mut state,
         "one",
         1,
         10
     );
+
     binding.max_bytes = MAX_GROWTH_BYTES + 1;
     assert!(
         state
@@ -474,12 +492,14 @@ fn migrating_unresolved_legacy_operation_closes_inventory() {
     drop(db);
     let mut state = StateStore::open(&path).unwrap();
     assert!(!state.is_destination_growth_inventory_complete().unwrap());
+
     let binding = create_ready_layout(
         &mut state,
         "new",
         2,
         20
     );
+
     assert!(matches!(
         state.start_gateway_initialization_with_growth("new", 1, 1, &binding, CAPACITY, CAPACITY),
         Err(StateError::InventoryRequired)
@@ -499,12 +519,14 @@ fn legacy_inventory_requires_every_obligation_and_preserves_charges() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
+
     let first = create_ready_layout(
         &mut state,
         "old_one",
         1,
         10
     );
+
     let second = create_ready_layout(
         &mut state,
         "old_two",

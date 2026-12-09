@@ -6,6 +6,7 @@ fn prepare_capture(
     binding: &serde_json::Value
 ) {
     let key = &binding["commit_key"];
+
     let capture = CaptureBinding {
         authority_id: key["authority_id"].as_str().unwrap().into(),
         job_id: key["job_id"].as_str().unwrap().into(),
@@ -15,6 +16,7 @@ fn prepare_capture(
         consistency: binding["consistency"].as_str().unwrap().into(),
         source_selection_digest: binding["policy_digest"].as_str().unwrap().into()
     };
+
     store.bind_capture(&capture).unwrap();
     store
         .freeze_capture_manifest(
@@ -94,8 +96,10 @@ fn persists_revisioned_jobs_and_rejects_stale_updates() {
 fn binds_intent_once_and_retains_uncertainty_across_reopen() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
+
     let binding: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/publication.json")).unwrap();
+
     prepare_capture(
         &mut store,
         &binding
@@ -174,10 +178,13 @@ fn refuses_shared_state_directory() {
 fn persists_one_receipt_and_never_overwrites_it_on_retry() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
+
     let binding: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/publication.json")).unwrap();
+
     let receipt: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/receipt.json")).unwrap();
+
     prepare_capture(
         &mut store,
         &binding
@@ -229,10 +236,12 @@ fn persists_one_receipt_and_never_overwrites_it_on_retry() {
 fn job_request_key_is_durable_and_rejects_reuse() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
+
     let definition = json!({
         "job_id": "documents",
         "revision": 1
     });
+
     let mut store = StateStore::open(&path).unwrap();
     store
         .put_job_idempotent(
@@ -260,8 +269,10 @@ fn job_request_key_is_durable_and_rejects_reuse() {
 fn rejects_invalid_publication_and_lists_recovery_in_pages() {
     let directory = tempfile::tempdir().unwrap();
     let mut store = StateStore::open(&directory.path().join("state")).unwrap();
+
     let binding: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/contracts/publication.json")).unwrap();
+
     let mut invalid = binding.clone();
     invalid["unexpected"] = json!(true);
     assert!(matches!(
@@ -297,15 +308,18 @@ fn rejects_invalid_publication_and_lists_recovery_in_pages() {
         "",
         1
     ).unwrap();
+
     assert_eq!(
         first.len(),
         1
     );
     let cursor = serde_jcs::to_string(&first[0].commit_key).unwrap();
+
     let second = store.list_recoverable(
         &cursor,
         1
     ).unwrap();
+
     assert_eq!(
         second.len(),
         1
@@ -323,6 +337,7 @@ fn concurrent_initialization_rechecks_schema_version() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     let barrier = Arc::new(Barrier::new(4));
+
     let workers: Vec<_> = (0..4)
         .map(|_| {
             let barrier = barrier.clone();
@@ -333,6 +348,7 @@ fn concurrent_initialization_rechecks_schema_version() {
             })
         })
         .collect();
+
     for worker in workers {
         assert!(worker.join().unwrap().unwrap());
     }
@@ -396,21 +412,27 @@ fn initialization_waits_for_lock_longer_than_five_seconds() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("state");
     drop(StateStore::open(&path).unwrap());
+
     let lock = std::fs::OpenOptions::new()
         .read(true)
         .write(true)
         .open(path.join("state.lock"))
         .unwrap();
+
     lock.try_lock().unwrap();
     let (started_sender, started_receiver) = mpsc::channel();
     let (finished_sender, finished_receiver) = mpsc::channel();
+
     let worker = std::thread::spawn(move || {
         started_sender.send(()).unwrap();
+
         let is_valid = StateStore::open(&path)
             .and_then(|store| store.check_integrity())
             .unwrap_or(false);
+
         finished_sender.send(is_valid).unwrap();
     });
+
     started_receiver.recv().unwrap();
     assert!(matches!(
         finished_receiver.recv_timeout(Duration::from_millis(5500)),

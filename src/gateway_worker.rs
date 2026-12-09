@@ -135,6 +135,7 @@ pub fn read_request(mut reader: impl Read) -> Result<
 
     let mut value =
         crate::config::parse_json_bytes(&bytes).map_err(|_| GatewayWorkerError::INVALID)?;
+
     let result = serde_json::from_slice(&bytes).map_err(|_| GatewayWorkerError::INVALID);
     scrub_json(&mut value);
     result
@@ -292,6 +293,7 @@ mod linux {
                 "/proc/self/fd/{}",
                 file.as_raw_fd()
             )).map_err(|_| Error::IO)?;
+
         let actual = reopened.metadata().map_err(|_| Error::IO)?;
 
         if actual.dev() != metadata.dev() || actual.ino() != metadata.ino() {
@@ -361,6 +363,7 @@ mod linux {
             pinned.as_raw_fd()
         ))
             .map_err(|_| Error::IO)?;
+
         let actual = file.metadata().map_err(|_| Error::IO)?;
 
         if actual.dev() != expected.dev() || actual.ino() != expected.ino() {
@@ -450,11 +453,13 @@ mod linux {
             }
 
             let directory_before = directory.metadata().map_err(|_| Error::IO)?;
+
             let entries = fs::read_dir(format!(
                 "/proc/self/fd/{}",
                 directory.as_raw_fd()
             ))
                 .map_err(|_| Error::IO)?;
+
             for entry in entries {
                 guard.check().map_err(|_| Error::RESOURCE)?;
                 let entry = entry.map_err(|_| Error::IO)?;
@@ -512,6 +517,7 @@ mod linux {
                         directory,
                         &name
                     )?;
+
                     let before = file.metadata().map_err(|_| Error::IO)?;
                     check_entry(
                         directory,
@@ -577,12 +583,14 @@ mod linux {
     > {
         parent.revalidate().map_err(|_| Error::STATE)?;
         let expected = held.metadata().map_err(|_| Error::IO)?;
+
         let current = open_regular(
             parent.directory(),
             name
         )?
             .metadata()
             .map_err(|_| Error::IO)?;
+
         if expected.dev() != current.dev()
             || expected.ino() != current.ino()
             || current.len() != 0
@@ -612,10 +620,12 @@ mod linux {
         use crate::encrypted_manifest_sort::{EncryptedManifestSort, SortLimits};
         use crate::manifest_artifact::ManifestArtifact;
         use std::collections::BTreeMap;
+
         let count = run
             .manifest_entry_count
             .parse::<u64>()
             .map_err(|_| Error::STATE)?;
+
         let bytes = run.payload_bytes.parse::<u64>().map_err(|_| Error::STATE)?;
 
         if count == 0 || count > 10_000 {
@@ -628,6 +638,7 @@ mod linux {
                 "sources"
             )
             .map_err(|_| Error::VERIFICATION)?;
+
         let mut options = rustic_core::LsOptions::default();
         options.recursive = false;
         let mut encodings = BTreeMap::new();
@@ -668,14 +679,17 @@ mod linux {
             8 * 1024 * 1024,
             guard
         )?;
+
         let available = (8 * 1024 * 1024u64)
             .checked_sub(retained)
             .filter(|count| *count > 0)
             .ok_or(Error::RESOURCE)?;
+
         let name = format!(
             ".relic-sort-{}",
             uuid::Uuid::now_v7().simple()
         );
+
         let component = std::ffi::CString::new(name.as_str()).map_err(|_| Error::INVALID)?;
         // SAFETY: parent descriptor is pinned and component is a valid generated name.
         if unsafe { libc::mkdirat(
@@ -689,6 +703,7 @@ mod linux {
 
         let mut key = zeroize::Zeroizing::new([0u8; 32]);
         getrandom::fill(key.as_mut()).map_err(|_| Error::RESOURCE)?;
+
         let mut sorter = EncryptedManifestSort::create(
             &scratch_path.join(name),
             &key,
@@ -705,10 +720,12 @@ mod linux {
             guard
         )
         .map_err(|_| Error::RESOURCE)?;
+
         let expected = ManifestArtifact {
             digest: run.manifest_digest.clone(),
             entry_count: count
         };
+
         let result = verify_snapshot(
             repository,
             snapshot,
@@ -728,6 +745,7 @@ mod linux {
             guard
         )
         .map_err(|_| Error::VERIFICATION)?;
+
         if result.file_count.to_string() != run.file_count
             || result.payload_bytes.to_string() != run.payload_bytes
         {
@@ -771,6 +789,7 @@ mod linux {
                 execution.fence_generation
             )
         ];
+
         let mut result = None;
 
         for (index, snapshot) in snapshots.iter().enumerate() {
@@ -824,24 +843,29 @@ mod linux {
         use std::time::{Duration, Instant};
         let id = request.admission_id.as_deref().ok_or(Error::INVALID)?;
         let ordinal = request.execution_ordinal.ok_or(Error::INVALID)?;
+
         let admission = state
             .get_gateway_admission(id)
             .map_err(|_| Error::STATE)?
             .ok_or(Error::STATE)?;
+
         let execution = state
             .list_gateway_executions(id)
             .map_err(|_| Error::STATE)?
             .into_iter()
             .find(|item| item.ordinal == ordinal)
             .ok_or(Error::STATE)?;
+
         let run = state
             .get_native_run(&admission.binding.native_run_id)
             .map_err(|_| Error::STATE)?
             .ok_or(Error::STATE)?;
+
         let capture = state
             .get_capture(&run.capture_id)
             .map_err(|_| Error::STATE)?
             .ok_or(Error::STATE)?;
+
         if capture.manifest_digest.as_deref() != Some(run.manifest_digest.as_str())
             || capture.manifest_entry_count.as_deref() != Some(run.manifest_entry_count.as_str())
         {
@@ -852,14 +876,18 @@ mod linux {
             deadline: Instant::now().checked_add(Duration::from_secs(request.timeout_seconds)),
             ..StageGuard::default()
         };
+
         let state_endpoint = get_metadata_endpoint(&request.state_dir)?;
         get_disjoint_scope_evidence(&[&state_endpoint, root]).map_err(|_| Error::STATE)?;
+
         let retained = sync_repository(
             root,
             request.repository_max_bytes,
             &guard
         )?;
+
         let can_write = request.operation == Operation::COPY;
+
         let remaining = if can_write {
             request
                 .repository_max_bytes
@@ -869,11 +897,14 @@ mod linux {
         } else {
             1
         };
+
         let target_path = request.target_dir.to_str().ok_or(Error::INVALID)?;
+
         let native = BackendOptions::default()
             .repository(target_path)
             .to_backends()
             .map_err(|_| Error::ENGINE)?;
+
         let target_budget =
             ArchiveBudgetBackend::new(
                 native.repository(),
@@ -882,12 +913,15 @@ mod linux {
                 guard.clone()
             )
                 .map_err(|_| Error::RESOURCE)?;
+
         let target_backends = RepositoryBackends::new(
             Arc::new(target_budget),
             None
         );
+
         let options = RepositoryOptions::default().no_cache(true);
         let credentials = Credentials::password(&request.target_password);
+
         let opened = Repository::new(
             &options,
             &target_backends
@@ -895,6 +929,7 @@ mod linux {
             .map_err(|_| Error::ENGINE)?
             .open(&credentials)
             .map_err(|_| Error::ENGINE)?;
+
         let repository_id = opened.config().id.to_hex().to_string();
 
         if opened.config().version != 2
@@ -914,6 +949,7 @@ mod linux {
             &guard
         )
         .map_err(|_| Error::VERIFICATION)?;
+
         let existing = get_snapshot_candidate(
             &before,
             &admission,
@@ -931,6 +967,7 @@ mod linux {
                 request.repository_max_bytes,
                 &guard
             )?;
+
             check_lock_slot(
                 root,
                 c".relic-owner.lock",
@@ -983,6 +1020,7 @@ mod linux {
             .iter()
             .map(|snapshot| snapshot.id.to_hex().to_string())
             .collect();
+
         if before_ids.len() != before.len() {
             return Err(Error::VERIFICATION);
         }
@@ -996,6 +1034,7 @@ mod linux {
                 .source_repository_dir
                 .as_deref()
                 .ok_or(Error::INVALID)?;
+
             if source_path.file_name().and_then(|value| value.to_str()) != Some("repository")
                 || request.source_key_ref.as_deref()
                     != Some(run.binding.repository_key_ref.as_str())
@@ -1008,6 +1047,7 @@ mod linux {
                 .as_deref()
                 .filter(|value| !value.is_empty())
                 .ok_or(Error::INVALID)?;
+
             let parent = get_endpoint(source_path.parent().ok_or(Error::INVALID)?)?;
             let source = get_endpoint(source_path)?;
 
@@ -1039,6 +1079,7 @@ mod linux {
                 parent.directory(),
                 c"owner.lock"
             )?;
+
             let lock_metadata = source_lock.metadata().map_err(|_| Error::IO)?;
 
             if lock_metadata.mode() & 0o7777 != 0o600
@@ -1069,10 +1110,12 @@ mod linux {
                 c"owner.lock",
                 &source_lock
             )?;
+
             let backend = BackendOptions::default()
                 .repository(source_path.to_str().ok_or(Error::INVALID)?)
                 .to_backends()
                 .map_err(|_| Error::ENGINE)?;
+
             let budget = ArchiveBudgetBackend::new(
                 backend.repository(),
                 1,
@@ -1080,11 +1123,14 @@ mod linux {
                 guard.clone()
             )
                 .map_err(|_| Error::RESOURCE)?;
+
             let source_backends = RepositoryBackends::new(
                 Arc::new(budget),
                 None
             );
+
             let source_creds = Credentials::password(password);
+
             let source_repo = Repository::new(
                 &options,
                 &source_backends
@@ -1094,12 +1140,14 @@ mod linux {
                 .map_err(|_| Error::ENGINE)?
                 .to_indexed()
                 .map_err(|_| Error::ENGINE)?;
+
             let snapshot = source_repo
                 .get_snapshot_from_str(
                     &admission.binding.native_snapshot_id,
                     |_| true
                 )
                 .map_err(|_| Error::VERIFICATION)?;
+
             if snapshot.id.to_hex().as_str() != admission.binding.native_snapshot_id
                 || !snapshot
                     .tags
@@ -1230,6 +1278,7 @@ mod linux {
             .map_err(|_| Error::ENGINE)?
             .to_indexed()
             .map_err(|_| Error::ENGINE)?;
+
         if target.config().id.to_hex().as_str() != repository_id {
             return Err(Error::STATE);
         }
@@ -1245,10 +1294,12 @@ mod linux {
             &guard
         )
         .map_err(|_| Error::VERIFICATION)?;
+
         let after_ids: BTreeSet<String> = after
             .iter()
             .map(|snapshot| snapshot.id.to_hex().to_string())
             .collect();
+
         if !before_ids.is_subset(&after_ids)
             || after_ids.len() != after.len()
             || (can_write && existing.is_none() && after_ids.len() != before_ids.len() + 1)
@@ -1263,6 +1314,7 @@ mod linux {
                 &admission,
                 &execution
             )?.ok_or(Error::VERIFICATION)?;
+
         let snapshot = &after[candidate];
         let snapshot_id = snapshot.id.to_hex().to_string();
 
@@ -1283,21 +1335,26 @@ mod linux {
             &request.target_dir.join(".relic-scratch"),
             &guard
         )?;
+
         drop(target);
+
         let repository_bytes = sync_repository(
             root,
             request.repository_max_bytes,
             &guard
         )?;
+
         root.revalidate().map_err(|_| Error::STATE)?;
         scratch.revalidate().map_err(|_| Error::STATE)?;
         let owner_metadata = owner.metadata().map_err(|_| Error::IO)?;
+
         let current_owner = open_regular(
             root.directory(),
             c".relic-owner.lock"
         )?
             .metadata()
             .map_err(|_| Error::IO)?;
+
         if owner_metadata.dev() != current_owner.dev()
             || owner_metadata.ino() != current_owner.ino()
             || current_owner.dev() != request.owner_identity.device
@@ -1314,12 +1371,14 @@ mod linux {
             parent.revalidate().map_err(|_| Error::STATE)?;
             source.revalidate().map_err(|_| Error::STATE)?;
             let held = lock.metadata().map_err(|_| Error::IO)?;
+
             let current = open_regular(
                 parent.directory(),
                 c"owner.lock"
             )?
                 .metadata()
                 .map_err(|_| Error::IO)?;
+
             if held.dev() != current.dev()
                 || held.ino() != current.ino()
                 || current.len() != 0
@@ -1424,11 +1483,14 @@ mod linux {
             &root,
             request
         )?;
+
         let state = StateStore::open_readonly(&request.state_dir).map_err(|_| Error::STATE)?;
+
         let resource = state
             .get_gateway_resource(&request.resource_id)
             .map_err(|_| Error::STATE)?
             .ok_or(Error::STATE)?;
+
         if resource.receiver_epoch != request.receiver_epoch
             || resource.fence_generation != request.fence_generation
             || resource.binding.repository_key_ref != request.target_key_ref
@@ -1452,6 +1514,7 @@ mod linux {
                 request.execution_ordinal.ok_or(Error::STATE)?
             )
         };
+
         let growth = state
             .get_destination_growth(
                 growth_kind,
@@ -1460,6 +1523,7 @@ mod linux {
             )
             .map_err(|_| Error::STATE)?
             .ok_or(Error::STATE)?;
+
         if !state
             .is_staging_quota_inventory_complete()
             .map_err(|_| Error::STATE)?
@@ -1484,6 +1548,7 @@ mod linux {
             .get_gateway_layout(&request.resource_id)
             .map_err(|_| Error::STATE)?
             .ok_or(Error::STATE)?;
+
         crate::physical_registry::check_registered_access(
             &state,
             crate::physical_registry::PhysicalRootKind::GATEWAY,
@@ -1568,16 +1633,19 @@ mod linux {
 
                 let id = request.admission_id.as_deref().ok_or(Error::INVALID)?;
                 let ordinal = request.execution_ordinal.ok_or(Error::INVALID)?;
+
                 let admission = state
                     .get_gateway_admission(id)
                     .map_err(|_| Error::STATE)?
                     .ok_or(Error::STATE)?;
+
                 let execution = state
                     .list_gateway_executions(id)
                     .map_err(|_| Error::STATE)?
                     .into_iter()
                     .find(|item| item.ordinal == ordinal)
                     .ok_or(Error::STATE)?;
+
                 if admission.binding.resource_id != request.resource_id
                     || execution.resource_id != request.resource_id
                     || execution.receiver_epoch != request.receiver_epoch
@@ -1611,6 +1679,7 @@ mod linux {
                     .get_native_run(&admission.binding.native_run_id)
                     .map_err(|_| Error::STATE)?
                     .ok_or(Error::STATE)?;
+
                 if run.effect_state != "verified"
                     || run.capture_id != admission.binding.capture_id
                     || run.manifest_digest != admission.binding.manifest_digest
@@ -1648,10 +1717,12 @@ mod linux {
         use std::time::{Duration, Instant};
         let state_endpoint = get_metadata_endpoint(&request.state_dir)?;
         get_disjoint_scope_evidence(&[&state_endpoint, &root]).map_err(|_| Error::STATE)?;
+
         let guard = StageGuard {
             deadline: Instant::now().checked_add(Duration::from_secs(request.timeout_seconds)),
             ..StageGuard::default()
         };
+
         let is_initialize = request.operation == Operation::INITIALIZE;
 
         if is_initialize {
@@ -1675,6 +1746,7 @@ mod linux {
                             root.directory(),
                             c".relic-coordinator.lock"
                         )?;
+
                         let metadata = file.metadata().map_err(|_| Error::IO)?;
 
                         if metadata.len() != 0
@@ -1696,10 +1768,12 @@ mod linux {
         root.revalidate().map_err(|_| Error::STATE)?;
         scratch.revalidate().map_err(|_| Error::STATE)?;
         let repository_path = request.target_dir.to_str().ok_or(Error::INVALID)?;
+
         let native = BackendOptions::default()
             .repository(repository_path)
             .to_backends()
             .map_err(|_| Error::ENGINE)?;
+
         let bounded = ArchiveBudgetBackend::new(
             native.repository(),
             request.repository_max_bytes,
@@ -1707,10 +1781,12 @@ mod linux {
             guard.clone()
         )
         .map_err(|_| Error::RESOURCE)?;
+
         let backends = RepositoryBackends::new(
             Arc::new(bounded),
             None
         );
+
         let options = RepositoryOptions::default().no_cache(true);
         let credentials = Credentials::password(request.target_password.as_str());
 
@@ -1737,11 +1813,13 @@ mod linux {
             .map_err(|_| Error::ENGINE)?
             .to_indexed()
             .map_err(|_| Error::ENGINE)?;
+
         if repository.config().version != 2 {
             return Err(Error::VERIFICATION);
         }
 
         let repository_id = repository.config().id.to_hex().to_string();
+
         let snapshots = get_snapshots_checked(
             &repository,
             &root,
@@ -1753,16 +1831,19 @@ mod linux {
             &guard
         )
         .map_err(|_| Error::VERIFICATION)?;
+
         if !snapshots.is_empty() {
             return Err(Error::VERIFICATION);
         }
 
         drop(repository);
+
         let repository_bytes = sync_repository(
             &root,
             request.repository_max_bytes,
             &guard
         )?;
+
         root.revalidate().map_err(|_| Error::STATE)?;
         scratch.revalidate().map_err(|_| Error::STATE)?;
         let expected_owner = _owner.metadata().map_err(|_| Error::IO)?;

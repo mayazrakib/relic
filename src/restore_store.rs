@@ -165,6 +165,7 @@ mod unix {
         let metadata = file.metadata()?;
         // geteuid has no memory arguments and reads the process identity.
         let owner = unsafe { libc::geteuid() };
+
         let expected_mode = if is_directory {
             0o700
         } else {
@@ -227,6 +228,7 @@ mod unix {
                 name,
                 true
             ).map_err(|_| RestoreStoreError::CHANGED)?;
+
         check_private(
             &file,
             true
@@ -259,6 +261,7 @@ mod unix {
             parent,
             name
         )?;
+
         file.sync_all()?;
         parent.sync_all()?;
 
@@ -369,6 +372,7 @@ mod unix {
             let bytes = URL_SAFE_NO_PAD
                 .decode(component)
                 .map_err(|_| PayloadError::INVALID)?;
+
             components.push(RestoreName::new(&bytes).map_err(|_| PayloadError::INVALID)?);
         }
 
@@ -394,6 +398,7 @@ mod unix {
                 &header.path,
                 self.limits
             )?;
+
             let parent = open_restore_directory(
                 self.root,
                 &components[..components.len() - 1],
@@ -401,12 +406,14 @@ mod unix {
                 || self.guard.check().is_err()
             )
             .map_err(|_| PayloadError::SINK)?;
+
             let name = CString::new(
                 URL_SAFE_NO_PAD
                     .decode(header.path.last().ok_or(PayloadError::INVALID)?)
                     .map_err(|_| PayloadError::INVALID)?
             )
             .map_err(|_| PayloadError::INVALID)?;
+
             let file = if self.is_compare {
                 let pinned =
                     open_at(
@@ -414,6 +421,7 @@ mod unix {
                         &name,
                         false
                     ).map_err(|_| PayloadError::SINK)?;
+
                 open_file_for_reading(pinned).map_err(|_| PayloadError::SINK)?
             } else {
                 open_file(
@@ -423,11 +431,13 @@ mod unix {
                 )
                 .map_err(|_| PayloadError::SINK)?
             };
+
             check_private(
                 &file,
                 false
             ).map_err(|_| PayloadError::SINK)?;
             let initial = get_stat(file.as_raw_fd()).map_err(|_| PayloadError::SINK)?;
+
             let expected_bytes = header
                 .size_bytes
                 .parse()
@@ -457,6 +467,7 @@ mod unix {
         > {
             self.guard.check().map_err(|_| PayloadError::RESOURCE)?;
             let active = self.active.as_mut().ok_or(PayloadError::INVALID)?;
+
             let total = active
                 .processed_bytes
                 .checked_add(bytes.len() as u64)
@@ -500,6 +511,7 @@ mod unix {
                     &entry.path,
                     self.limits
                 )?;
+
                 let directory =
                     open_restore_directory(
                         self.root,
@@ -510,6 +522,7 @@ mod unix {
                     }
                     )
                     .map_err(|_| PayloadError::SINK)?;
+
                 check_private(
                     &directory,
                     true
@@ -574,6 +587,7 @@ mod unix {
             }
 
             let name = CString::new(name).map_err(|_| RestoreStoreError::CHANGED)?;
+
             let stat =
                 get_entry_stat(
                     directory.fd(),
@@ -591,6 +605,7 @@ mod unix {
                         &name,
                         true
                     ).map_err(|_| RestoreStoreError::CHANGED)?;
+
                 check_private(
                     &child,
                     true
@@ -736,8 +751,10 @@ mod unix {
             RestoreStoreError
         > {
             guard.check().map_err(|_| RestoreStoreError::RESOURCE)?;
+
             let name = CString::new(format!(".restore_{id}.lock"))
                 .map_err(|_| RestoreStoreError::INVALID)?;
+
             let file = open_file(
                 self.endpoint.directory(),
                 &name,
@@ -771,10 +788,12 @@ mod unix {
                 .check()
                 .map_err(|_| RestoreStoreError::RESOURCE)?;
             let pending = get_pending_name(&stage.binding.restore_id)?;
+
             let container = open_directory(
                 self.endpoint.directory(),
                 &pending
             )?;
+
             let tree = open_directory(
                 &container,
                 c"tree"
@@ -813,15 +832,19 @@ mod unix {
             )
             .map_err(|_| RestoreStoreError::RECONCILIATION_REQUIRED)?;
             let record = state.prepare_restore(binding)?;
+
             let lock = self.acquire_lock(
                 &binding.restore_id,
                 guard
             )?;
+
             let expected = get_expected(
                 &record,
                 limits
             )?;
+
             let pending = get_pending_name(&binding.restore_id)?;
+
             let final_name = CString::new(binding.relative_name.as_bytes())
                 .map_err(|_| RestoreStoreError::INVALID)?;
 
@@ -844,6 +867,7 @@ mod unix {
                 .endpoint
                 .capacity()
                 .map_err(|_| RestoreStoreError::CHANGED)?;
+
             let required = expected
                 .entries
                 .checked_mul(4096)
@@ -859,14 +883,17 @@ mod unix {
 
             self.check_binding(binding)?;
             guard.check().map_err(|_| RestoreStoreError::RESOURCE)?;
+
             let container = create_directory(
                 self.endpoint.directory(),
                 &pending
             )?;
+
             let tree = create_directory(
                 &container,
                 c"tree"
             )?;
+
             state.mark_restore_staging(
                 &binding.restore_id,
                 &get_identity(&tree)?
@@ -904,6 +931,7 @@ mod unix {
                 record,
                 limits
             )?;
+
             let payload = state
                 .get_payload_artifact(&record.binding.payload_artifact_id)?
                 .ok_or(RestoreStoreError::INVALID)?;
@@ -924,6 +952,7 @@ mod unix {
                 is_compare,
                 buffer: Zeroizing::new([0; BUFFER_BYTES])
             };
+
             artifacts
                 .visit_sealed_payload(
                     state,
@@ -985,6 +1014,7 @@ mod unix {
                     &stage.binding,
                     &stage.guard
                 )?;
+
                 let record = state
                     .get_restore(&stage.binding.restore_id)?
                     .ok_or(RestoreStoreError::INVALID)?;
@@ -1013,6 +1043,7 @@ mod unix {
 
                 Ok(record)
             })();
+
             stage.is_failed |= result.is_err();
 
             result
@@ -1041,9 +1072,11 @@ mod unix {
                 &stage.binding,
                 &stage.guard
             )?;
+
             let record = state
                 .get_restore(&stage.binding.restore_id)?
                 .ok_or(RestoreStoreError::INVALID)?;
+
             self.verify_tree(
                 &stage.tree,
                 &record,
@@ -1084,6 +1117,7 @@ mod unix {
             let record = state
                 .get_restore(&stage.binding.restore_id)?
                 .ok_or(RestoreStoreError::INVALID)?;
+
             let identity = get_identity(&stage.tree)?;
 
             if record.effect_state != "verified"
@@ -1167,19 +1201,23 @@ mod unix {
             RestoreStoreError
         > {
             check_limits(limits)?;
+
             let record = state
                 .get_restore(restore_id)?
                 .ok_or(RestoreStoreError::INVALID)?;
+
             self.check_binding(&record.binding)?;
             self.check_physical_root(
                 state,
                 &record.binding,
                 guard
             )?;
+
             let lock = self.acquire_lock(
                 restore_id,
                 guard
             )?;
+
             let record = state
                 .get_restore(restore_id)?
                 .ok_or(RestoreStoreError::INVALID)?;
@@ -1189,12 +1227,15 @@ mod unix {
             }
 
             let pending = get_pending_name(restore_id)?;
+
             let final_name = CString::new(record.binding.relative_name.as_bytes())
                 .map_err(|_| RestoreStoreError::INVALID)?;
+
             let has_container = is_present(
                 self.endpoint.directory(),
                 &pending
             )?;
+
             let has_final = is_present(
                 self.endpoint.directory(),
                 &final_name
@@ -1270,6 +1311,7 @@ mod unix {
                 self.endpoint.directory(),
                 &pending
             )?;
+
             let tree = open_directory(
                 &container,
                 c"tree"
@@ -1290,6 +1332,7 @@ mod unix {
                 true
             )?;
             state.mark_restore_verified(restore_id)?;
+
             let stage = RestoreStage {
                 store: self,
                 binding: record.binding,

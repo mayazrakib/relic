@@ -47,10 +47,12 @@ fn validate_binding(binding: &GrowthBinding) -> Result<
         .volume_identity
         .strip_prefix("unix:")
         .ok_or(StateError::InvalidInput)?;
+
     let storage = binding
         .storage_identity
         .strip_prefix("unix:")
         .ok_or(StateError::InvalidInput)?;
+
     let (storage_device, inode) = storage.split_once(':').ok_or(StateError::InvalidInput)?;
 
     if !is_canonical_number(device)
@@ -120,6 +122,7 @@ fn read_growth(
             >(6)?
         ))
     ).optional()?;
+
     row.map(
         |(
             resource_id,
@@ -145,6 +148,7 @@ fn read_growth(
                 fence_generation: fence.parse().map_err(|_| StateError::EffectConflict)?,
                 max_bytes: u64::try_from(max_bytes).map_err(|_| StateError::EffectConflict)?
             };
+
             validate_binding(&binding)?;
 
             if effect_state != "held" && effect_state != "released" {
@@ -221,6 +225,7 @@ fn check_journal(
         JournalCheck::RELEASE => 1,
         JournalCheck::INVENTORY => 2
     };
+
     let is_match: bool = if binding.operation_kind == "initialization" {
         tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_resources r JOIN gateway_layouts l USING(resource_id) WHERE r.resource_id=?1 AND r.storage_identity=?2 AND r.receiver_epoch=?3 AND r.fence_generation=?4 AND l.initialization_epoch=?3 AND l.initialization_fence=?4 AND l.initialization_attempts=1 AND ((?5=0 AND l.effect_state='initializing') OR (?5=1 AND l.effect_state='initialized') OR (?5=2 AND l.effect_state IN ('initializing','unknown'))))",
@@ -317,9 +322,11 @@ impl StateStore {
         StateError
     > {
         validate_binding(binding)?;
+
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let is_ready: bool = tx.query_row(
             "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
             [],
@@ -357,6 +364,7 @@ impl StateStore {
                 [],
                 |row| row.get(0)
             )?;
+
         if count < 0 || count as u64 >= MAX_GROWTH_RECORDS {
             return Err(StateError::QuotaExceeded);
         }
@@ -391,6 +399,7 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
         let is_staging_ready: bool = tx.query_row(
             "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton=1",
             [],
@@ -407,6 +416,7 @@ impl StateStore {
                 [],
                 |row| row.get(0)
             )?;
+
         if count < 0 || count as u64 > MAX_GROWTH_RECORDS {
             return Err(StateError::QuotaExceeded);
         }
@@ -427,11 +437,13 @@ impl StateStore {
                 )?.ok_or(StateError::EffectConflict)?;
             }
         }
+
         let is_init_missing: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_layouts l JOIN gateway_resources r USING(resource_id) WHERE l.effect_state IN ('initializing','unknown') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='initialization' AND g.operation_id=l.resource_id AND g.ordinal=0 AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=l.initialization_epoch AND g.fence_generation=l.initialization_fence AND g.effect_state='held'))",
             [],
             |row| row.get(0)
         )?;
+
         let is_copy_missing: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_executions e JOIN gateway_resources r USING(resource_id) WHERE e.effect_state IN ('active','unknown','published_unverified') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='copy' AND g.operation_id=e.admission_id AND g.ordinal=e.ordinal AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=e.receiver_epoch AND g.fence_generation=e.fence_generation AND g.effect_state='held'))",
             [],
@@ -473,6 +485,7 @@ pub(crate) fn reserve_growth_in_transaction(
         [],
         |row| row.get(0)
     )?;
+
     let is_staging_ready: bool = tx.query_row(
         "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton=1",
         [],
@@ -488,6 +501,7 @@ pub(crate) fn reserve_growth_in_transaction(
         binding,
         JournalCheck::START
     )?;
+
     let previous = read_growth(
         tx,
         &binding.operation_kind,
@@ -517,17 +531,21 @@ pub(crate) fn reserve_growth_in_transaction(
         "SELECT max_bytes FROM staging_quota",
         None
     )?;
+
     let growth = get_total_held_growth(tx)?;
+
     let additional = if previous.is_some() {
         0
     } else {
         binding.max_bytes
     };
+
     let required = staging
         .checked_add(growth)
         .and_then(|total| total.checked_add(additional))
         .and_then(|total| total.checked_add(MIN_FREE_BYTES.max(capacity.div_ceil(20))))
         .ok_or(StateError::QuotaExceeded)?;
+
     if required > available {
         return Err(StateError::QuotaExceeded);
     }
@@ -570,6 +588,7 @@ pub(crate) fn release_growth_in_transaction(
         binding,
         JournalCheck::RELEASE
     )?;
+
     let record = read_growth(
         tx,
         &binding.operation_kind,
@@ -577,6 +596,7 @@ pub(crate) fn release_growth_in_transaction(
         binding.ordinal
     )?
     .ok_or(StateError::EffectConflict)?;
+
     if record.binding != *binding {
         return Err(StateError::IdempotencyConflict);
     }

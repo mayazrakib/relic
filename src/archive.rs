@@ -91,11 +91,13 @@ impl Archive {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()?;
+
         let stdout = child.stdout.take().ok_or(ArchiveError::InvalidOutput)?;
         let stderr = child.stderr.take().ok_or(ArchiveError::InvalidOutput)?;
         let stdout_reader = thread::spawn(move || read_output(stdout));
         let stderr_reader = thread::spawn(move || read_output(stderr));
         let started = Instant::now();
+
         let status = loop {
             if let Some(status) = child.try_wait()? {
                 break Some(status);
@@ -109,9 +111,11 @@ impl Archive {
 
             thread::sleep(Duration::from_millis(10));
         };
+
         let (output, is_output_truncated) = stdout_reader
             .join()
             .map_err(|_| ArchiveError::InvalidOutput)??;
+
         let (_, is_error_truncated) = stderr_reader
             .join()
             .map_err(|_| ArchiveError::InvalidOutput)??;
@@ -156,14 +160,18 @@ impl Archive {
     > {
         validate_token(key)?;
         validate_token(payload)?;
+
         let output = self.run(
             &["snapshots".into(), "--json".into()],
             false
         )?;
+
         let snapshots: Vec<Snapshot> =
             serde_json::from_slice(&output).map_err(|_| ArchiveError::InvalidOutput)?;
+
         let key_tag = format!("relic-key-{key}");
         let payload_tag = format!("relic-payload-{payload}");
+
         let matches: Vec<&Snapshot> = snapshots
             .iter()
             .filter(|snapshot| snapshot.tags.contains(&key_tag))
@@ -206,6 +214,7 @@ impl Archive {
             "--".into(),
             source.as_os_str().to_owned()
         ];
+
         self.run(
             &arguments,
             true
@@ -237,6 +246,7 @@ impl Archive {
             "--target".into(),
             destination.as_os_str().to_owned()
         ];
+
         self.run(
             &arguments,
             true

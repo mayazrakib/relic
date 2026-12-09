@@ -85,6 +85,7 @@ fn create_frozen_entry(
         &["folder", "file.txt"],
         bytes
     );
+
     let ciphertext = encrypt_archive_file(
         &entry,
         &get_binding(),
@@ -94,6 +95,7 @@ fn create_frozen_entry(
         &StageGuard::default()
     )
     .unwrap();
+
     FrozenArchiveEntry {
         entry,
         ciphertext: Some(ciphertext)
@@ -103,6 +105,7 @@ fn create_frozen_entry(
 #[test]
 fn yields_hierarchy_and_authenticated_frozen_file() {
     let key = Zeroizing::new([7; 32]);
+
     let source = FrozenArchiveSource::new(
         vec![create_frozen_entry(b"proof", &key)],
         &get_binding(),
@@ -111,6 +114,7 @@ fn yields_hierarchy_and_authenticated_frozen_file() {
         &StageGuard::default()
     )
     .unwrap();
+
     let mut entries = source.entries();
     let paths: Vec<PathBuf> = source.entries().map(|item| item.unwrap().path).collect();
     assert_eq!(
@@ -142,10 +146,12 @@ fn yields_hierarchy_and_authenticated_frozen_file() {
 #[test]
 fn rejects_invalid_entries_quotas_and_content() {
     let key = Zeroizing::new([8; 32]);
+
     let mut bad = create_file_entry(
         &[".."],
         b"content"
     );
+
     assert!(
         encrypt_archive_file(
             &bad,
@@ -177,10 +183,12 @@ fn rejects_invalid_entries_quotas_and_content() {
         )
         .is_err()
     );
+
     let valid = create_file_entry(
         &["file"],
         b"content"
     );
+
     assert!(
         encrypt_archive_file(
             &valid,
@@ -192,14 +200,17 @@ fn rejects_invalid_entries_quotas_and_content() {
         )
         .is_err()
     );
+
     let one = create_frozen_entry(
         b"content",
         &key
     );
+
     let two = FrozenArchiveEntry {
         entry: one.entry.clone(),
         ciphertext: one.ciphertext.clone()
     };
+
     assert!(
         FrozenArchiveSource::new(
             vec![one, two],
@@ -240,6 +251,7 @@ fn rejects_invalid_entries_quotas_and_content() {
 fn rejects_wrong_key_tampering_and_cancel() {
     let key = Zeroizing::new([9; 32]);
     let other = Zeroizing::new([10; 32]);
+
     let source = FrozenArchiveSource::new(
         vec![create_frozen_entry(b"content", &key)],
         &get_binding(),
@@ -248,6 +260,7 @@ fn rejects_wrong_key_tampering_and_cancel() {
         &StageGuard::default()
     )
     .unwrap();
+
     let mut reader = source
         .entries()
         .last()
@@ -257,15 +270,19 @@ fn rejects_wrong_key_tampering_and_cancel() {
         .unwrap()
         .open()
         .unwrap();
+
     assert!(reader.read_to_end(&mut Vec::new()).is_err());
+
     let mut item = create_frozen_entry(
         b"content",
         &key
     );
+
     let mut ciphertext = item.ciphertext.take().unwrap().to_vec();
     let last = ciphertext.len() - 1;
     ciphertext[last] ^= 1;
     item.ciphertext = Some(Arc::from(ciphertext));
+
     let source = FrozenArchiveSource::new(
         vec![item],
         &get_binding(),
@@ -274,6 +291,7 @@ fn rejects_wrong_key_tampering_and_cancel() {
         &StageGuard::default()
     )
     .unwrap();
+
     let mut reader = source
         .entries()
         .last()
@@ -283,6 +301,7 @@ fn rejects_wrong_key_tampering_and_cancel() {
         .unwrap()
         .open()
         .unwrap();
+
     assert!(reader.read_to_end(&mut Vec::new()).is_err());
     let guard = StageGuard::default();
     guard.cancellation.cancel();
@@ -302,12 +321,15 @@ fn rejects_wrong_key_tampering_and_cancel() {
 fn rustic_can_publish_staging_snapshot_after_source_read_failure() {
     let temporary = tempfile::tempdir().unwrap();
     let repository_path = temporary.path().join("repository");
+
     let backends = BackendOptions::default()
         .repository(repository_path.to_str().unwrap())
         .to_backends()
         .unwrap();
+
     let options = RepositoryOptions::default().no_cache(true);
     let credentials = Credentials::password("test-only-password");
+
     let repository = Repository::new(
         &options,
         &backends
@@ -321,15 +343,19 @@ fn rustic_can_publish_staging_snapshot_after_source_read_failure() {
         .unwrap()
         .to_indexed_ids()
         .unwrap();
+
     let key = Zeroizing::new([11; 32]);
+
     let mut item = create_frozen_entry(
         b"content",
         &key
     );
+
     let mut ciphertext = item.ciphertext.take().unwrap().to_vec();
     let last = ciphertext.len() - 1;
     ciphertext[last] ^= 1;
     item.ciphertext = Some(Arc::from(ciphertext));
+
     let source = FrozenArchiveSource::new(
         vec![item],
         &get_binding(),
@@ -338,15 +364,18 @@ fn rustic_can_publish_staging_snapshot_after_source_read_failure() {
         &StageGuard::default()
     )
     .unwrap();
+
     let mut backup_options = BackupOptions::default();
     backup_options.parent_opts = ParentOptions::default().force(true);
     let snapshot = SnapshotOptions::default().to_snapshot().unwrap();
+
     let result = repository.archive(
         &backup_options,
         &source,
         snapshot,
         &[PathBuf::from("sources")]
     );
+
     assert!(
         result.is_ok(),
         "this pinned SDK behavior needs review if it changes"

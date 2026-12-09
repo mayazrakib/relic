@@ -110,11 +110,13 @@ fn has_timestamp_shape(
     is_utc: bool
 ) -> bool {
     let bytes = value.as_bytes();
+
     let expected = if is_utc {
         30
     } else {
         29
     };
+
     bytes.len() == expected
         && bytes[4] == b'-'
         && bytes[7] == b'-'
@@ -223,11 +225,13 @@ impl FramedDigest {
         let mut hasher = Sha256::new();
         hasher.update(domain.as_bytes());
         hasher.update([0]);
+
         let mut digest = Self {
             hasher,
             expected_entries,
             actual_entries: 0
         };
+
         digest.write_frame(header)?;
 
         Ok(digest)

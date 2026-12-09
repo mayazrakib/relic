@@ -172,11 +172,13 @@ fn read_only_checks_require_registration_and_preserve_registry() {
     create_directory(&directory);
     let endpoint = get_endpoint(&directory);
     let guard = StageGuard::default();
+
     let claim = || PhysicalRootClaim {
         kind: PhysicalRootKind::GATEWAY,
         owner_id: "gateway",
         endpoint: &endpoint
     };
+
     assert!(check_registered_roots(&state, &[claim()], &guard).is_err());
     assert!(!path.join(".physical-registry.lock").exists());
     register_roots(
@@ -185,6 +187,7 @@ fn read_only_checks_require_registration_and_preserve_registry() {
         &guard
     ).unwrap();
     let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
+
     let before: (i64, i64) = db
         .query_row(
             "SELECT generation,(SELECT count(*) FROM physical_roots) FROM physical_registry_meta",
@@ -192,18 +195,22 @@ fn read_only_checks_require_registration_and_preserve_registry() {
             |row| Ok((row.get(0)?, row.get(1)?))
         )
         .unwrap();
+
     let readonly = StateStore::open_readonly(&path).unwrap();
     check_registered_roots(
         &readonly,
         &[claim()],
         &guard
     ).unwrap();
+
     let missing = PhysicalRootClaim {
         kind: PhysicalRootKind::GATEWAY,
         owner_id: "other",
         endpoint: &endpoint
     };
+
     assert!(check_registered_roots(&readonly, &[missing], &guard).is_err());
+
     let after: (i64, i64) = db
         .query_row(
             "SELECT generation,(SELECT count(*) FROM physical_roots) FROM physical_registry_meta",
@@ -211,6 +218,7 @@ fn read_only_checks_require_registration_and_preserve_registry() {
             |row| Ok((row.get(0)?, row.get(1)?))
         )
         .unwrap();
+
     assert_eq!(
         before,
         after
@@ -250,6 +258,7 @@ fn registration_enforces_overlap_replay_owner_and_sharing() {
     let child = get_endpoint(&child);
     let b = get_endpoint(&b);
     let guard = StageGuard::default();
+
     let first = register_roots(
         &mut state,
         &[PhysicalRootClaim {
@@ -260,6 +269,7 @@ fn registration_enforces_overlap_replay_owner_and_sharing() {
         &guard
     )
     .unwrap();
+
     assert_eq!(
         register_roots(
             &mut state,
@@ -495,11 +505,13 @@ fn stale_boot_or_namespace_evidence_fails_closed() {
         .unwrap();
         drop(state);
         let db = rusqlite::Connection::open(path.join("state.sqlite3")).unwrap();
+
         let value = if field == "boot_id" {
             serde_json::json!("00000000-0000-0000-0000-000000000000")
         } else {
             serde_json::json!(1)
         };
+
         let text: String = db
             .query_row(
                 "SELECT observation FROM physical_roots WHERE kind='gateway'",
@@ -507,6 +519,7 @@ fn stale_boot_or_namespace_evidence_fails_closed() {
                 |row| row.get(0)
             )
             .unwrap();
+
         let mut observation: serde_json::Value = serde_json::from_str(&text).unwrap();
         observation[field] = value;
         db.execute(
@@ -540,6 +553,7 @@ fn legacy_inventory_requires_coverage_of_all_existing_owned_roots() {
     create_directory(&artifacts_path);
     let gateway = get_endpoint(&gateway_path);
     let artifacts = get_endpoint(&artifacts_path);
+
     let gateway_binding = GatewayResourceBinding {
         resource_id: "gateway".into(),
         authority_id: "authority".into(),
@@ -551,6 +565,7 @@ fn legacy_inventory_requires_coverage_of_all_existing_owned_roots() {
         ),
         repository_key_ref: "key".into()
     };
+
     state.prepare_gateway_resource(&gateway_binding).unwrap();
     state
         .bind_capture(&CaptureBinding {

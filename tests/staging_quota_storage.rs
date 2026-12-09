@@ -27,11 +27,13 @@ fn create_binding(
     endpoint: &LocalEndpoint
 ) -> StagingQuotaBinding {
     let identity = endpoint.identity();
+
     let storage_identity = format!(
         "unix:{}:{}",
         identity.device,
         identity.inode
     );
+
     state
         .bind_capture(&CaptureBinding {
             authority_id: "authority".into(),
@@ -73,10 +75,12 @@ fn rejects_unregistered_nonempty_root_and_preserves_orphan() {
     let temp = tempfile::tempdir().unwrap();
     let endpoint = create_endpoint(&temp.path().join("storage"));
     let mut state = StateStore::open(&temp.path().join("state")).unwrap();
+
     let binding = create_binding(
         &mut state,
         &endpoint
     );
+
     let orphan = temp.path().join("storage/orphan");
     fs::write(
         &orphan,
@@ -100,11 +104,13 @@ fn rejects_unregistered_nonempty_root_and_preserves_orphan() {
     assert!(!state.is_staging_quota_inventory_complete().unwrap());
     let other = create_endpoint(&temp.path().join("other"));
     let identity = other.identity();
+
     let storage_identity = format!(
         "unix:{}:{}",
         identity.device,
         identity.inode
     );
+
     state
         .prepare_payload_artifact(&relic::state::PayloadArtifactBinding {
             artifact_id: "payload_other".into(),
@@ -126,6 +132,7 @@ fn rejects_unregistered_nonempty_root_and_preserves_orphan() {
         ),
         max_bytes: 1024
     };
+
     assert!(matches!(
         reserve_owned_staging_quota(&mut state, &other, &binding),
         Err(StateError::InventoryRequired)
@@ -137,21 +144,25 @@ fn empty_root_admits_and_reopened_registered_storage_keeps_charge() {
     let endpoint = create_endpoint(&temp.path().join("storage"));
     let path = temp.path().join("state");
     let mut state = StateStore::open(&path).unwrap();
+
     let binding = create_binding(
         &mut state,
         &endpoint
     );
+
     let mut wrong = binding.clone();
     wrong.volume_identity = "unix:999999999".into();
     assert!(matches!(
         reserve_owned_staging_quota(&mut state, &endpoint, &wrong),
         Err(StateError::InvalidInput)
     ));
+
     let record = reserve_owned_staging_quota(
         &mut state,
         &endpoint,
         &binding
     ).unwrap();
+
     fs::write(
         temp.path().join("storage/retained"),
         b"retained"

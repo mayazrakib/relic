@@ -34,18 +34,22 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
             fs::Permissions::from_mode(0o640)
         ).unwrap();
     }
+
     let archive = Archive {
         executable: PathBuf::from(restic),
         repository: directory.path().join("repository"),
         password_file: password.clone(),
         timeout: Duration::from_secs(30)
     };
+
     archive.initialize().unwrap();
+
     let snapshot = archive.backup(
         &source,
         "ab12",
         "cd34"
     ).unwrap();
+
     assert_eq!(
         archive.lookup("ab12", "cd34").unwrap(),
         Some(snapshot.clone())
@@ -64,9 +68,11 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
         &snapshot,
         &restored
     ).unwrap();
+
     let recovered = restored
         .join(source.strip_prefix("/").unwrap())
         .join("message");
+
     assert_eq!(
         fs::read(&recovered).unwrap(),
         b"archive proof\n"
@@ -79,6 +85,7 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
             0o640
         );
     }
+
     let output = Command::new(&rustic)
         .arg("--repository")
         .arg(&archive.repository)
@@ -87,6 +94,7 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
         .arg("snapshots")
         .output()
         .unwrap();
+
     assert!(
         output.status.success(),
         "{}",
@@ -94,6 +102,7 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
     );
     assert!(String::from_utf8_lossy(&output.stdout).contains(&snapshot[..8]));
     let independent = directory.path().join("independent");
+
     let output = Command::new(rustic)
         .arg("--repository")
         .arg(&archive.repository)
@@ -104,14 +113,17 @@ fn encrypted_backup_restores_and_rustic_reads_it() {
         .arg(&independent)
         .output()
         .unwrap();
+
     assert!(
         output.status.success(),
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
+
     let independently_recovered = independent
         .join(source.strip_prefix("/").unwrap())
         .join("message");
+
     assert_eq!(
         fs::read(independently_recovered).unwrap(),
         b"archive proof\n"

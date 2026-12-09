@@ -19,19 +19,24 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         temporary.path(),
         Permissions::from_mode(0o700)
     ).unwrap();
+
     let pool = ResourcePool::new(
         ResourceClass::LOW,
         2
     );
+
     let guard = StageGuard::default();
+
     let control = pool.reserve_control(
         8 * 1024 * 1024,
         &guard
     ).unwrap();
+
     let job = pool.admit_job(
         "job_1",
         &guard
     ).unwrap();
+
     let stage = job
         .reserve_stage(
             None,
@@ -47,12 +52,16 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
             &guard
         )
         .unwrap();
+
     let state_path = temporary.path().join("state");
     let mut store = StateStore::open(&state_path).unwrap();
+
     let publication: Value =
         serde_json::from_str(include_str!("../fixtures/contracts/publication.json")).unwrap();
+
     let policy: Value =
         serde_json::from_str(include_str!("../fixtures/contracts/policy.json")).unwrap();
+
     let binding = CaptureBinding {
         authority_id: publication["commit_key"]["authority_id"]
             .as_str()
@@ -72,11 +81,13 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         )
         .unwrap()
     };
+
     store.bind_capture(&binding).unwrap();
     assert!(matches!(
         store.bind_publication(&publication),
         Err(StateError::IdempotencyConflict)
     ));
+
     let mut spool = ManifestSpool::create(
         &temporary.path().join("ordering.sqlite"),
         SpoolLimits {
@@ -86,14 +97,17 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         }
     )
     .unwrap();
+
     let entry: ManifestEntry =
         serde_json::from_str(include_str!("../fixtures/contracts/manifest_entry.json")).unwrap();
+
     verify_file_content(
         &entry,
         &mut &b""[..]
     ).unwrap();
     spool.add_entry(&entry).unwrap();
     let artifact_path = temporary.path().join("capture.encrypted");
+
     let mut artifact_file = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -101,11 +115,14 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         .custom_flags(libc::O_NOFOLLOW)
         .open(&artifact_path)
         .unwrap();
+
     let key = Zeroizing::new([19_u8; 32]);
+
     let limits = relic::encrypted_spool::SpoolLimits {
         plaintext_bytes: 1024 * 1024,
         ciphertext_bytes: 2 * 1024 * 1024
     };
+
     let sealed = seal_manifest(
         &spool,
         &binding,
@@ -114,9 +131,11 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         limits,
         &guard
     ).unwrap();
+
     artifact_file.sync_all().unwrap();
     File::open(temporary.path()).unwrap().sync_all().unwrap();
     drop(artifact_file);
+
     let verified = verify_sealed_manifest(
         &mut File::open(&artifact_path).unwrap(),
         &binding,
@@ -126,6 +145,7 @@ fn authenticated_manifest_precedes_durable_publication_binding() {
         &sealed.digest
     )
     .unwrap();
+
     assert_eq!(
         verified,
         sealed
