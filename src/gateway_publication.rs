@@ -795,11 +795,18 @@ impl LocalGatewayStore {
             let fields = receipt
                 .as_object_mut()
                 .ok_or(GatewayStoreError::OUTCOME_UNKNOWN)?;
-            fields.extend(json!({"record_version":1,"payload_hash":admission.binding.payload_hash,
-                "resource_id":resource.binding.resource_id,"admission_id":admission.binding.admission_id,
-                "receiver_epoch":execution.receiver_epoch.to_string(),"fence_generation":execution.fence_generation.to_string(),
-                "repository_id":report.repository_id,"native_result_id":native,"durability":"durable",
-                "verification":"data_verified","committed_at":chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs,true)
+            fields.extend(json!({
+                "record_version":1,
+                "payload_hash":admission.binding.payload_hash,
+                "resource_id":resource.binding.resource_id,
+                "admission_id":admission.binding.admission_id,
+                "receiver_epoch":execution.receiver_epoch.to_string(),
+                "fence_generation":execution.fence_generation.to_string(),
+                "repository_id":report.repository_id,
+                "native_result_id":native,
+                "durability":"durable",
+                "verification":"data_verified",
+                "committed_at":chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs,true)
             }).as_object().ok_or(GatewayStoreError::OUTCOME_UNKNOWN)?.clone());
             let capacity_guard =
                 crate::physical_registry::acquire_capacity_guard(
