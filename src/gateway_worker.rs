@@ -629,7 +629,7 @@ mod linux {
         )?;
         let available = (8 * 1024 * 1024u64)
             .checked_sub(retained)
-            .filter(|n| *n > 0)
+            .filter(|count| *count > 0)
             .ok_or(Error::RESOURCE)?;
         let name = format!(
             ".relic-sort-{}",
@@ -816,7 +816,7 @@ mod linux {
             request
                 .repository_max_bytes
                 .checked_sub(retained)
-                .filter(|n| *n > 0)
+                .filter(|count| *count > 0)
                 .ok_or(Error::RESOURCE)?
         } else {
             1
@@ -948,7 +948,7 @@ mod linux {
             let password = request
                 .source_password
                 .as_deref()
-                .filter(|v| !v.is_empty())
+                .filter(|value| !value.is_empty())
                 .ok_or(Error::INVALID)?;
             let parent = get_endpoint(source_path.parent().ok_or(Error::INVALID)?)?;
             let source = get_endpoint(source_path)?;
@@ -1196,7 +1196,7 @@ mod linux {
         if execution
             .native_result_id
             .as_deref()
-            .is_some_and(|v| v != snapshot_id)
+            .is_some_and(|candidate| candidate != snapshot_id)
         {
             return Err(Error::VERIFICATION);
         }

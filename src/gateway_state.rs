@@ -251,7 +251,7 @@ impl StateStore {
             &binding.repository_key_ref
         ]
         .into_iter()
-        .all(|v| is_identifier(v))
+        .all(|value| is_identifier(value))
         {
             return Err(StateError::InvalidInput);
         }
@@ -475,7 +475,7 @@ impl StateStore {
             &binding.owner
         ]
         .into_iter()
-        .all(|v| is_identifier(v))
+        .all(|value| is_identifier(value))
         {
             return Err(StateError::InvalidInput);
         }
@@ -1087,7 +1087,7 @@ impl StateStore {
             return Err(StateError::EffectConflict);
         }
         if (next == "published_unverified") != native.is_some()
-            || native.is_some_and(|v| !is_identifier(v))
+            || native.is_some_and(|value| !is_identifier(value))
         {
             return Err(StateError::InvalidInput);
         }

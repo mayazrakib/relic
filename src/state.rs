@@ -3063,7 +3063,7 @@ impl StateStore {
                 let required = new_total
                     .checked_add(growth)
                     .and_then(|total| total.checked_add(MIN_FREE_BYTES.max(capacity_bytes.div_ceil(20))));
-                if required.is_none_or(|v| v > available_bytes) {
+                if required.is_none_or(|required_bytes| required_bytes > available_bytes) {
                     return Err(StateError::QuotaExceeded);
                 }
             }
