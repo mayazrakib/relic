@@ -1071,12 +1071,12 @@ impl StateStore {
                 return Err(StateError::EffectConflict);
             }
         } else {
-            let capture_exists: bool = transaction.query_row(
+            let does_capture_exist: bool = transaction.query_row(
                 "SELECT EXISTS(SELECT 1 FROM captures WHERE capture_id = ?1)",
                 [&binding.capture_id],
                 |row| row.get(0)
             )?;
-            if !capture_exists {
+            if !does_capture_exist {
                 return Err(StateError::EffectConflict);
             }
             transaction.execute(
@@ -1294,12 +1294,12 @@ impl StateStore {
                 return Err(StateError::EffectConflict);
             }
         } else {
-            let capture_exists: bool = transaction.query_row(
+            let does_capture_exist: bool = transaction.query_row(
                 "SELECT EXISTS(SELECT 1 FROM captures WHERE capture_id = ?1)",
                 [&binding.capture_id],
                 |row| row.get(0)
             )?;
-            if !capture_exists {
+            if !does_capture_exist {
                 return Err(StateError::EffectConflict);
             }
             transaction.execute(
@@ -1533,12 +1533,12 @@ impl StateStore {
                 return Err(StateError::EffectConflict);
             }
         } else {
-            let reserved: bool = transaction.query_row(
+            let is_reserved: bool = transaction.query_row(
                 "SELECT EXISTS(SELECT 1 FROM restore_intents WHERE (target_endpoint_id = ?1 OR target_identity = ?2) AND relative_name = ?3 AND effect_state IN ('prepared', 'staging', 'verified', 'published'))",
                 params![binding.target_endpoint_id, binding.target_identity, binding.relative_name],
                 |row| row.get(0)
             )?;
-            if reserved {
+            if is_reserved {
                 return Err(StateError::EffectConflict);
             }
             let snapshot: Option<RestoreSnapshot> = transaction.query_row(
@@ -2158,12 +2158,12 @@ impl StateStore {
                 return Err(StateError::EffectConflict);
             }
         } else {
-            let reserved: bool = transaction.query_row(
+            let is_reserved: bool = transaction.query_row(
                 "SELECT EXISTS(SELECT 1 FROM native_runs WHERE (storage_endpoint_id = ?1 OR storage_identity = ?2) AND relative_name = ?3 AND effect_state != 'abandoned')",
                 params![binding.storage_endpoint_id, binding.storage_identity, binding.relative_name],
                 |row| row.get(0)
             )?;
-            if reserved {
+            if is_reserved {
                 return Err(StateError::EffectConflict);
             }
             let snapshot: Option<(String, String, String, String, String, String, String)> = transaction.query_row(
@@ -2788,7 +2788,7 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let inventory_complete: bool = transaction.query_row(
+        let is_inventory_complete: bool = transaction.query_row(
             "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton = 1",
             [],
             |row| row.get(0)
@@ -2805,16 +2805,16 @@ impl StateStore {
             return Err(StateError::IdempotencyConflict);
         }
         if !is_inventory {
-            let growth_ready: bool = transaction.query_row(
+            let is_growth_ready: bool = transaction.query_row(
                 "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
                 [],
                 |r| r.get(0)
             )?;
-            if !inventory_complete || !growth_ready {
+            if !is_inventory_complete || !is_growth_ready {
                 return Err(StateError::InventoryRequired);
             }
         }
-        if is_inventory && inventory_complete && existing.is_none() {
+        if is_inventory && is_inventory_complete && existing.is_none() {
             return Err(StateError::EffectConflict);
         }
         let (endpoint, identity) =
@@ -2882,12 +2882,12 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let missing: bool = transaction.query_row(
+        let is_missing: bool = transaction.query_row(
             "SELECT EXISTS(SELECT 1 FROM manifest_artifacts m WHERE NOT EXISTS (SELECT 1 FROM staging_quota q WHERE q.object_kind = 'manifest' AND q.object_id = m.artifact_id AND q.storage_endpoint_id = m.storage_endpoint_id AND q.storage_identity = m.storage_identity)) OR EXISTS(SELECT 1 FROM payload_artifacts p WHERE NOT EXISTS (SELECT 1 FROM staging_quota q WHERE q.object_kind = 'payload' AND q.object_id = p.artifact_id AND q.storage_endpoint_id = p.storage_endpoint_id AND q.storage_identity = p.storage_identity)) OR EXISTS(SELECT 1 FROM archive_stages a WHERE NOT EXISTS (SELECT 1 FROM staging_quota q WHERE q.object_kind = 'archive_stage' AND q.object_id = a.stage_id AND q.storage_endpoint_id = a.storage_endpoint_id AND q.storage_identity = a.storage_identity)) OR EXISTS(SELECT 1 FROM native_runs n WHERE NOT EXISTS (SELECT 1 FROM staging_quota q WHERE q.object_kind = 'native_run' AND q.object_id = n.run_id AND q.storage_endpoint_id = n.storage_endpoint_id AND q.storage_identity = n.storage_identity)) OR EXISTS(SELECT 1 FROM gateway_layouts l JOIN gateway_resources r ON r.resource_id = l.resource_id WHERE l.scratch_identity IS NOT NULL AND NOT EXISTS (SELECT 1 FROM staging_quota q WHERE q.object_kind = 'gateway_scratch' AND q.object_id = l.resource_id AND q.storage_endpoint_id = json_extract(r.binding, '$.storage_endpoint_id') AND q.storage_identity = l.scratch_identity AND q.max_bytes = 8388608))",
             [],
             |row| row.get(0)
         )?;
-        if missing {
+        if is_missing {
             return Err(StateError::InventoryRequired);
         }
         {
@@ -3072,12 +3072,12 @@ impl StateStore {
             return Err(StateError::EffectConflict);
         }
 
-        let gateway_bound: bool = self.connection.query_row(
+        let is_gateway_bound: bool = self.connection.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_admissions WHERE commit_key = ?1)",
             [serde_jcs::to_string(key)?],
             |row| row.get(0)
         )?;
-        if gateway_bound {
+        if is_gateway_bound {
             return Err(StateError::EffectConflict);
         }
 
@@ -3105,12 +3105,12 @@ impl StateStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let gateway_bound: bool = transaction.query_row(
+        let is_gateway_bound: bool = transaction.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_admissions WHERE commit_key = ?1)",
             [&key],
             |row| row.get(0)
         )?;
-        if gateway_bound {
+        if is_gateway_bound {
             return Err(StateError::EffectConflict);
         }
         let previous: Option<PublicationRow> = transaction.query_row(

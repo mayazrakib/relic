@@ -1047,7 +1047,7 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<
             return Err(PhysicalRegistryError::LIMIT);
         }
     }
-    let missing: bool = tx.query_row(
+    let is_missing: bool = tx.query_row(
         "SELECT NOT EXISTS (SELECT 1 FROM physical_roots WHERE kind='state' AND owner_id='node')
         OR EXISTS (SELECT 1 FROM manifest_artifacts a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='staging' AND r.owner_id=a.storage_endpoint_id AND r.physical_identity=a.storage_identity))
         OR EXISTS (SELECT 1 FROM payload_artifacts a WHERE NOT EXISTS (SELECT 1 FROM physical_roots r WHERE r.kind='staging' AND r.owner_id=a.storage_endpoint_id AND r.physical_identity=a.storage_identity))
@@ -1058,7 +1058,7 @@ fn check_coverage(tx: &Transaction<'_>) -> Result<
         [],
         |row| row.get(0)
     ).map_err(|_| PhysicalRegistryError::STATE)?;
-    if missing {
+    if is_missing {
         return Err(PhysicalRegistryError::INVENTORY_REQUIRED);
     }
     Ok(())

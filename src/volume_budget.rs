@@ -200,7 +200,7 @@ fn check_journal(
         JournalCheck::RELEASE => 1,
         JournalCheck::INVENTORY => 2
     };
-    let matches: bool = if binding.operation_kind == "initialization" {
+    let is_match: bool = if binding.operation_kind == "initialization" {
         tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_resources r JOIN gateway_layouts l USING(resource_id) WHERE r.resource_id=?1 AND r.storage_identity=?2 AND r.receiver_epoch=?3 AND r.fence_generation=?4 AND l.initialization_epoch=?3 AND l.initialization_fence=?4 AND l.initialization_attempts=1 AND ((?5=0 AND l.effect_state='initializing') OR (?5=1 AND l.effect_state='initialized') OR (?5=2 AND l.effect_state IN ('initializing','unknown'))))",
             params![binding.resource_id,binding.storage_identity,binding.receiver_epoch.to_string(),binding.fence_generation.to_string(),mode],
@@ -213,7 +213,7 @@ fn check_journal(
             |r|r.get(0)
         )?
     };
-    if !matches {
+    if !is_match {
         return Err(StateError::EffectConflict);
     }
     Ok(())
@@ -283,12 +283,12 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let ready: bool = tx.query_row(
+        let is_ready: bool = tx.query_row(
             "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
             [],
             |r| r.get(0)
         )?;
-        if ready {
+        if is_ready {
             return Err(StateError::EffectConflict);
         }
         check_journal(
@@ -338,12 +338,12 @@ impl StateStore {
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let staging_ready: bool = tx.query_row(
+        let is_staging_ready: bool = tx.query_row(
             "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton=1",
             [],
             |r| r.get(0)
         )?;
-        if !staging_ready {
+        if !is_staging_ready {
             return Err(StateError::InventoryRequired);
         }
         let count: i64 =
@@ -370,17 +370,17 @@ impl StateStore {
                 )?.ok_or(StateError::EffectConflict)?;
             }
         }
-        let missing_init: bool = tx.query_row(
+        let is_init_missing: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_layouts l JOIN gateway_resources r USING(resource_id) WHERE l.effect_state IN ('initializing','unknown') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='initialization' AND g.operation_id=l.resource_id AND g.ordinal=0 AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=l.initialization_epoch AND g.fence_generation=l.initialization_fence AND g.effect_state='held'))",
             [],
             |r| r.get(0)
         )?;
-        let missing_copy: bool = tx.query_row(
+        let is_copy_missing: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM gateway_executions e JOIN gateway_resources r USING(resource_id) WHERE e.effect_state IN ('active','unknown','published_unverified') AND NOT EXISTS(SELECT 1 FROM destination_growth g WHERE g.operation_kind='copy' AND g.operation_id=e.admission_id AND g.ordinal=e.ordinal AND g.resource_id=r.resource_id AND g.storage_identity=r.storage_identity AND g.receiver_epoch=e.receiver_epoch AND g.fence_generation=e.fence_generation AND g.effect_state='held'))",
             [],
             |r| r.get(0)
         )?;
-        if missing_init || missing_copy {
+        if is_init_missing || is_copy_missing {
             return Err(StateError::InventoryRequired);
         }
         get_total_held_growth(&tx)?;
@@ -407,17 +407,17 @@ pub(crate) fn reserve_growth_in_transaction(
     if capacity == 0 || available > capacity {
         return Err(StateError::InvalidInput);
     }
-    let ready: bool = tx.query_row(
+    let is_ready: bool = tx.query_row(
         "SELECT inventory_complete FROM destination_growth_metadata WHERE singleton=1",
         [],
         |r| r.get(0)
     )?;
-    let staging_ready: bool = tx.query_row(
+    let is_staging_ready: bool = tx.query_row(
         "SELECT inventory_complete FROM staging_quota_metadata WHERE singleton=1",
         [],
         |r| r.get(0)
     )?;
-    if !ready || !staging_ready {
+    if !is_ready || !is_staging_ready {
         return Err(StateError::InventoryRequired);
     }
     check_journal(
