@@ -110,7 +110,11 @@ fn has_timestamp_shape(
     is_utc: bool
 ) -> bool {
     let bytes = value.as_bytes();
-    let expected = if is_utc { 30 } else { 29 };
+    let expected = if is_utc {
+        30
+    } else {
+        29
+    };
     bytes.len() == expected
         && bytes[4] == b'-'
         && bytes[7] == b'-'

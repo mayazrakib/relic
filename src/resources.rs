@@ -106,13 +106,29 @@ impl ResourceCaps {
         ) as u64;
         let low = class == ResourceClass::LOW;
         let global = Demand {
-            data_bytes: if low { 128 * MIB } else { 256 * MIB },
-            cache_bytes: if low { 32 * MIB } else { 64 * MIB },
+            data_bytes: if low {
+                128 * MIB
+            } else {
+                256 * MIB
+            },
+            cache_bytes: if low {
+                32 * MIB
+            } else {
+                64 * MIB
+            },
             spool_bytes: 1024 * MIB,
             open_files: 64,
-            cpu_workers: if low { workers.min(2) } else { workers },
+            cpu_workers: if low {
+                workers.min(2)
+            } else {
+                workers
+            },
             streams: 16,
-            jobs: if low { 1 } else { 2 }
+            jobs: if low {
+                1
+            } else {
+                2
+            }
         };
         let mut job = global;
         job.jobs = 1;

@@ -137,7 +137,11 @@ fn check_private(
         .metadata()
         .map_err(|_| PhysicalRegistryError::STORAGE)?; // SAFETY: geteuid reads only process identity.
     if m.uid() != unsafe { libc::geteuid() }
-        || m.mode() & 0o7777 != if is_directory { 0o700 } else { 0o600 }
+        || m.mode() & 0o7777 != if is_directory {
+            0o700
+        } else {
+            0o600
+        }
         || if is_directory {
             !m.is_dir()
         } else {

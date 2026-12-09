@@ -249,7 +249,11 @@ impl WorkerSandbox {
         if abi < 3 {
             return Err(get_error());
         }
-        let handled_access_fs = ((1 << 15) - 1) | if abi >= 5 { 1 << 15 } else { 0 };
+        let handled_access_fs = ((1 << 15) - 1) | if abi >= 5 {
+            1 << 15
+        } else {
+            0
+        };
         let attribute = RulesetAttribute { handled_access_fs };
         // SAFETY: the attribute has the exact size supplied and remains live for the syscall.
         let fd = unsafe {

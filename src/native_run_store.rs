@@ -203,7 +203,11 @@ fn check_private(
     // SAFETY: geteuid has no arguments and reads only process identity.
     let owner = unsafe { libc::geteuid() };
     if metadata.uid() != owner
-        || metadata.mode() & 0o7777 != if is_directory { 0o700 } else { 0o600 }
+        || metadata.mode() & 0o7777 != if is_directory {
+            0o700
+        } else {
+            0o600
+        }
         || if is_directory {
             !metadata.is_dir()
         } else {

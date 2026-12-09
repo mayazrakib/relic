@@ -162,7 +162,11 @@ mod unix {
         let metadata = file.metadata()?;
         // geteuid has no memory arguments and reads the process identity.
         let owner = unsafe { libc::geteuid() };
-        let expected_mode = if is_directory { 0o700 } else { 0o600 };
+        let expected_mode = if is_directory {
+            0o700
+        } else {
+            0o600
+        };
 
         if metadata.uid() != owner
             || metadata.mode() & 0o7777 != expected_mode

@@ -77,7 +77,11 @@ impl Field {
                 let number = range
                     .parse::<u32>()
                     .map_err(|_| ScheduleError::InvalidCron)?;
-                (number, if item.contains('/') { maximum } else { number })
+                (number, if item.contains('/') {
+                    maximum
+                } else {
+                    number
+                })
             };
 
             if start < minimum || end > maximum || start > end {
