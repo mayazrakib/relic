@@ -408,6 +408,7 @@ impl Write for FrameParser<'_> {
     ) -> io::Result<usize> {
         if self.accept(bytes).is_err() {
             self.is_invalid = true;
+
             return Err(io::Error::other("invalid manifest stream"));
         }
         Ok(bytes.len())

@@ -2861,6 +2861,7 @@ impl StateStore {
         }
         if let Some(existing) = existing {
             transaction.commit()?;
+
             return Ok(existing);
         }
         transaction.execute(

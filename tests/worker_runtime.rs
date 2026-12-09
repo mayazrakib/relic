@@ -316,6 +316,7 @@ fn retains_recovery_handle_until_worker_termination_is_proved() {
                     &control,
                     fs::Permissions::from_mode(0o000)
                 ).unwrap();
+
                 return control;
             }
             assert!(

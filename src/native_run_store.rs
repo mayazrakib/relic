@@ -242,6 +242,7 @@ fn open_lock(
             )?;
             file.sync_all().map_err(|_| NativeRunError::STORAGE)?;
             parent.sync_all().map_err(|_| NativeRunError::STORAGE)?;
+
             return Ok(file);
         }
         if io::Error::last_os_error().raw_os_error() != Some(libc::EEXIST) {
@@ -658,6 +659,7 @@ impl NativeRunStore {
             {
                 return Err(NativeRunError::RECONCILIATION_REQUIRED);
             }
+
             return Ok(());
         }
         crate::staging_quota::reserve_owned_staging_quota(
@@ -725,6 +727,7 @@ impl NativeRunStore {
         self.validate_record(&record)?;
         if record.effect_state != "prepared" {
             self.open_layout(&record)?;
+
             return Ok(record);
         }
         let name = get_name(&binding.relative_name)?;
@@ -910,6 +913,7 @@ impl NativeRunStore {
             if record.container_identity.as_deref() != Some(get_identity(&container)?.as_str()) {
                 return Err(NativeRunError::STORAGE);
             }
+
             return self.finish_layout(
                 state,
                 &record,

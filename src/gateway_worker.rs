@@ -904,6 +904,7 @@ mod linux {
                 return Err(Error::STATE);
             }
             guard.check().map_err(|_| Error::RESOURCE)?;
+
             return Ok(GatewayWorkerReport {
                 protocol_version: 1,
                 resource_id: request.resource_id.clone(),

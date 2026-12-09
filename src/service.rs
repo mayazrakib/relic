@@ -230,6 +230,7 @@ mod unix {
             } else {
                 json!([{"path": "", "code": "INVALID_CONFIGURATION"}])
             };
+
             return success(
                 id,
                 json!({"schema_version": 1, "valid": is_valid, "errors": errors, "correlation_id": correlation})

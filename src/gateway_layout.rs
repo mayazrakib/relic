@@ -183,6 +183,7 @@ impl StateStore {
             id
         )? {
             tx.commit()?;
+
             return Ok(record);
         }
         if resource.state != "prepared" || resource.repository_id.is_some() {
@@ -262,6 +263,7 @@ impl StateStore {
                 return Err(StateError::IdempotencyConflict);
             }
             tx.commit()?;
+
             return Ok(record);
         }
         if resource.state != "prepared" || record.effect_state != "prepared" {
@@ -312,6 +314,7 @@ impl StateStore {
         )?.ok_or(StateError::EffectConflict)?;
         if record.effect_state != "prepared" {
             tx.commit()?;
+
             return Ok(record);
         }
         if resource.state != "prepared"
@@ -565,6 +568,7 @@ impl StateStore {
         }
         if record.effect_state == "unknown" {
             tx.commit()?;
+
             return Ok(record);
         }
         if record.effect_state != "initializing" {
@@ -681,6 +685,7 @@ impl StateStore {
                 )?;
             }
             tx.commit()?;
+
             return Ok(record);
         }
         if !matches!(resource.state.as_str(), "prepared" | "blocked")

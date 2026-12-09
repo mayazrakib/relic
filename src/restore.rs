@@ -315,6 +315,7 @@ mod unix {
 
         if metadata.uid() != owner || metadata.mode() & 0o7777 != 0o700 {
             staging.remove().map_err(RestoreError::CLEANUP_FAILED)?;
+
             return Err(RestoreError::IO(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
                 "staging directory is not private"
@@ -334,6 +335,7 @@ mod unix {
         if descriptor < 0 {
             let error = std::io::Error::last_os_error();
             staging.remove().map_err(RestoreError::CLEANUP_FAILED)?;
+
             return Err(RestoreError::IO(error));
         }
 

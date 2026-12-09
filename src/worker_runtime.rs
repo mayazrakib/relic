@@ -540,6 +540,7 @@ mod linux {
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::NotFound {
                 return Ok(true);
             }
+
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: fd is newly owned.
@@ -571,6 +572,7 @@ mod linux {
                     None
                 );
             }
+
             return Err(WorkerError::UNSUPPORTED);
         }
         // SAFETY: events_fd is newly owned.
@@ -595,6 +597,7 @@ mod linux {
                     Some(&events)
                 );
             }
+
             return Ok(false);
         }
         // SAFETY: kill_fd is newly owned.
@@ -610,6 +613,7 @@ mod linux {
                     Some(&events)
                 );
             }
+
             return Ok(false);
         }
         let deadline = Instant::now() + REAP_TIMEOUT;
@@ -665,6 +669,7 @@ mod linux {
                     Some(&events)
                 );
             }
+
             return Ok(false);
         }
         // SAFETY: successful fstatat initialized slot.
@@ -689,6 +694,7 @@ mod linux {
                     Some(&events)
                 );
             }
+
             return Ok(false);
         }
         let mut removed_slot = std::mem::MaybeUninit::<libc::stat>::uninit();
@@ -829,6 +835,7 @@ mod linux {
                 Ok(directory) => directory,
                 Err(error) => {
                     let _ = fs::remove_dir(&path);
+
                     return Err(error);
                 }
             };
@@ -842,6 +849,7 @@ mod linux {
             };
             if fd < 0 {
                 let _ = fs::remove_dir(&path);
+
                 return Err(WorkerError::UNSUPPORTED);
             }
             // SAFETY: fd is newly owned and close-on-exec.
@@ -1209,6 +1217,7 @@ mod linux {
                         .flatten()
                         .and_then(|status| status.code());
                 }
+
                 return error;
             }
             thread::sleep(POLL_INTERVAL);
@@ -1427,6 +1436,7 @@ mod linux {
                 } else {
                     WorkerStopReason::CANCELED
                 };
+
                 return Err(stop_worker(
                     child,
                     group,
@@ -1508,6 +1518,7 @@ mod linux {
                         if events > 0 || peak > limits.memory_max_bytes {
                             return Err(group.get_stop(WorkerStopReason::MEMORY_LIMIT));
                         }
+
                         return Ok(WorkerOutput {
                             stdout: output,
                             memory_peak_bytes: peak,

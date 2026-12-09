@@ -214,6 +214,7 @@ fn open_lock(
             )?;
             file.sync_all().map_err(|_| GatewayStoreError::STORAGE)?;
             parent.sync_all().map_err(|_| GatewayStoreError::STORAGE)?;
+
             return Ok(file);
         }
         if io::Error::last_os_error().raw_os_error() != Some(libc::EEXIST) {
@@ -581,6 +582,7 @@ impl LocalGatewayStore {
             let (owner, _scratch) = self.open_bound_layout(&layout)?;
             acquire_file_lock(&owner)?;
             self.check_coordinator(&coordinator)?;
+
             return Ok(layout);
         }
         let owner = open_lock(
@@ -930,6 +932,7 @@ impl LocalGatewayStore {
         }
         if layout.effect_state == "initialized" && resource.effect_state == "ready" {
             acquire_file_lock(&_owner)?;
+
             return Ok(resource);
         }
         if layout.effect_state == "initializing" {

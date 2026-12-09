@@ -503,6 +503,7 @@ impl<W: Write> Write for EncryptedSpoolWriter<W> {
 
         if result.is_err() {
             self.is_poisoned = true;
+
             return Err(std::io::Error::other("encrypted spool flush failed"));
         }
 
@@ -653,6 +654,7 @@ impl<R: Read> EncryptedSpoolReader<R> {
 
             self.is_verified = true;
             self.buffer = Zeroizing::new(Vec::new());
+
             return Ok(());
         }
 

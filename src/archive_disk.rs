@@ -271,6 +271,7 @@ impl Storage {
                 // SAFETY: the new descriptor is transferred exactly once to File.
                 let file = unsafe { File::from_raw_fd(fd) };
                 get_stamp(&file)?;
+
                 return Ok(file);
             }
             if flags & libc::O_EXCL != 0

@@ -748,6 +748,7 @@ impl LocalGatewayStore {
                         &growth
                     )
                     .map_err(|_| GatewayStoreError::OUTCOME_UNKNOWN)?;
+
                 return Ok(None);
             }
             let native = report

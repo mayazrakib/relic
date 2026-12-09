@@ -306,6 +306,7 @@ impl StateStore {
                 return Err(StateError::IdempotencyConflict);
             }
             tx.commit()?;
+
             return Ok(saved);
         }
         let count: i64 =

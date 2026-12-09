@@ -254,6 +254,7 @@ impl StateStore {
                 return Err(StateError::IdempotencyConflict);
             }
             tx.commit()?;
+
             return Ok(old);
         }
         tx.execute(
@@ -507,6 +508,7 @@ impl StateStore {
                 &id
             )?.ok_or(StateError::EffectConflict)?;
             tx.commit()?;
+
             return Ok(result);
         }
         let occupied:bool=tx.query_row(
@@ -960,6 +962,7 @@ impl StateStore {
                     binding
                 )?;
                 tx.commit()?;
+
                 return Ok(old);
             }
         }
@@ -1124,6 +1127,7 @@ impl StateStore {
                 )?;
             }
             tx.commit()?;
+
             return Ok(existing);
         }
         if old.effect_state != "published_unverified"

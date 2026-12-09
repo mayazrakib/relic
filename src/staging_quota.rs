@@ -71,6 +71,7 @@ pub fn reserve_owned_staging_quota(
     }
     if !state.has_staging_quota_storage(&binding.storage_identity)? && !is_empty(endpoint)? {
         state.require_staging_quota_inventory()?;
+
         return Err(StateError::EffectConflict);
     }
     endpoint
@@ -159,6 +160,7 @@ fn is_empty(
         unsafe {
             libc::close(fd);
         }
+
         return Err(StateError::Io(error));
     }
     let stream = Directory(stream);
@@ -177,6 +179,7 @@ fn is_empty(
         let entry = unsafe { libc::readdir(stream.0) };
         if entry.is_null() {
             let error = std::io::Error::last_os_error();
+
             return if error.raw_os_error() == Some(0) {
                 Ok(true)
             } else {

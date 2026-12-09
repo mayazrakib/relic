@@ -618,6 +618,7 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
                     &control,
                     fs::Permissions::from_mode(0o000)
                 ).unwrap();
+
                 return control;
             }
             assert!(

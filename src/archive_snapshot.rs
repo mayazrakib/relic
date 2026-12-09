@@ -259,12 +259,14 @@ impl std::io::Write for MetadataCounter<'_> {
     ) -> std::io::Result<usize> {
         if self.guard.check().is_err() {
             self.failure = Some(SnapshotError::RESOURCE);
+
             return Err(std::io::Error::other("snapshot guard stopped"));
         }
         let size = u64::try_from(bytes.len()).ok();
         let next = size.and_then(|size| self.used.checked_add(size));
         if next.is_none_or(|next| next > self.limit) {
             self.failure = Some(SnapshotError::LIMIT);
+
             return Err(std::io::Error::other("snapshot metadata limit exceeded"));
         }
         self.used = next.ok_or_else(|| std::io::Error::other("snapshot metadata overflow"))?;

@@ -177,6 +177,7 @@ fn open_lock(
             parent
                 .sync_all()
                 .map_err(|_| PhysicalRegistryError::STORAGE)?;
+
             return Ok(file);
         }
         if io::Error::last_os_error().raw_os_error() != Some(libc::EEXIST) {
@@ -513,6 +514,7 @@ fn compare_claims(
         if left != right {
             return Err(PhysicalRegistryError::CONFLICT);
         }
+
         return Ok(());
     }
     check_overlap(

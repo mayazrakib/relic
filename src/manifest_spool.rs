@@ -281,6 +281,7 @@ impl ManifestSpool {
             }
             Err(error) => {
                 self.is_poisoned = true;
+
                 return Err(SpoolError::DATABASE(error));
             }
         }

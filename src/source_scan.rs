@@ -165,6 +165,7 @@ mod unix {
                 unsafe {
                     libc::close(fd);
                 }
+
                 return Err(io::Error::last_os_error().into());
             }
             Ok(Self(directory))
@@ -187,6 +188,7 @@ mod unix {
             let entry = unsafe { libc::readdir(self.0) };
             if entry.is_null() {
                 let error = io::Error::last_os_error();
+
                 return if error.raw_os_error() == Some(0) {
                     Ok(None)
                 } else {
