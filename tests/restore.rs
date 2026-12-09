@@ -292,7 +292,10 @@ fn staging_path_replacement_cannot_redirect_published_content() {
         || false
     );
 
-    assert!(matches!(result, Err(RestoreError::OUTCOME_UNKNOWN(_))));
+    assert!(matches!(
+        result,
+        Err(RestoreError::OUTCOME_UNKNOWN(_))
+    ));
     assert_eq!(
         fs::read(temporary.path().join("item")).unwrap(),
         b"verified"
@@ -326,7 +329,10 @@ fn cleans_up_failed_or_cancelled_staging() {
         || false
     );
 
-    assert!(matches!(result, Err(RestoreError::DIGEST_MISMATCH)));
+    assert!(matches!(
+        result,
+        Err(RestoreError::DIGEST_MISMATCH)
+    ));
 
     let result = restore_file(
         &directory,
@@ -338,7 +344,10 @@ fn cleans_up_failed_or_cancelled_staging() {
         || false
     );
 
-    assert!(matches!(result, Err(RestoreError::SIZE_MISMATCH)));
+    assert!(matches!(
+        result,
+        Err(RestoreError::SIZE_MISMATCH)
+    ));
 
     let result = restore_file(
         &directory,
@@ -350,7 +359,10 @@ fn cleans_up_failed_or_cancelled_staging() {
         || false
     );
 
-    assert!(matches!(result, Err(RestoreError::BUDGET_EXCEEDED)));
+    assert!(matches!(
+        result,
+        Err(RestoreError::BUDGET_EXCEEDED)
+    ));
     let calls = Cell::new(0);
 
     let result = restore_file(
@@ -366,7 +378,10 @@ fn cleans_up_failed_or_cancelled_staging() {
         }
     );
 
-    assert!(matches!(result, Err(RestoreError::CANCELLED)));
+    assert!(matches!(
+        result,
+        Err(RestoreError::CANCELLED)
+    ));
     assert!(!temporary.path().join("item").exists());
     assert_clean(temporary.path());
 }

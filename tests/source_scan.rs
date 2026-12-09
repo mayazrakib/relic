@@ -170,7 +170,10 @@ fn rejects_symlinks_limits_and_cancellation_without_returning_spool() {
         );
 
         if scenario == "link" {
-            assert!(matches!(result, Err(ScanError::UNSUPPORTED_ENTRY)));
+            assert!(matches!(
+                result,
+                Err(ScanError::UNSUPPORTED_ENTRY)
+            ));
         }
     }
 }
@@ -210,5 +213,8 @@ fn pinned_scan_rejects_replaced_endpoint_before_enumeration() {
         &StageGuard::default()
     );
 
-    assert!(matches!(result, Err(ScanError::ENDPOINT)));
+    assert!(matches!(
+        result,
+        Err(ScanError::ENDPOINT)
+    ));
 }

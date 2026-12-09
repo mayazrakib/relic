@@ -141,7 +141,10 @@ fn enforces_quotas_and_cancellation() {
         &StageGuard::default()
     );
 
-    assert!(matches!(result, Err(SpoolError::BUDGET_EXCEEDED)));
+    assert!(matches!(
+        result,
+        Err(SpoolError::BUDGET_EXCEEDED)
+    ));
     let guard = StageGuard::default();
     guard.cancellation.cancel();
     let mut output = Vec::new();
@@ -155,7 +158,10 @@ fn enforces_quotas_and_cancellation() {
         &guard
     );
 
-    assert!(matches!(result, Err(SpoolError::RESOURCE)));
+    assert!(matches!(
+        result,
+        Err(SpoolError::RESOURCE)
+    ));
     assert!(output.is_empty());
 
     let encrypted = encrypt(
@@ -177,7 +183,10 @@ fn enforces_quotas_and_cancellation() {
         &StageGuard::default()
     );
 
-    assert!(matches!(result, Err(SpoolError::BUDGET_EXCEEDED)));
+    assert!(matches!(
+        result,
+        Err(SpoolError::BUDGET_EXCEEDED)
+    ));
 }
 
 #[test]
@@ -257,7 +266,10 @@ fn streaming_writer_poisoned_after_quota_or_sink_failure() {
 
     assert!(writer.write_all(b"abc").is_err());
     assert!(writer.write_all(b"a").is_err());
-    assert!(matches!(writer.finish(), Err(SpoolError::POISONED)));
+    assert!(matches!(
+        writer.finish(),
+        Err(SpoolError::POISONED)
+    ));
 
     let mut writer = EncryptedSpoolWriter::new(
         FailingWriter,
@@ -269,7 +281,10 @@ fn streaming_writer_poisoned_after_quota_or_sink_failure() {
     .unwrap();
 
     assert!(writer.write_all(&vec![42; 65_536]).is_err());
-    assert!(matches!(writer.finish(), Err(SpoolError::POISONED)));
+    assert!(matches!(
+        writer.finish(),
+        Err(SpoolError::POISONED)
+    ));
 }
 
 #[test]
@@ -348,7 +363,10 @@ fn streaming_reader_poisoned_on_missing_or_corrupt_final() {
         b"authenticated chunk"
     );
     assert!(truncated.read(&mut [0_u8; 1]).is_err());
-    assert!(matches!(truncated.finish(), Err(SpoolError::POISONED)));
+    assert!(matches!(
+        truncated.finish(),
+        Err(SpoolError::POISONED)
+    ));
     let mut changed = encrypted.clone();
     let last = changed.len() - 1;
     changed[last] ^= 1;

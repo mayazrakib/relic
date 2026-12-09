@@ -711,7 +711,10 @@ fn retains_fence_and_budget_until_unreaped_worker_is_proved_stopped() {
         &control,
         fs::Permissions::from_mode(0o600)
     ).unwrap();
-    assert!(matches!(result, Err(NativeRunError::OUTCOME_UNKNOWN)));
+    assert!(matches!(
+        result,
+        Err(NativeRunError::OUTCOME_UNKNOWN)
+    ));
     assert_eq!(
         state.get_native_run("run_1").unwrap().unwrap().effect_state,
         "unknown"
@@ -1034,7 +1037,10 @@ fn reconciliation_quiesces_recorded_orphan_before_owner_probe() {
         &execution
     );
 
-    assert!(matches!(result, Err(NativeRunError::OUTCOME_UNKNOWN)));
+    assert!(matches!(
+        result,
+        Err(NativeRunError::OUTCOME_UNKNOWN)
+    ));
     let scope = Path::new("/sys/fs/cgroup").join(identity.group_path.trim_start_matches('/'));
     assert!(!scope.exists());
     assert!(worker.join().unwrap().is_err());

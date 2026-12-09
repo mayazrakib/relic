@@ -1207,7 +1207,10 @@ mod unix {
             &guard
         );
 
-        assert!(matches!(result, Err(ScanError::CHANGED)));
+        assert!(matches!(
+            result,
+            Err(ScanError::CHANGED)
+        ));
         assert!(
             visit_payload(
                 ciphertext.as_slice(),

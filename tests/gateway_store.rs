@@ -700,7 +700,10 @@ fn recovery_quiesces_recorded_orphan_before_probing_owner_lock() {
         &context
     );
 
-    assert!(matches!(result, Err(GatewayStoreError::OUTCOME_UNKNOWN)));
+    assert!(matches!(
+        result,
+        Err(GatewayStoreError::OUTCOME_UNKNOWN)
+    ));
     assert_eq!(
         state.get_total_held_destination_growth().unwrap(),
         growth.max_bytes
