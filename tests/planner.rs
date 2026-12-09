@@ -132,7 +132,10 @@ fn rejects_revoked_grants_revision_drift_and_overlap() {
         "source".into(),
         "nested".into()
     ];
-    assert!(matches!(plan_job(&job, &changed), Err(PlanError::OVERLAP)));
+    assert!(matches!(
+        plan_job(&job, &changed),
+        Err(PlanError::OVERLAP)
+    ));
 }
 
 #[test]
